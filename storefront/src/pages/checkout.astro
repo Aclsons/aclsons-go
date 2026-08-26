@@ -1,0 +1,11 @@
+---
+import Layout from "../layouts/Layout.astro";
+import CheckoutForm from "../components/CheckoutForm";
+---
+
+<Layout title="Checkout">
+  <section class="section-padding container-main">
+    <h1 class="section-title mb-8">Checkout</h1>
+    <CheckoutForm client:load />
+  </section>
+</Layout>

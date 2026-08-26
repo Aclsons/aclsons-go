@@ -1,0 +1,178 @@
+export interface ProductImage {
+  id: number
+  imageUrl: string
+  displayOrder: number
+}
+
+export interface Product {
+  id: number
+  productCode: number
+  title: string
+  description: string | null
+  packetSize: string | null
+  price: number // paise
+  categoryId: number | null
+  categoryName: string | null
+  categorySlug: string | null
+  displayOrder: number
+  active: boolean
+  isFeatured: boolean
+  featuredOrder: number | null
+  images: ProductImage[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Category {
+  id: number
+  slug: string
+  name: string
+  description: string | null
+  imageUrl: string | null
+  displayOrder: number
+  isActive: boolean
+}
+
+export interface HeroSlide {
+  id: number
+  title: string | null
+  subtitle: string | null
+  imageUrl: string | null
+  videoUrl: string | null
+  linkUrl: string | null
+  linkText: string | null
+  displayOrder: number
+  isActive: boolean
+}
+
+export interface FAQ {
+  id: number
+  question: string
+  answer: string
+  displayOrder: number
+  isActive: boolean
+}
+
+export interface Testimonial {
+  id: number
+  name: string
+  content: string
+  rating: number
+  avatarUrl: string | null
+  isActive: boolean
+  displayOrder: number
+}
+
+export interface OrderItem {
+  id: number
+  productId: number | null
+  productTitle: string
+  packetSize: string | null
+  quantity: number
+  price: number // paise
+}
+
+export const ORDER_STATUSES = [
+  'pending',
+  'accepted',
+  'ready',
+  'completed',
+  'rejected',
+  'canceled',
+] as const
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+export type OrderType = 'pickup' | 'delivery'
+
+export interface Order {
+  id: number
+  orderNumber: string
+  orderType: OrderType
+  orderStatus: string
+  shopperName: string
+  phoneNumber: string
+  address: string | null
+  city: string | null
+  state: string | null
+  pincode: string | null
+  subtotal: number // paise
+  deliveryFee: number // paise
+  total: number // paise
+  notes: string | null
+  adminNotes: string | null
+  active: boolean
+  orderDate: string
+  createdAt: string
+  updatedAt: string
+  items: OrderItem[]
+}
+
+export interface OrderStatusHistory {
+  id: number
+  fromStatus: string | null
+  toStatus: string
+  notes: string | null
+  createdAt: string
+}
+
+export interface AdminUser {
+  id: number
+  email: string
+  name: string
+  role: string
+  avatarUrl: string | null
+}
+
+export interface ContactSubmission {
+  id: number
+  name: string
+  email: string | null
+  phone: string | null
+  message: string
+  isRead: boolean
+  createdAt: string
+}
+
+export interface Paginated<T> {
+  items: T[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export interface DashboardStats {
+  totalOrdersToday: number
+  totalOrdersWeek: number
+  totalOrdersMonth: number
+  revenueToday: number // paise
+  revenueWeek: number // paise
+  revenueMonth: number // paise
+  pendingOrders: number
+  activeProducts: number
+}
+
+export interface LatestOrder {
+  id: number
+  orderNumber: string
+  orderType: OrderType
+  orderStatus: string
+  shopperName: string
+  total: number // paise
+  createdAt: string
+}
+
+export interface TopProduct {
+  productId: number
+  productCode: number
+  title: string
+  totalQuantity: number
+  orderCount: number
+  totalRevenue: number // paise
+  imageUrl: string
+}
+
+export interface DashboardResponse {
+  stats: DashboardStats
+  latestOrders: LatestOrder[]
+  topProducts: TopProduct[]
+}

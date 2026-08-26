@@ -1,0 +1,372 @@
+// Package dto holds JSON response shapes for the API, converting the
+// database-oriented models (which use sql.NullString/sql.NullInt64) into
+// clean JSON-friendly structs shared by the public and admin handlers.
+package dto
+
+import (
+	"github.com/daisonth/aclsons-go/internal/models"
+	"github.com/daisonth/aclsons-go/internal/services"
+	"github.com/daisonth/aclsons-go/internal/utils"
+)
+
+type Product struct {
+	ID            int64          `json:"id"`
+	ProductCode   int            `json:"productCode"`
+	Title         string         `json:"title"`
+	Description   *string        `json:"description"`
+	PacketSize    *string        `json:"packetSize"`
+	Price         int            `json:"price"`
+	CategoryID    *int64         `json:"categoryId"`
+	CategoryName  *string        `json:"categoryName"`
+	CategorySlug  *string        `json:"categorySlug"`
+	DisplayOrder  int            `json:"displayOrder"`
+	Active        bool           `json:"active"`
+	IsFeatured    bool           `json:"isFeatured"`
+	FeaturedOrder *int64         `json:"featuredOrder"`
+	Images        []ProductImage `json:"images"`
+	CreatedAt     string         `json:"createdAt"`
+	UpdatedAt     string         `json:"updatedAt"`
+}
+
+type ProductImage struct {
+	ID           int64  `json:"id"`
+	ImageURL     string `json:"imageUrl"`
+	DisplayOrder int    `json:"displayOrder"`
+}
+
+func FromProduct(p models.Product) Product {
+	images := make([]ProductImage, 0, len(p.Images))
+	for _, img := range p.Images {
+		images = append(images, ProductImage{
+			ID:           img.ID,
+			ImageURL:     img.ImageURL,
+			DisplayOrder: img.DisplayOrder,
+		})
+	}
+	return Product{
+		ID:            p.ID,
+		ProductCode:   p.ProductCode,
+		Title:         p.Title,
+		Description:   utils.NullStr(p.Description),
+		PacketSize:    utils.NullStr(p.PacketSize),
+		Price:         p.Price,
+		CategoryID:    utils.NullInt(p.CategoryID),
+		CategoryName:  utils.NullStr(p.CategoryName),
+		CategorySlug:  utils.NullStr(p.CategorySlug),
+		DisplayOrder:  p.DisplayOrder,
+		Active:        p.Active,
+		IsFeatured:    p.IsFeatured,
+		FeaturedOrder: utils.NullInt(p.FeaturedOrder),
+		Images:        images,
+		CreatedAt:     p.CreatedAt,
+		UpdatedAt:     p.UpdatedAt,
+	}
+}
+
+func FromProducts(products []models.Product) []Product {
+	out := make([]Product, 0, len(products))
+	for _, p := range products {
+		out = append(out, FromProduct(p))
+	}
+	return out
+}
+
+type Category struct {
+	ID           int64   `json:"id"`
+	Slug         string  `json:"slug"`
+	Name         string  `json:"name"`
+	Description  *string `json:"description"`
+	ImageURL     *string `json:"imageUrl"`
+	DisplayOrder int     `json:"displayOrder"`
+	IsActive     bool    `json:"isActive"`
+}
+
+func FromCategory(c models.Category) Category {
+	return Category{
+		ID:           c.ID,
+		Slug:         c.Slug,
+		Name:         c.Name,
+		Description:  utils.NullStr(c.Description),
+		ImageURL:     utils.NullStr(c.ImageURL),
+		DisplayOrder: c.DisplayOrder,
+		IsActive:     c.IsActive,
+	}
+}
+
+func FromCategories(categories []models.Category) []Category {
+	out := make([]Category, 0, len(categories))
+	for _, c := range categories {
+		out = append(out, FromCategory(c))
+	}
+	return out
+}
+
+type HeroSlide struct {
+	ID           int64   `json:"id"`
+	Title        *string `json:"title"`
+	Subtitle     *string `json:"subtitle"`
+	ImageURL     *string `json:"imageUrl"`
+	VideoURL     *string `json:"videoUrl"`
+	LinkURL      *string `json:"linkUrl"`
+	LinkText     *string `json:"linkText"`
+	DisplayOrder int     `json:"displayOrder"`
+	IsActive     bool    `json:"isActive"`
+}
+
+func FromHeroSlide(h models.HeroSlide) HeroSlide {
+	return HeroSlide{
+		ID:           h.ID,
+		Title:        utils.NullStr(h.Title),
+		Subtitle:     utils.NullStr(h.Subtitle),
+		ImageURL:     utils.NullStr(h.ImageURL),
+		VideoURL:     utils.NullStr(h.VideoURL),
+		LinkURL:      utils.NullStr(h.LinkURL),
+		LinkText:     utils.NullStr(h.LinkText),
+		DisplayOrder: h.DisplayOrder,
+		IsActive:     h.IsActive,
+	}
+}
+
+func FromHeroSlides(slides []models.HeroSlide) []HeroSlide {
+	out := make([]HeroSlide, 0, len(slides))
+	for _, h := range slides {
+		out = append(out, FromHeroSlide(h))
+	}
+	return out
+}
+
+type FAQ struct {
+	ID           int64  `json:"id"`
+	Question     string `json:"question"`
+	Answer       string `json:"answer"`
+	DisplayOrder int    `json:"displayOrder"`
+	IsActive     bool   `json:"isActive"`
+}
+
+func FromFAQ(f models.FAQ) FAQ {
+	return FAQ{
+		ID:           f.ID,
+		Question:     f.Question,
+		Answer:       f.Answer,
+		DisplayOrder: f.DisplayOrder,
+		IsActive:     f.IsActive,
+	}
+}
+
+func FromFAQs(faqs []models.FAQ) []FAQ {
+	out := make([]FAQ, 0, len(faqs))
+	for _, f := range faqs {
+		out = append(out, FromFAQ(f))
+	}
+	return out
+}
+
+type Testimonial struct {
+	ID           int64   `json:"id"`
+	Name         string  `json:"name"`
+	Content      string  `json:"content"`
+	Rating       int     `json:"rating"`
+	AvatarURL    *string `json:"avatarUrl"`
+	IsActive     bool    `json:"isActive"`
+	DisplayOrder int     `json:"displayOrder"`
+}
+
+func FromTestimonial(t models.Testimonial) Testimonial {
+	return Testimonial{
+		ID:           t.ID,
+		Name:         t.Name,
+		Content:      t.Content,
+		Rating:       t.Rating,
+		AvatarURL:    utils.NullStr(t.AvatarURL),
+		IsActive:     t.IsActive,
+		DisplayOrder: t.DisplayOrder,
+	}
+}
+
+func FromTestimonials(testimonials []models.Testimonial) []Testimonial {
+	out := make([]Testimonial, 0, len(testimonials))
+	for _, t := range testimonials {
+		out = append(out, FromTestimonial(t))
+	}
+	return out
+}
+
+type OrderItem struct {
+	ID           int64   `json:"id"`
+	ProductID    *int64  `json:"productId"`
+	ProductTitle string  `json:"productTitle"`
+	PacketSize   *string `json:"packetSize"`
+	Quantity     int     `json:"quantity"`
+	Price        int     `json:"price"`
+}
+
+type Order struct {
+	ID          int64       `json:"id"`
+	OrderNumber string      `json:"orderNumber"`
+	OrderType   string      `json:"orderType"`
+	OrderStatus string      `json:"orderStatus"`
+	ShopperName string      `json:"shopperName"`
+	PhoneNumber string      `json:"phoneNumber"`
+	Address     *string     `json:"address"`
+	City        *string     `json:"city"`
+	State       *string     `json:"state"`
+	Pincode     *string     `json:"pincode"`
+	Subtotal    int         `json:"subtotal"`
+	DeliveryFee int         `json:"deliveryFee"`
+	Total       int         `json:"total"`
+	Notes       *string     `json:"notes"`
+	AdminNotes  *string     `json:"adminNotes"`
+	Active      bool        `json:"active"`
+	OrderDate   string      `json:"orderDate"`
+	CreatedAt   string      `json:"createdAt"`
+	UpdatedAt   string      `json:"updatedAt"`
+	Items       []OrderItem `json:"items"`
+}
+
+func FromOrder(o models.Order) Order {
+	items := make([]OrderItem, 0, len(o.Items))
+	for _, it := range o.Items {
+		items = append(items, OrderItem{
+			ID:           it.ID,
+			ProductID:    utils.NullInt(it.ProductID),
+			ProductTitle: it.ProductTitle,
+			PacketSize:   utils.NullStr(it.PacketSize),
+			Quantity:     it.Quantity,
+			Price:        it.Price,
+		})
+	}
+	return Order{
+		ID:          o.ID,
+		OrderNumber: o.OrderNumber,
+		OrderType:   o.OrderType,
+		OrderStatus: o.OrderStatus,
+		ShopperName: o.ShopperName,
+		PhoneNumber: o.PhoneNumber,
+		Address:     utils.NullStr(o.Address),
+		City:        utils.NullStr(o.City),
+		State:       utils.NullStr(o.State),
+		Pincode:     utils.NullStr(o.Pincode),
+		Subtotal:    o.Subtotal,
+		DeliveryFee: o.DeliveryFee,
+		Total:       o.Total,
+		Notes:       utils.NullStr(o.Notes),
+		AdminNotes:  utils.NullStr(o.AdminNotes),
+		Active:      o.Active,
+		OrderDate:   o.OrderDate,
+		CreatedAt:   o.CreatedAt,
+		UpdatedAt:   o.UpdatedAt,
+		Items:       items,
+	}
+}
+
+func FromOrders(orders []models.Order) []Order {
+	out := make([]Order, 0, len(orders))
+	for _, o := range orders {
+		out = append(out, FromOrder(o))
+	}
+	return out
+}
+
+type OrderStatusHistory struct {
+	ID         int64   `json:"id"`
+	FromStatus *string `json:"fromStatus"`
+	ToStatus   string  `json:"toStatus"`
+	Notes      *string `json:"notes"`
+	CreatedAt  string  `json:"createdAt"`
+}
+
+func FromOrderStatusHistory(h models.OrderStatusHistory) OrderStatusHistory {
+	return OrderStatusHistory{
+		ID:         h.ID,
+		FromStatus: utils.NullStr(h.FromStatus),
+		ToStatus:   h.ToStatus,
+		Notes:      utils.NullStr(h.Notes),
+		CreatedAt:  h.CreatedAt,
+	}
+}
+
+func FromOrderStatusHistories(history []models.OrderStatusHistory) []OrderStatusHistory {
+	out := make([]OrderStatusHistory, 0, len(history))
+	for _, h := range history {
+		out = append(out, FromOrderStatusHistory(h))
+	}
+	return out
+}
+
+type AdminUser struct {
+	ID        int64   `json:"id"`
+	Email     string  `json:"email"`
+	Name      string  `json:"name"`
+	Role      string  `json:"role"`
+	AvatarURL *string `json:"avatarUrl"`
+}
+
+func FromAdminUser(u models.AdminUser) AdminUser {
+	return AdminUser{
+		ID:        u.ID,
+		Email:     u.Email,
+		Name:      u.Name,
+		Role:      u.Role,
+		AvatarURL: utils.NullStr(u.AvatarURL),
+	}
+}
+
+type ContactSubmission struct {
+	ID        int64   `json:"id"`
+	Name      string  `json:"name"`
+	Email     *string `json:"email"`
+	Phone     *string `json:"phone"`
+	Message   string  `json:"message"`
+	IsRead    bool    `json:"isRead"`
+	CreatedAt string  `json:"createdAt"`
+}
+
+func FromContactSubmission(c models.ContactSubmission) ContactSubmission {
+	return ContactSubmission{
+		ID:        c.ID,
+		Name:      c.Name,
+		Email:     utils.NullStr(c.Email),
+		Phone:     utils.NullStr(c.Phone),
+		Message:   c.Message,
+		IsRead:    c.IsRead,
+		CreatedAt: c.CreatedAt,
+	}
+}
+
+func FromContactSubmissions(submissions []models.ContactSubmission) []ContactSubmission {
+	out := make([]ContactSubmission, 0, len(submissions))
+	for _, c := range submissions {
+		out = append(out, FromContactSubmission(c))
+	}
+	return out
+}
+
+// Paginated wraps any list DTO with pagination metadata, matching the shape
+// of ProductListResult/OrderListResult from the services layer.
+type Paginated[T any] struct {
+	Items      []T `json:"items"`
+	Total      int `json:"total"`
+	Page       int `json:"page"`
+	Limit      int `json:"limit"`
+	TotalPages int `json:"totalPages"`
+}
+
+func FromProductList(r *services.ProductListResult) Paginated[Product] {
+	return Paginated[Product]{
+		Items:      FromProducts(r.Products),
+		Total:      r.Total,
+		Page:       r.Page,
+		Limit:      r.Limit,
+		TotalPages: r.TotalPages,
+	}
+}
+
+func FromOrderList(r *services.OrderListResult) Paginated[Order] {
+	return Paginated[Order]{
+		Items:      FromOrders(r.Orders),
+		Total:      r.Total,
+		Page:       r.Page,
+		Limit:      r.Limit,
+		TotalPages: r.TotalPages,
+	}
+}

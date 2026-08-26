@@ -1,0 +1,35 @@
+---
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Order Confirmed">
+  <section class="section-padding container-main">
+    <div class="max-w-lg mx-auto text-center">
+      <div class="w-16 h-16 mx-auto rounded-full bg-green-100 flex items-center justify-center mb-5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-800 mb-2">Order Placed!</h1>
+      <p class="text-gray-500 mb-1">Thank you for your order. We'll be in touch shortly.</p>
+      <p id="order-number" class="font-mono text-lg font-semibold text-green-600 mt-4 mb-8 hidden"></p>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-6">
+        <a href="/products" class="btn-primary">Continue Shopping</a>
+        <a href="/" class="btn-outline">Back to Home</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  // Query params don't exist at build time for a prerendered page, so the
+  // order number has to be read client-side from the actual navigation URL.
+  const orderNumber = new URLSearchParams(window.location.search).get("order");
+  if (orderNumber) {
+    const el = document.getElementById("order-number");
+    if (el) {
+      el.textContent = orderNumber;
+      el.classList.remove("hidden");
+    }
+  }
+</script>

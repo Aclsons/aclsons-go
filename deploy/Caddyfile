@@ -1,0 +1,42 @@
+aclsons.com {
+    encode gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    }
+
+    handle /api/* {
+        reverse_proxy localhost:8080
+    }
+
+    handle /uploads/* {
+        reverse_proxy localhost:8080
+    }
+
+    handle {
+        root * /opt/aclsons/storefront/dist
+        file_server
+    }
+
+    log {
+        output file /var/log/caddy/aclsons.log
+        format json
+    }
+}
+
+admin.aclsons.com {
+    encode gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    }
+
+    root * /opt/aclsons/admin/dist
+    file_server
+    try_files {path} /index.html
+
+    log {
+        output file /var/log/caddy/aclsons-admin.log
+        format json
+    }
+}

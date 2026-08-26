@@ -1,0 +1,23 @@
+[Unit]
+Description=ACL Sons E-Commerce
+After=network.target
+
+[Service]
+Type=simple
+User=aclsons
+Group=aclsons
+WorkingDirectory=/opt/aclsons
+ExecStart=/opt/aclsons/aclsons-go
+Restart=on-failure
+RestartSec=5
+EnvironmentFile=/opt/aclsons/.env
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/aclsons/data /opt/aclsons/uploads
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,26 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProductsBrowser from "../components/ProductsBrowser";
+import { getProducts, getCategories } from "../lib/api";
+
+const search = Astro.url.searchParams.get("search") ?? "";
+const category = Astro.url.searchParams.get("category") ?? "";
+const sort = Astro.url.searchParams.get("sort") ?? "name-asc";
+const page = Number(Astro.url.searchParams.get("page") ?? "1") || 1;
+
+const [initial, categories] = await Promise.all([getProducts({ search, category, sort, page }), getCategories()]);
+---
+
+<Layout title="Products">
+  <section class="section-padding container-main">
+    <h1 class="section-title mb-8">Our Products</h1>
+    <ProductsBrowser
+      categories={categories}
+      initial={initial}
+      initialSearch={search}
+      initialCategory={category}
+      initialSort={sort}
+      client:load
+    />
+  </section>
+</Layout>

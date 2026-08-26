@@ -1,0 +1,32 @@
+# Binary
+bin/
+server
+
+# Database
+data/
+
+# Uploads
+uploads/
+
+# Environment
+.env
+.dev.vars
+
+# Node / frontend builds
+node_modules/
+storefront/dist/
+storefront/.astro/
+admin/dist/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Claude Code session state
+.claude/
