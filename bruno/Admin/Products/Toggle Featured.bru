@@ -1,0 +1,24 @@
+meta {
+  name: Toggle Featured
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/admin/products/1/toggle-featured
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin**. Flips `isFeatured` — no request body, it's a
+  toggle, not a set. Featured products appear in the storefront's homepage
+  "Featured Products" section (see Public/Get Home Feed).
+
+  ### 200 response
+  The updated `Product` with `isFeatured` flipped.
+}

@@ -1,0 +1,54 @@
+meta {
+  name: Get Home Feed
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/home
+  body: none
+  auth: none
+}
+
+docs {
+  Single bundled call for the storefront homepage — active hero slides,
+  active categories, featured products, active testimonials, and active
+  FAQs, all in one response so the SSR homepage only makes one API round
+  trip. See `internal/handlers/api/public/home.go`.
+
+  ### 200 response
+  ```json
+  {
+    "heroSlides": [
+      {
+        "id": 1,
+        "title": "86 Years of Trust",
+        "subtitle": null,
+        "imageUrl": null,
+        "videoUrl": "/uploads/videos/hero/xxx.mp4",
+        "linkUrl": null,
+        "linkText": null,
+        "displayOrder": 0,
+        "isActive": true
+      }
+    ],
+    "categories": [
+      { "id": 1, "slug": "spices", "name": "Spices", "description": null, "imageUrl": null, "displayOrder": 0, "isActive": true }
+    ],
+    "featured": [
+      {
+        "id": 1, "productCode": 100, "title": "Turmeric Powder", "description": null,
+        "packetSize": "250g", "price": 8500, "categoryId": 1, "categoryName": "Spices",
+        "categorySlug": "spices", "displayOrder": 0, "active": true, "isFeatured": true,
+        "featuredOrder": null, "images": [], "createdAt": "...", "updatedAt": "..."
+      }
+    ],
+    "testimonials": [
+      { "id": 1, "name": "Rajesh Kumar", "content": "Great quality!", "rating": 5, "avatarUrl": null, "isActive": true, "displayOrder": 0 }
+    ],
+    "faqs": [
+      { "id": 1, "question": "Do you deliver?", "answer": "Yes, to Kochi pincodes 682030-682033.", "displayOrder": 0, "isActive": true }
+    ]
+  }
+  ```
+}

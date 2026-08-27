@@ -1,0 +1,22 @@
+meta {
+  name: CMS
+}
+
+docs {
+  # CMS
+
+  Content shown on the storefront homepage — Hero Slides, FAQ, Testimonials.
+  Role: **super_admin, admin, editor** on every route in this folder —
+  this is the one area CMS-only `editor` accounts can reach.
+
+  All three follow the identical CRUD + reorder shape:
+  `GET /` (all, including inactive), `POST /` (create), `GET /{id}`,
+  `PUT /{id}` (full replace), `DELETE /{id}` (hard delete), and
+  `PUT /{id}/order` (set `displayOrder` directly, body `{"order": N}` — same
+  semantics as Categories/Update Category Order: an absolute set, not a
+  relative move, and nothing else is renumbered).
+
+  Only **active** rows (`isActive: true`) from each of these show up on the
+  public storefront (Public/Get Home Feed) — inactive rows are effectively
+  "saved as draft."
+}

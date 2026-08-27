@@ -1,0 +1,47 @@
+meta {
+  name: Delete File
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/uploads
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "url": "/uploads/products/1735300000000000000.jpg"
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor**. Deletes the file from disk directly
+  — no `id` in the URL, the full `/uploads/...` path is the request body.
+  Only deletes the file itself; it does **not** touch any DB row referencing
+  it (e.g. a `product_images` row or a category's `imageUrl`) — clean those
+  up separately, in whichever order makes sense, to avoid a dangling
+  reference.
+
+  `internal/services/upload.go`'s `Delete` validates the path starts with
+  `/uploads/` and resolves within `UPLOAD_DIR` (path-traversal guard) before
+  removing it.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "invalid file path" }
+  { "error": "invalid request" }
+  ```
+  (also returned if the file doesn't exist — `os.Remove`'s error surfaces
+  as a generic 400)
+}

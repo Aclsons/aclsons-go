@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { createProduct } from '@/api/products'
 import { ApiError } from '@/api/client'
+import { BackButton } from '@/components/back-button'
 import { ProductForm } from '@/components/products/ProductForm'
 
 export const Route = createFileRoute('/_authenticated/products/new')({
@@ -28,6 +29,7 @@ function NewProductPage() {
 
   return (
     <div className="space-y-4">
+      <BackButton />
       <h1 className="text-2xl font-semibold">New Product</h1>
       <ProductForm submitLabel="Create Product" submitting={mutation.isPending} onSubmit={(input) => mutation.mutate(input)} />
     </div>

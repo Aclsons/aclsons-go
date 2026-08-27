@@ -1,0 +1,24 @@
+meta {
+  name: List Contact Submissions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/contact-submissions
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin**. All submissions from the storefront's
+  contact form (Public/Submit Contact), newest first. No pagination — this
+  loads everything.
+
+  ### 200 response
+  ```json
+  [
+    { "id": 1, "name": "Test User", "email": "test@example.com", "phone": "9876543210", "message": "Do you deliver outside Kochi?", "isRead": false, "createdAt": "..." }
+  ]
+  ```
+}

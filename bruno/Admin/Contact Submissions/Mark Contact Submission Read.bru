@@ -1,0 +1,25 @@
+meta {
+  name: Mark Contact Submission Read
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/admin/contact-submissions/1/read
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin**. Sets `isRead: true`. One-way — there's no
+  "mark unread" endpoint.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

@@ -25,11 +25,12 @@ func (h *OrdersHandler) List(w http.ResponseWriter, r *http.Request) {
 	if page < 1 {
 		page = 1
 	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	status := r.URL.Query().Get("status")
 
 	result, err := h.orders.List(services.OrderListParams{
 		Page:   page,
-		Limit:  20,
+		Limit:  limit, // OrderService.List clamps invalid/zero values to a default of 20, max 100
 		Status: status,
 	})
 	if err != nil {

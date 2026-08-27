@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedContactRouteImport } from './routes/_authenticated/contact'
 import { Route as AuthenticatedCategoriesIndexRouteImport } from './routes/_authenticated/categories/index'
 import { Route as AuthenticatedCategoriesCategoryIdRouteImport } from './routes/_authenticated/categories/$categoryId'
@@ -21,6 +23,8 @@ import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authen
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
 import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_authenticated/products/$productId'
 import { Route as AuthenticatedProductsNewRouteImport } from './routes/_authenticated/products/new'
+import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedUsersNewRouteImport } from './routes/_authenticated/users/new'
 import { Route as AuthenticatedCmsFaqIndexRouteImport } from './routes/_authenticated/cms/faq/index'
 import { Route as AuthenticatedCmsFaqFaqIdRouteImport } from './routes/_authenticated/cms/faq/$faqId'
 import { Route as AuthenticatedCmsFaqNewRouteImport } from './routes/_authenticated/cms/faq/new'
@@ -40,9 +44,19 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedContactRoute = AuthenticatedContactRouteImport.update({
@@ -98,6 +112,16 @@ const AuthenticatedProductsNewRoute =
     path: '/products/new',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
+  id: '/users/',
+  path: '/users/',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedUsersNewRoute = AuthenticatedUsersNewRouteImport.update({
+  id: '/users/new',
+  path: '/users/new',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedCmsFaqIndexRoute =
   AuthenticatedCmsFaqIndexRouteImport.update({
     id: '/cms/faq/',
@@ -154,15 +178,19 @@ const AuthenticatedCmsTestimonialsNewRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/contact': typeof AuthenticatedContactRoute
   '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
   '/categories/new': typeof AuthenticatedCategoriesNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
+  '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories/': typeof AuthenticatedCategoriesIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
+  '/users/': typeof AuthenticatedUsersIndexRoute
   '/cms/faq/$faqId': typeof AuthenticatedCmsFaqFaqIdRoute
   '/cms/faq/new': typeof AuthenticatedCmsFaqNewRoute
   '/cms/hero/$heroId': typeof AuthenticatedCmsHeroHeroIdRoute
@@ -175,6 +203,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/account': typeof AuthenticatedAccountRoute
   '/contact': typeof AuthenticatedContactRoute
   '/': typeof AuthenticatedIndexRoute
   '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
@@ -182,9 +212,11 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
+  '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories': typeof AuthenticatedCategoriesIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
+  '/users': typeof AuthenticatedUsersIndexRoute
   '/cms/faq/$faqId': typeof AuthenticatedCmsFaqFaqIdRoute
   '/cms/faq/new': typeof AuthenticatedCmsFaqNewRoute
   '/cms/hero/$heroId': typeof AuthenticatedCmsHeroHeroIdRoute
@@ -199,6 +231,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/contact': typeof AuthenticatedContactRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
@@ -206,9 +240,11 @@ export interface FileRoutesById {
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/_authenticated/products/new': typeof AuthenticatedProductsNewRoute
+  '/_authenticated/users/new': typeof AuthenticatedUsersNewRoute
   '/_authenticated/categories/': typeof AuthenticatedCategoriesIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
+  '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/cms/faq/$faqId': typeof AuthenticatedCmsFaqFaqIdRoute
   '/_authenticated/cms/faq/new': typeof AuthenticatedCmsFaqNewRoute
   '/_authenticated/cms/hero/$heroId': typeof AuthenticatedCmsHeroHeroIdRoute
@@ -224,15 +260,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/reset-password'
+    | '/account'
     | '/contact'
     | '/categories/$categoryId'
     | '/categories/new'
     | '/orders/$orderId'
     | '/products/$productId'
     | '/products/new'
+    | '/users/new'
     | '/categories/'
     | '/orders/'
     | '/products/'
+    | '/users/'
     | '/cms/faq/$faqId'
     | '/cms/faq/new'
     | '/cms/hero/$heroId'
@@ -245,6 +285,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/reset-password'
+    | '/account'
     | '/contact'
     | '/'
     | '/categories/$categoryId'
@@ -252,9 +294,11 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/products/$productId'
     | '/products/new'
+    | '/users/new'
     | '/categories'
     | '/orders'
     | '/products'
+    | '/users'
     | '/cms/faq/$faqId'
     | '/cms/faq/new'
     | '/cms/hero/$heroId'
@@ -268,6 +312,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authenticated'
     | '/login'
+    | '/reset-password'
+    | '/_authenticated/account'
     | '/_authenticated/contact'
     | '/_authenticated/'
     | '/_authenticated/categories/$categoryId'
@@ -275,9 +321,11 @@ export interface FileRouteTypes {
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/products/$productId'
     | '/_authenticated/products/new'
+    | '/_authenticated/users/new'
     | '/_authenticated/categories/'
     | '/_authenticated/orders/'
     | '/_authenticated/products/'
+    | '/_authenticated/users/'
     | '/_authenticated/cms/faq/$faqId'
     | '/_authenticated/cms/faq/new'
     | '/_authenticated/cms/hero/$heroId'
@@ -292,6 +340,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -310,11 +359,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/': {
       id: '/_authenticated/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/contact': {
@@ -378,6 +441,20 @@ declare module '@tanstack/react-router' {
       path: '/products/new'
       fullPath: '/products/new'
       preLoaderRoute: typeof AuthenticatedProductsNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/users/': {
+      id: '/_authenticated/users/'
+      path: '/users'
+      fullPath: '/users/'
+      preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/users/new': {
+      id: '/_authenticated/users/new'
+      path: '/users/new'
+      fullPath: '/users/new'
+      preLoaderRoute: typeof AuthenticatedUsersNewRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/cms/faq/': {
@@ -447,6 +524,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedContactRoute: typeof AuthenticatedContactRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCategoriesCategoryIdRoute: typeof AuthenticatedCategoriesCategoryIdRoute
@@ -454,9 +532,11 @@ interface AuthenticatedRouteChildren {
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
   AuthenticatedProductsNewRoute: typeof AuthenticatedProductsNewRoute
+  AuthenticatedUsersNewRoute: typeof AuthenticatedUsersNewRoute
   AuthenticatedCategoriesIndexRoute: typeof AuthenticatedCategoriesIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
+  AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedCmsFaqFaqIdRoute: typeof AuthenticatedCmsFaqFaqIdRoute
   AuthenticatedCmsFaqNewRoute: typeof AuthenticatedCmsFaqNewRoute
   AuthenticatedCmsHeroHeroIdRoute: typeof AuthenticatedCmsHeroHeroIdRoute
@@ -469,6 +549,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedContactRoute: AuthenticatedContactRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCategoriesCategoryIdRoute:
@@ -477,9 +558,11 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
   AuthenticatedProductsNewRoute: AuthenticatedProductsNewRoute,
+  AuthenticatedUsersNewRoute: AuthenticatedUsersNewRoute,
   AuthenticatedCategoriesIndexRoute: AuthenticatedCategoriesIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
+  AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedCmsFaqFaqIdRoute: AuthenticatedCmsFaqFaqIdRoute,
   AuthenticatedCmsFaqNewRoute: AuthenticatedCmsFaqNewRoute,
   AuthenticatedCmsHeroHeroIdRoute: AuthenticatedCmsHeroHeroIdRoute,
@@ -500,6 +583,7 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

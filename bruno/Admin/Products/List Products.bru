@@ -1,0 +1,37 @@
+meta {
+  name: List Products
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/products?search=&categoryId=&active=&page=1&limit=25
+  body: none
+  auth: none
+  params:query {
+    search:
+    categoryId:
+    active:
+    page: 1
+    limit: 25
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Unlike the public product list, this
+  includes inactive products by default and always sorts by `created_at
+  DESC`.
+
+  ### Query params (all optional)
+  - `search` — matches title/description/product code
+  - `categoryId` — numeric category id (not slug, unlike the public API)
+  - `active` — `true` or `false` to filter; omit for both
+  - `page` — 1-indexed, defaults to 1
+  - `limit` — page size. Invalid or omitted values fall back to 20
+    (`ProductService.List`'s own clamp — the handler doesn't apply its own
+    default); capped at 100 regardless of what's sent. The admin SPA's UI
+    only offers 25/50/75/100.
+
+  ### 200 response
+  Same `Paginated<Product>` shape as the public List Products endpoint.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Get Uploaded File
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/uploads/products/example.jpg
+  body: none
+  auth: none
+}
+
+docs {
+  Not a JSON endpoint — `GET /uploads/*` is a raw static file server
+  (`http.FileServer`) over whatever's on disk under `UPLOAD_DIR`
+  (`internal/services/upload.go`). Every `imageUrl`/`videoUrl`/`avatarUrl`
+  field returned elsewhere in this API is a path under `/uploads/` — fetch it
+  directly against the API's own origin (not through `/api/...`).
+
+  Subdirectories in use: `products/`, `hero-images/`, `videos/hero/`,
+  `avatars/`, `categories/`, plus `misc/` as the fallback when an upload
+  doesn't specify a `subdir`.
+
+  Replace the path above with a real uploaded file's path to try it — this
+  example path won't exist until you've uploaded something with that name.
+}

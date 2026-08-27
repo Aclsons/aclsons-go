@@ -1,0 +1,34 @@
+meta {
+  name: Update Category Order
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/admin/categories/1/order
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "order": 2
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Sets `display_order` directly to the given
+  integer — this is not a "move up/down" relative operation, and it doesn't
+  renumber any other category to keep things contiguous. The caller is
+  responsible for sending sensible values across all categories if it wants
+  a clean ordering.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

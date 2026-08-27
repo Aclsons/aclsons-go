@@ -1,0 +1,39 @@
+meta {
+  name: Update User Role
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/2/role
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "role": "admin"
+  }
+}
+
+docs {
+  Role: **super_admin only**. Must be one of `super_admin`, `admin`,
+  `editor`.
+
+  Safety guard: refuses to demote the **last active super_admin** to
+  anything else, to prevent locking everyone out of user management. This
+  applies even to a super_admin demoting themselves.
+
+  ### 200 response
+  The updated `AdminUserSummary`.
+
+  ### 400 response
+  ```json
+  { "error": "invalid role" }
+  { "error": "cannot change role: at least one super admin is required" }
+  ```
+}

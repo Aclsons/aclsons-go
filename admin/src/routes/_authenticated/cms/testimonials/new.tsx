@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { testimonialApi } from '@/api/cms'
 import { ApiError } from '@/api/client'
+import { BackButton } from '@/components/back-button'
 import { TestimonialForm } from '@/components/cms/TestimonialForm'
 
 export const Route = createFileRoute('/_authenticated/cms/testimonials/new')({
@@ -26,6 +27,7 @@ function NewTestimonialPage() {
 
   return (
     <div className="space-y-4">
+      <BackButton />
       <h1 className="text-2xl font-semibold">New Testimonial</h1>
       <TestimonialForm submitLabel="Create Testimonial" submitting={mutation.isPending} onSubmit={(input) => mutation.mutate(input)} />
     </div>

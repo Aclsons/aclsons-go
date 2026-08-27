@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 import type { FAQInput } from '@/api/cms'
+import { FormSection, ToggleRow } from '@/components/form-section'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -25,27 +25,42 @@ export function FAQForm({
 
   return (
     <form
-      className="max-w-xl space-y-4"
+      className="max-w-2xl space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit({ question, answer, isActive })
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="question">Question *</Label>
-        <Input id="question" required value={question} onChange={(e) => setQuestion(e.target.value)} />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="answer">Answer *</Label>
-        <Textarea id="answer" required rows={4} value={answer} onChange={(e) => setAnswer(e.target.value)} />
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
-        Active
-      </label>
-      <Button type="submit" disabled={submitting}>
-        {submitting ? 'Saving…' : submitLabel}
-      </Button>
+      <FormSection title="Details">
+        <div className="space-y-1.5">
+          <Label htmlFor="question">
+            Question <span className="text-destructive">*</span>
+          </Label>
+          <Input id="question" required value={question} onChange={(e) => setQuestion(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="answer">
+            Answer <span className="text-destructive">*</span>
+          </Label>
+          <Textarea id="answer" required rows={4} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Visibility"
+        footer={
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : submitLabel}
+          </Button>
+        }
+      >
+        <ToggleRow
+          label="Active"
+          description="Shown in the storefront FAQ list"
+          checked={isActive}
+          onCheckedChange={setIsActive}
+        />
+      </FormSection>
     </form>
   )
 }

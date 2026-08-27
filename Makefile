@@ -23,13 +23,17 @@ admin:
 dev-all:
 	@echo "Run these in separate terminals:"
 	@echo "  make dev          (Go API, :8080)"
-	@echo "  make storefront   (Astro, :4321)"
+	@echo "  make storefront   (Astro SSR dev server, :4321)"
 	@echo "  make admin        (Vite, :5173)"
 
-# Build everything for deploy: API binary + both static frontend bundles
+# Build everything for deploy: API binary, storefront SSR bundle, admin static bundle
 build-all: build
 	cd storefront && npm run build
 	cd admin && npm run build
+
+# Run the storefront's production SSR build (after `make build-all`)
+storefront-start:
+	cd storefront && npm run start
 
 clean:
 	rm -rf bin/ storefront/dist admin/dist

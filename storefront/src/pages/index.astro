@@ -1,59 +1,41 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import HeroCarousel from "../components/HeroCarousel";
-import CategoryCarousel from "../components/CategoryCarousel";
-import ProductCard from "../components/ProductCard";
-import TestimonialCarousel from "../components/TestimonialCarousel";
-import FAQAccordion from "../components/FAQAccordion";
-import { getHome } from "../lib/api";
+import Layout from '@/layouts/Layout.astro';
+import HeroCarousel from '@/components/react/HeroCarousel';
+import CategoryCarousel from '@/components/react/CategoryCarousel';
+import Stats from '@/components/partials/Stats.astro';
+import FeaturedProductsSection from '@/components/react/FeaturedProductsSection';
+import ThreeCards from '@/components/partials/ThreeCards.astro';
+import TestimonialsCarousel from '@/components/react/TestimonialsCarousel';
+import Cta from '@/components/partials/Cta.astro';
+import FaqAccordion from '@/components/react/FaqAccordion';
+import { fetchHome } from '@/lib/api';
 
-const home = await getHome();
+// SSR: this runs on every request (output: 'server'), so the homepage always
+// reflects whatever's live in the admin panel — no rebuild step.
+const { heroSlides, categories, featured, testimonials, faqs } = await fetchHome();
 ---
 
-<Layout title="Home">
-  <HeroCarousel slides={home.heroSlides} client:load />
+<Layout
+  title="ACL Sons — Premium Grains, Pulses & Spices Since 1935"
+  description="Shop premium grains, pulses, spices and kitchen essentials from ACL Sons, Nandikara. Trusted since 1935. Delivery in Kochi."
+>
+  <main>
+    <HeroCarousel slides={heroSlides} client:load />
 
-  {
-    home.categories.length > 0 && (
-      <section class="section-padding container-main">
-        <CategoryCarousel categories={home.categories} client:visible />
-      </section>
-    )
-  }
+    <CategoryCarousel categories={categories} client:load />
 
-  {
-    home.featured.length > 0 && (
-      <section class="section-padding container-main">
-        <h2 class="section-title mb-8">Featured Products</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 stagger-children">
-          {home.featured.map((product) => (
-            <ProductCard product={product} client:visible />
-          ))}
-        </div>
-        <div class="text-center mt-8">
-          <a href="/products" class="btn-outline">
-            View All Products
-          </a>
-        </div>
-      </section>
-    )
-  }
+    <Stats />
 
-  {
-    home.testimonials.length > 0 && (
-      <section class="section-padding container-main">
-        <h2 class="section-title mb-8">What Our Customers Say</h2>
-        <TestimonialCarousel testimonials={home.testimonials} client:visible />
-      </section>
-    )
-  }
+    <FeaturedProductsSection products={featured} client:load />
 
-  {
-    home.faqs.length > 0 && (
-      <section class="section-padding container-main">
-        <h2 class="section-title mb-8">Frequently Asked Questions</h2>
-        <FAQAccordion faqs={home.faqs} client:visible />
-      </section>
-    )
-  }
+    <ThreeCards />
+
+    <!-- Pass data as props - no client-side fetching -->
+    <TestimonialsCarousel testimonials={testimonials} client:visible />
+
+    <Cta />
+
+    <!-- Pass data as props - no client-side fetching -->
+    <FaqAccordion faqs={faqs} client:visible />
+  </main>
 </Layout>

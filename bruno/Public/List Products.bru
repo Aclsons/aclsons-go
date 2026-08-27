@@ -1,0 +1,39 @@
+meta {
+  name: List Products
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/products?search=&category=&sort=name-asc&page=1
+  body: none
+  auth: none
+  params:query {
+    search:
+    category:
+    sort: name-asc
+    page: 1
+  }
+}
+
+docs {
+  Paginated product listing. Only `active=true` products are returned — this
+  is the public catalog, not the admin product list. Fixed page size of 20.
+
+  ### Query params (all optional)
+  - `search` — matches title/description/product code (`LIKE`)
+  - `category` — a category **slug** (not id), e.g. `spices`
+  - `sort` — one of `name-asc` (default), `name-desc`, `price-asc`, `price-desc`
+  - `page` — 1-indexed, defaults to 1
+
+  ### 200 response
+  ```json
+  {
+    "items": [ { "id": 1, "productCode": 100, "title": "Turmeric Powder", "price": 8500, "images": [], "...": "..." } ],
+    "total": 1,
+    "page": 1,
+    "limit": 20,
+    "totalPages": 1
+  }
+  ```
+}

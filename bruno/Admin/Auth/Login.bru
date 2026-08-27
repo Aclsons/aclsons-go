@@ -1,0 +1,53 @@
+meta {
+  name: Login
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/admin/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+docs {
+  Email/password login — the only method implemented (the `google_id` /
+  `auth_provider` columns on `admin_users` exist for a future Google OAuth
+  path that was never built). This route sits **outside** the CSRF-protected
+  group, so no `X-CSRF-Token` header is needed here.
+
+  On success, sets an httpOnly `token` cookie (session JWT, 8h cookie
+  lifetime; see `CLAUDE.md` "Auth" section for the full lifetime model) via
+  Bruno's cookie jar — nothing to do manually. It does **not** set the
+  `csrf_token` cookie yet (that happens on the first request that passes
+  through the CSRF middleware) — run **Get Current User (Me)** next to
+  capture it.
+
+  ### 200 response
+  ```json
+  {
+    "user": {
+      "id": 1, "email": "admin@aclsons.com", "name": "Admin",
+      "role": "super_admin", "avatarUrl": null, "mustResetPassword": false
+    }
+  }
+  ```
+  If `mustResetPassword` is `true` (a freshly invited user logging in with
+  their temp password), every other admin route 403s until you call
+  **Set Initial Password**.
+
+  ### 401 response
+  ```json
+  { "error": "invalid email or password" }
+  ```
+  Also returned for a deactivated account (`is_active = false`) — the error
+  message is deliberately the same as wrong credentials, to avoid leaking
+  which emails exist.
+}

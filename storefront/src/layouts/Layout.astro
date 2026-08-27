@@ -1,36 +1,140 @@
 ---
-import "../styles/global.css";
-import InfoBar from "../components/InfoBar.astro";
-import Footer from "../components/Footer.astro";
-import Navbar from "../components/Navbar";
-import CartSidebar from "../components/CartSidebar";
+import '@/styles/global.css';
+import InfoBar from '@/components/layout/InfoBar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import NavBar from '@/components/react/NavBar';
+import FloatingCartButton from '@/components/react/FloatingCartButton';
 
 interface Props {
-  title: string;
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
 }
 
-const { title } = Astro.props;
+const {
+  title = 'ACL Sons — Premium Grains, Pulses & Spices Since 1935',
+  description = 'Shop premium grains, pulses, spices and kitchen essentials from ACL Sons, Nandikara. Trusted since 1935.',
+  image = '/og-default.png',
+  type = 'website',
+  noindex = false,
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImageURL = new URL(image, Astro.site);
+
+// Get current pathname for NavBar active state
+const currentPath = Astro.url.pathname;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'LocalBusiness',
+  '@id': `${Astro.site}#business`,
+  name: 'ACL Sons (AC Lonappan Sons)',
+  description: 'Premium grains, pulses, spices and kitchen essentials since 1935.',
+  url: Astro.site?.toString().replace(/\/$/, ''),
+  telephone: '+919846042075',
+  email: 'aclsons@yahoo.co.in',
+  foundingDate: '1935',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Nandikara',
+    addressLocality: 'Thrissur',
+    addressRegion: 'Kerala',
+    postalCode: '680301',
+    addressCountry: 'IN',
+  },
+  geo: {
+    '@type': 'GeoCoordinates',
+    latitude: 10.5276,
+    longitude: 76.2144,
+  },
+  openingHoursSpecification: {
+    '@type': 'OpeningHoursSpecification',
+    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    opens: '08:00',
+    closes: '20:00',
+  },
+  priceRange: '$$',
+};
 ---
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="ACL Sons — Premium spices, rice, and grocery products since 1935. Order online for delivery in Kochi."
-    />
-    <title>{title} — ACL Sons</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#16a34a" />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <title>{title}</title>
+
+    <link rel="canonical" href={canonicalURL.href} />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageURL.href} />
+    <meta property="og:url" content={canonicalURL.href} />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content="ACL Sons" />
+    <meta property="og:locale" content="en_IN" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL.href} />
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <!-- Font preloading -->
+    <link rel="preload" href="/fonts/GeistVF.woff" as="font" type="font/woff" crossorigin />
+    <link rel="preload" href="/fonts/GeistMonoVF.woff" as="font" type="font/woff" crossorigin />
+
+    <!-- htmx for SPA-like experience -->
+    <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
   </head>
-  <body class="min-h-screen flex flex-col">
+  <body class="antialiased bg-white font-sans" hx-boost="true">
     <InfoBar />
-    <Navbar client:load />
-    <main class="flex-1">
-      <slot />
-    </main>
+    <NavBar currentPath={currentPath} client:load />
+
+    <slot />
+
     <Footer />
-    <CartSidebar client:load />
+
+    <FloatingCartButton client:load />
   </body>
 </html>
+
+<style is:global>
+  @font-face {
+    font-family: 'Geist Sans';
+    src: url('/fonts/GeistVF.woff') format('woff');
+    font-weight: 100 900;
+    font-display: swap;
+    font-style: normal;
+  }
+
+  @font-face {
+    font-family: 'Geist Mono';
+    src: url('/fonts/GeistMonoVF.woff') format('woff');
+    font-weight: 100 900;
+    font-display: swap;
+    font-style: normal;
+  }
+
+  body {
+    font-family: 'Geist Sans', Arial, Helvetica, sans-serif;
+  }
+</style>

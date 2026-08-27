@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import { deleteProduct, getProduct, updateProduct } from '@/api/products'
+import { BackButton } from '@/components/back-button'
+import { FormSection } from '@/components/form-section'
 import { ImageManager } from '@/components/products/ImageManager'
 import { ProductForm } from '@/components/products/ProductForm'
 import {
@@ -19,7 +21,6 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export const Route = createFileRoute('/_authenticated/products/$productId')({
   component: EditProductPage,
@@ -63,6 +64,7 @@ function EditProductPage() {
 
   return (
     <div className="space-y-6">
+      <BackButton />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Edit Product</h1>
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -91,14 +93,11 @@ function EditProductPage() {
         onSubmit={(input) => updateMutation.mutate(input)}
       />
 
-      <Card className="max-w-xl">
-        <CardHeader>
-          <CardTitle>Images</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div className="max-w-2xl">
+        <FormSection title="Images" description="The first image is used as the primary product photo.">
           <ImageManager product={product} />
-        </CardContent>
-      </Card>
+        </FormSection>
+      </div>
     </div>
   )
 }

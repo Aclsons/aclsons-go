@@ -11,21 +11,23 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
-  return <thead className={cn('[&_tr]:border-b', className)} {...props} />
+  return <thead className={cn('bg-muted/60 [&_tr]:border-b', className)} {...props} />
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
   return <tbody className={cn('[&_tr:last-child]:border-0', className)} {...props} />
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-  return (
+const TableRow = React.forwardRef<HTMLTableRowElement, React.ComponentProps<'tr'>>(
+  ({ className, ...props }, ref) => (
     <tr
+      ref={ref}
       className={cn('border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted', className)}
       {...props}
     />
-  )
-}
+  ),
+)
+TableRow.displayName = 'TableRow'
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
@@ -43,4 +45,15 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
   return <td className={cn('p-3 align-middle [&:has([role=checkbox])]:pr-0', className)} {...props} />
 }
 
-export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow }
+/** The "No X yet" row every list table shows in place of its body when empty. */
+function EmptyTableRow({ colSpan, children }: { colSpan: number; children: React.ReactNode }) {
+  return (
+    <TableRow>
+      <TableCell colSpan={colSpan} className="text-center text-muted-foreground">
+        {children}
+      </TableCell>
+    </TableRow>
+  )
+}
+
+export { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow }

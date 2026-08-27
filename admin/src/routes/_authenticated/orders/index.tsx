@@ -4,8 +4,11 @@ import { useState } from 'react'
 
 import { listOrders } from '@/api/orders'
 import { OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
+import { ListPageHeader } from '@/components/list-page-header'
+import { ListShell } from '@/components/list-shell'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DEFAULT_PAGE_SIZE, type PageSize } from '@/lib/pagination'
 import { formatDate, formatRupees } from '@/lib/format'
 
 export const Route = createFileRoute('/_authenticated/orders/')({
@@ -24,17 +27,18 @@ const TABS: { label: string; value: string }[] = [
 function OrdersListPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState<PageSize>(DEFAULT_PAGE_SIZE)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['orders', { status, page }],
-    queryFn: () => listOrders({ status, page }),
+    queryKey: ['orders', { status, page, limit }],
+    queryFn: () => listOrders({ status, page, limit }),
   })
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Orders</h1>
+    <div className="flex h-full flex-col gap-4">
+      <ListPageHeader title="Orders" />
 
-      <div className="flex flex-wrap gap-1">
+      <div className="flex shrink-0 flex-wrap gap-1">
         {TABS.map((tab) => (
           <Button
             key={tab.value}
@@ -53,7 +57,17 @@ function OrdersListPage() {
       {isLoading || !data ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <>
+        <ListShell
+          page={data.page}
+          totalPages={data.totalPages}
+          total={data.total}
+          limit={limit}
+          onPageChange={setPage}
+          onLimitChange={(n) => {
+            setLimit(n)
+            setPage(1)
+          }}
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -67,11 +81,7 @@ function OrdersListPage() {
             </TableHeader>
             <TableBody>
               {data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No orders found
-                  </TableCell>
-                </TableRow>
+                <EmptyTableRow colSpan={6}>No orders found</EmptyTableRow>
               ) : (
                 data.items.map((order) => (
                   <TableRow key={order.id} className="cursor-pointer">
@@ -97,17 +107,7 @@ function OrdersListPage() {
               )}
             </TableBody>
           </Table>
-
-          {data.totalPages > 1 && (
-            <div className="flex items-center gap-2">
-              {Array.from({ length: data.totalPages }, (_, i) => i + 1).map((n) => (
-                <Button key={n} variant={n === page ? 'default' : 'outline'} size="sm" onClick={() => setPage(n)}>
-                  {n}
-                </Button>
-              ))}
-            </div>
-          )}
-        </>
+        </ListShell>
       )}
     </div>
   )

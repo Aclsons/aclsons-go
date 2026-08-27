@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { faqApi } from '@/api/cms'
 import { ApiError } from '@/api/client'
+import { BackButton } from '@/components/back-button'
 import { FAQForm } from '@/components/cms/FAQForm'
 
 export const Route = createFileRoute('/_authenticated/cms/faq/new')({
@@ -26,6 +27,7 @@ function NewFAQPage() {
 
   return (
     <div className="space-y-4">
+      <BackButton />
       <h1 className="text-2xl font-semibold">New FAQ</h1>
       <FAQForm submitLabel="Create FAQ" submitting={mutation.isPending} onSubmit={(input) => mutation.mutate(input)} />
     </div>

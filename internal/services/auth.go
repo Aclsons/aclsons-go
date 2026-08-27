@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/daisonth/aclsons-go/internal/models"
@@ -23,6 +24,24 @@ func NewAuthService(db *sql.DB, jwtSecret string) *AuthService {
 		db:        db,
 		jwtSecret: jwtSecret,
 	}
+}
+
+// --- Roles ---
+
+const (
+	RoleSuperAdmin = "super_admin" // full access, incl. user/role management
+	RoleAdmin      = "admin"       // products, orders, categories, CMS, contact
+	RoleEditor     = "editor"      // CMS content only (hero/faq/testimonials)
+)
+
+var validRoles = map[string]bool{
+	RoleSuperAdmin: true,
+	RoleAdmin:      true,
+	RoleEditor:     true,
+}
+
+func ValidRole(role string) bool {
+	return validRoles[role]
 }
 
 // --- Password Auth ---
@@ -60,12 +79,159 @@ func (s *AuthService) Login(email, password string) (*models.AdminUser, string, 
 	return user, token, nil
 }
 
+// SetPassword sets a new password and clears must_reset_password — used both
+// for the forced first-login reset and self-service password changes.
+func (s *AuthService) SetPassword(userID int64, newPassword string) error {
+	if len(newPassword) < 8 {
+		return fmt.Errorf("password must be at least 8 characters")
+	}
+	hash, err := s.HashPassword(newPassword)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec("UPDATE admin_users SET password_hash = ?, must_reset_password = 0 WHERE id = ?", hash, userID)
+	return err
+}
+
+// ChangePassword verifies the current password before setting a new one —
+// the self-service "change my password" path (as opposed to the forced
+// first-login reset, which skips this check since the temp password IS the
+// proof of identity at that point).
+func (s *AuthService) ChangePassword(userID int64, currentPassword, newPassword string) error {
+	user, err := s.GetUserByID(userID)
+	if err != nil {
+		return err
+	}
+	if !user.PasswordHash.Valid || !s.VerifyPassword(currentPassword, user.PasswordHash.String) {
+		return fmt.Errorf("current password is incorrect")
+	}
+	return s.SetPassword(userID, newPassword)
+}
+
+// --- Invites ---
+
+const tempPasswordChars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+
+// generateTempPassword returns a 12-char random password using a charset
+// with visually-ambiguous characters (0/O, 1/l/I) removed, since it may be
+// read off an email and typed by hand.
+func generateTempPassword() string {
+	const length = 12
+	b := make([]byte, length)
+	for i := range b {
+		n, err := rand.Int(rand.Reader, big.NewInt(int64(len(tempPasswordChars))))
+		if err != nil {
+			panic(err) // crypto/rand failure is unrecoverable
+		}
+		b[i] = tempPasswordChars[n.Int64()]
+	}
+	return string(b)
+}
+
+type InviteUserInput struct {
+	Email string
+	Name  string
+	Role  string
+}
+
+// InviteUser creates a new admin user with a random temp password and
+// must_reset_password set — the caller is responsible for emailing the
+// returned plaintext temp password (never logged or stored).
+func (s *AuthService) InviteUser(input InviteUserInput, actorID int64) (*models.AdminUser, string, error) {
+	if !ValidRole(input.Role) {
+		return nil, "", fmt.Errorf("invalid role")
+	}
+	if existing, _ := s.GetUserByEmail(input.Email); existing != nil {
+		return nil, "", fmt.Errorf("a user with this email already exists")
+	}
+
+	tempPassword := generateTempPassword()
+	hash, err := s.HashPassword(tempPassword)
+	if err != nil {
+		return nil, "", err
+	}
+
+	result, err := s.db.Exec(`
+		INSERT INTO admin_users (email, password_hash, name, role, auth_provider, is_active,
+		       must_reset_password, invited_by, invited_at)
+		VALUES (?, ?, ?, ?, 'local', 1, 1, ?, datetime('now'))
+	`, input.Email, hash, input.Name, input.Role, actorID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	id, err := result.LastInsertId()
+	if err != nil {
+		return nil, "", err
+	}
+
+	user, err := s.GetUserByID(id)
+	if err != nil {
+		return nil, "", err
+	}
+	return user, tempPassword, nil
+}
+
+// --- User management ---
+
+func (s *AuthService) CountActiveSuperAdmins() (int, error) {
+	var n int
+	err := s.db.QueryRow("SELECT COUNT(*) FROM admin_users WHERE role = ? AND is_active = 1", RoleSuperAdmin).Scan(&n)
+	return n, err
+}
+
+// UpdateUserRole changes a user's role, refusing to demote the last active
+// super_admin (which would lock everyone out of user management).
+func (s *AuthService) UpdateUserRole(id int64, newRole string) error {
+	if !ValidRole(newRole) {
+		return fmt.Errorf("invalid role")
+	}
+	current, err := s.GetUserByID(id)
+	if err != nil {
+		return err
+	}
+	if current.Role == RoleSuperAdmin && newRole != RoleSuperAdmin {
+		count, err := s.CountActiveSuperAdmins()
+		if err != nil {
+			return err
+		}
+		if count <= 1 {
+			return fmt.Errorf("cannot change role: at least one super admin is required")
+		}
+	}
+	_, err = s.db.Exec("UPDATE admin_users SET role = ? WHERE id = ?", newRole, id)
+	return err
+}
+
+// SetActive activates or deactivates a user, refusing to deactivate the last
+// active super_admin.
+func (s *AuthService) SetActive(id int64, active bool) error {
+	if !active {
+		user, err := s.GetUserByID(id)
+		if err != nil {
+			return err
+		}
+		if user.Role == RoleSuperAdmin {
+			count, err := s.CountActiveSuperAdmins()
+			if err != nil {
+				return err
+			}
+			if count <= 1 {
+				return fmt.Errorf("cannot deactivate: at least one super admin is required")
+			}
+		}
+	}
+	_, err := s.db.Exec("UPDATE admin_users SET is_active = ? WHERE id = ?", boolToInt(active), id)
+	return err
+}
+
 // --- JWT ---
 
 type JWTClaims struct {
-	Email string `json:"email"`
-	Name  string `json:"name"`
-	Role  string `json:"role"`
+	Email             string `json:"email"`
+	Name              string `json:"name"`
+	Role              string `json:"role"`
+	MustResetPassword bool   `json:"mustResetPassword"`
 	jwt.RegisteredClaims
 }
 
@@ -76,9 +242,10 @@ func (s *AuthService) GenerateJWT(user *models.AdminUser, rememberMe bool) (stri
 	_ = rememberMe
 
 	claims := JWTClaims{
-		Email: user.Email,
-		Name:  user.Name,
-		Role:  user.Role,
+		Email:             user.Email,
+		Name:              user.Name,
+		Role:              user.Role,
+		MustResetPassword: user.MustResetPassword,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   fmt.Sprintf("%d", user.ID),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),
@@ -119,34 +286,49 @@ func (s *AuthService) GenerateCSRFToken() string {
 
 // --- User Queries ---
 
-func (s *AuthService) GetUserByEmail(email string) (*models.AdminUser, error) {
+const adminUserColumns = `id, email, password_hash, name, role, google_id, avatar_url,
+	auth_provider, is_active, must_reset_password, invited_by, invited_at,
+	last_login_at, created_at, updated_at`
+
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanAdminUser(row rowScanner) (*models.AdminUser, error) {
 	var u models.AdminUser
-	err := s.db.QueryRow(`
-		SELECT id, email, password_hash, name, role, google_id, avatar_url,
-		       auth_provider, is_active, last_login_at, created_at, updated_at
-		FROM admin_users WHERE email = ?
-	`, email).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role,
-		&u.GoogleID, &u.AvatarURL, &u.AuthProvider, &u.IsActive,
-		&u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
+	err := row.Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role,
+		&u.GoogleID, &u.AvatarURL, &u.AuthProvider, &u.IsActive, &u.MustResetPassword,
+		&u.InvitedBy, &u.InvitedAt, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
 	return &u, nil
 }
 
+func (s *AuthService) GetUserByEmail(email string) (*models.AdminUser, error) {
+	return scanAdminUser(s.db.QueryRow("SELECT "+adminUserColumns+" FROM admin_users WHERE email = ?", email))
+}
+
 func (s *AuthService) GetUserByID(id int64) (*models.AdminUser, error) {
-	var u models.AdminUser
-	err := s.db.QueryRow(`
-		SELECT id, email, password_hash, name, role, google_id, avatar_url,
-		       auth_provider, is_active, last_login_at, created_at, updated_at
-		FROM admin_users WHERE id = ?
-	`, id).Scan(&u.ID, &u.Email, &u.PasswordHash, &u.Name, &u.Role,
-		&u.GoogleID, &u.AvatarURL, &u.AuthProvider, &u.IsActive,
-		&u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
+	return scanAdminUser(s.db.QueryRow("SELECT "+adminUserColumns+" FROM admin_users WHERE id = ?", id))
+}
+
+func (s *AuthService) ListUsers() ([]models.AdminUser, error) {
+	rows, err := s.db.Query("SELECT " + adminUserColumns + " FROM admin_users ORDER BY created_at ASC")
 	if err != nil {
 		return nil, err
 	}
-	return &u, nil
+	defer rows.Close()
+
+	var users []models.AdminUser
+	for rows.Next() {
+		u, err := scanAdminUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, *u)
+	}
+	return users, rows.Err()
 }
 
 // --- Session Tracking ---

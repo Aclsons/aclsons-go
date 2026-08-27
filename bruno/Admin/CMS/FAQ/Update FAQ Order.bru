@@ -1,0 +1,31 @@
+meta {
+  name: Update FAQ Order
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/api/admin/cms/faq/1/order
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "order": 0
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor**. Sets `displayOrder` directly — see
+  the CMS folder's docs for the shared semantics.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

@@ -1,26 +1,20 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import ProductsBrowser from "../components/ProductsBrowser";
-import { getProducts, getCategories } from "../lib/api";
+import Layout from '@/layouts/Layout.astro';
+import AllProductsSection from '@/components/react/AllProductsSection';
+import Cta from '@/components/partials/Cta.astro';
+import { fetchProducts, fetchCategories } from '@/lib/api';
 
-const search = Astro.url.searchParams.get("search") ?? "";
-const category = Astro.url.searchParams.get("category") ?? "";
-const sort = Astro.url.searchParams.get("sort") ?? "name-asc";
-const page = Number(Astro.url.searchParams.get("page") ?? "1") || 1;
-
-const [initial, categories] = await Promise.all([getProducts({ search, category, sort, page }), getCategories()]);
+// SSR: this runs on every request (output: 'server'), so the product list
+// always reflects whatever's live in the admin panel — no rebuild step.
+const [{ products }, categories] = await Promise.all([
+  fetchProducts(1, 100),
+  fetchCategories(),
+]);
 ---
 
-<Layout title="Products">
-  <section class="section-padding container-main">
-    <h1 class="section-title mb-8">Our Products</h1>
-    <ProductsBrowser
-      categories={categories}
-      initial={initial}
-      initialSearch={search}
-      initialCategory={category}
-      initialSort={sort}
-      client:load
-    />
-  </section>
+<Layout title="Products — ACL Sons" description="Browse our complete range of premium grains, pulses, spices, flours and kitchen staples.">
+  <main>
+    <AllProductsSection initialProducts={products} initialCategories={categories} client:load />
+    <Cta />
+  </main>
 </Layout>

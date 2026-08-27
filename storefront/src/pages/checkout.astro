@@ -1,11 +1,10 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import CheckoutForm from "../components/CheckoutForm";
+import Layout from '@/layouts/Layout.astro';
+import CheckoutForm from '@/components/react/CheckoutForm';
 ---
 
-<Layout title="Checkout">
-  <section class="section-padding container-main">
-    <h1 class="section-title mb-8">Checkout</h1>
+<Layout title="Checkout — ACL Sons" noindex>
+  <main class="min-h-screen bg-gray-50 py-8">
     <CheckoutForm client:load />
-  </section>
+  </main>
 </Layout>

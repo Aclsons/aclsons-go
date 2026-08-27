@@ -1,0 +1,39 @@
+meta {
+  name: Submit Contact
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/contact
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Test User",
+    "email": "test@example.com",
+    "phone": "9876543210",
+    "message": "Do you deliver outside Kochi?"
+  }
+}
+
+docs {
+  Contact form submission. `name` and `message` are required (trimmed,
+  rejected if empty after trimming); `email` and `phone` are optional.
+
+  Stored in `contact_submissions` (visible to admins under
+  Admin/Contact Submissions) and fires an async email alert to every active
+  `notification_recipients` row with `notify_email = 1`.
+
+  ### 201 response
+  ```json
+  { "success": true }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "name and message are required" }
+  ```
+}

@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { listProducts } from '@/api/products'
 import { resolveAssetUrl } from '@/api/client'
 import { ActiveBadge } from '@/components/badges'
+import { EditLink } from '@/components/edit-link'
+import { ListPageHeader } from '@/components/list-page-header'
+import { ListShell } from '@/components/list-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { DEFAULT_PAGE_SIZE, type PageSize } from '@/lib/pagination'
 import { formatRupees } from '@/lib/format'
 
 export const Route = createFileRoute('/_authenticated/products/')({
@@ -18,18 +22,16 @@ function ProductsListPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState<PageSize>(DEFAULT_PAGE_SIZE)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['products', { search, page }],
-    queryFn: () => listProducts({ search, page }),
+    queryKey: ['products', { search, page, limit }],
+    queryFn: () => listProducts({ search, page, limit }),
   })
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Products</h1>
-        <Button onClick={() => navigate({ to: '/products/new' })}>Add Product</Button>
-      </div>
+    <div className="flex h-full flex-col gap-4">
+      <ListPageHeader title="Products" action={<Button onClick={() => navigate({ to: '/products/new' })}>Add Product</Button>} />
 
       <Input
         placeholder="Search products…"
@@ -38,13 +40,23 @@ function ProductsListPage() {
           setSearch(e.target.value)
           setPage(1)
         }}
-        className="max-w-sm"
+        className="max-w-sm shrink-0"
       />
 
       {isLoading || !data ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <>
+        <ListShell
+          page={data.page}
+          totalPages={data.totalPages}
+          total={data.total}
+          limit={limit}
+          onPageChange={setPage}
+          onLimitChange={(n) => {
+            setLimit(n)
+            setPage(1)
+          }}
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -58,11 +70,7 @@ function ProductsListPage() {
             </TableHeader>
             <TableBody>
               {data.items.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
-                    No products found
-                  </TableCell>
-                </TableRow>
+                <EmptyTableRow colSpan={6}>No products found</EmptyTableRow>
               ) : (
                 data.items.map((p) => (
                   <TableRow key={p.id}>
@@ -79,9 +87,7 @@ function ProductsListPage() {
                         )}
                         <div>
                           <div className="font-medium">{p.title}</div>
-                          {p.packetSize && (
-                            <div className="text-xs text-muted-foreground">{p.packetSize}</div>
-                          )}
+                          {p.packetSize && <div className="text-xs text-muted-foreground">{p.packetSize}</div>}
                         </div>
                       </div>
                     </TableCell>
@@ -92,35 +98,14 @@ function ProductsListPage() {
                       <ActiveBadge active={p.active} />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link
-                        to="/products/$productId"
-                        params={{ productId: String(p.id) }}
-                        className="text-sm text-primary hover:underline"
-                      >
-                        Edit
-                      </Link>
+                      <EditLink to="/products/$productId" params={{ productId: String(p.id) }} />
                     </TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-
-          {data.totalPages > 1 && (
-            <div className="flex items-center gap-2">
-              {Array.from({ length: data.totalPages }, (_, i) => i + 1).map((n) => (
-                <Button
-                  key={n}
-                  variant={n === page ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setPage(n)}
-                >
-                  {n}
-                </Button>
-              ))}
-            </div>
-          )}
-        </>
+        </ListShell>
       )}
     </div>
   )

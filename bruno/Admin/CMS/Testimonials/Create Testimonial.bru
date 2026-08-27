@@ -1,0 +1,36 @@
+meta {
+  name: Create Testimonial
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/cms/testimonials
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "name": "Rajesh Kumar",
+    "content": "Great quality spices, fast delivery!",
+    "rating": 5,
+    "avatarUrl": "",
+    "isActive": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor**. `rating` is silently clamped to the
+  `1`-`5` range server-side (no error if you send `0` or `10` — it just
+  becomes `1` or `5`). Upload an avatar first via Uploads/Upload File
+  (`subdir: avatars`) and pass its `url` as `avatarUrl`, or leave it empty
+  for a fallback initial-letter avatar on the storefront.
+
+  ### 201 response
+  The created `Testimonial`.
+}

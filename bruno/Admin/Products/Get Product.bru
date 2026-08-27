@@ -1,0 +1,21 @@
+meta {
+  name: Get Product
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/products/1
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin**. Same as the public Get Product but doesn't
+  filter out inactive products.
+
+  ### 404 response
+  ```json
+  { "error": "product not found" }
+  ```
+}

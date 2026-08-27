@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { heroApi } from '@/api/cms'
 import { ApiError } from '@/api/client'
+import { BackButton } from '@/components/back-button'
 import { HeroSlideForm } from '@/components/cms/HeroSlideForm'
 
 export const Route = createFileRoute('/_authenticated/cms/hero/new')({
@@ -26,6 +27,7 @@ function NewHeroSlidePage() {
 
   return (
     <div className="space-y-4">
+      <BackButton />
       <h1 className="text-2xl font-semibold">New Hero Slide</h1>
       <HeroSlideForm submitLabel="Create Slide" submitting={mutation.isPending} onSubmit={(input) => mutation.mutate(input)} />
     </div>

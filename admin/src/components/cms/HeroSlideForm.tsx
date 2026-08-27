@@ -1,13 +1,15 @@
-import { useRef, useState } from 'react'
+import { Film } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import type { HeroSlideInput } from '@/api/cms'
 import { resolveAssetUrl } from '@/api/client'
 import { uploadFile } from '@/api/uploads'
+import { FormSection, ToggleRow } from '@/components/form-section'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ImagePreview, UploadDropzone } from '@/components/ui/upload-dropzone'
 import type { HeroSlide } from '@/types/api'
 
 export function HeroSlideForm({
@@ -21,8 +23,6 @@ export function HeroSlideForm({
   submitLabel: string
   submitting: boolean
 }) {
-  const imageInputRef = useRef<HTMLInputElement>(null)
-  const videoInputRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [subtitle, setSubtitle] = useState(initial?.subtitle ?? '')
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '')
@@ -57,79 +57,78 @@ export function HeroSlideForm({
 
   return (
     <form
-      className="max-w-xl space-y-4"
+      className="max-w-2xl space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit({ title, subtitle, imageUrl, videoUrl, linkUrl, linkText, isActive })
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="title">Title</Label>
-        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="subtitle">Subtitle</Label>
-        <Input id="subtitle" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label>Image</Label>
-        {imageUrl && <img src={resolveAssetUrl(imageUrl) ?? undefined} alt="" className="h-24 w-full rounded object-cover" />}
-        <input
-          ref={imageInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) handleImage(file)
-          }}
-        />
-        <Button type="button" variant="outline" size="sm" disabled={uploadingImage} onClick={() => imageInputRef.current?.click()}>
-          {uploadingImage ? 'Uploading…' : imageUrl ? 'Replace image' : 'Upload image'}
-        </Button>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label>Video (optional, takes priority over image)</Label>
-        {videoUrl && <p className="truncate text-xs text-muted-foreground">{videoUrl}</p>}
-        <input
-          ref={videoInputRef}
-          type="file"
-          accept="video/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) handleVideo(file)
-          }}
-        />
-        <Button type="button" variant="outline" size="sm" disabled={uploadingVideo} onClick={() => videoInputRef.current?.click()}>
-          {uploadingVideo ? 'Uploading…' : videoUrl ? 'Replace video' : 'Upload video'}
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
+      <FormSection title="Content">
         <div className="space-y-1.5">
-          <Label htmlFor="linkUrl">Link URL</Label>
-          <Input id="linkUrl" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+          <Label htmlFor="title">Title</Label>
+          <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
+
         <div className="space-y-1.5">
-          <Label htmlFor="linkText">Link Text</Label>
-          <Input id="linkText" value={linkText} onChange={(e) => setLinkText(e.target.value)} />
+          <Label htmlFor="subtitle">Subtitle</Label>
+          <Input id="subtitle" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} />
         </div>
-      </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
-        Active
-      </label>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="linkUrl">Link URL</Label>
+            <Input id="linkUrl" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="linkText">Link text</Label>
+            <Input id="linkText" value={linkText} onChange={(e) => setLinkText(e.target.value)} />
+          </div>
+        </div>
+      </FormSection>
 
-      <Button type="submit" disabled={submitting}>
-        {submitting ? 'Saving…' : submitLabel}
-      </Button>
+      <FormSection title="Media" description="A video takes priority over the image when both are set.">
+        <div className="space-y-1.5">
+          <Label>Image</Label>
+          <UploadDropzone
+            preview={<ImagePreview src={imageUrl ? (resolveAssetUrl(imageUrl) ?? undefined) : undefined} />}
+            title={uploadingImage ? 'Uploading…' : imageUrl ? 'Replace image' : 'Upload image'}
+            subtitle="Click to browse or drag and drop"
+            accept="image/*"
+            onFile={handleImage}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label>Video (optional)</Label>
+          <UploadDropzone
+            preview={
+              <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Film className="h-5 w-5" />
+              </div>
+            }
+            title={uploadingVideo ? 'Uploading…' : videoUrl ? 'Replace video' : 'Upload video'}
+            subtitle={videoUrl || 'Click to browse or drag and drop'}
+            accept="video/*"
+            onFile={handleVideo}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Visibility"
+        footer={
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : submitLabel}
+          </Button>
+        }
+      >
+        <ToggleRow
+          label="Active"
+          description="Shown in the storefront hero carousel"
+          checked={isActive}
+          onCheckedChange={setIsActive}
+        />
+      </FormSection>
     </form>
   )
 }

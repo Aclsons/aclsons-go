@@ -1,0 +1,19 @@
+meta {
+  name: List Testimonials
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/cms/testimonials
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin, editor**. All testimonials, including
+  inactive, ordered by `displayOrder`.
+
+  ### 200 response
+  Array of `Testimonial` — see dto.go.
+}

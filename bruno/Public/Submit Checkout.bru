@@ -1,0 +1,63 @@
+meta {
+  name: Submit Checkout
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/checkout
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "orderType": "pickup",
+    "shopperName": "Test User",
+    "phoneNumber": "9876543210",
+    "address": "",
+    "city": "",
+    "state": "",
+    "pincode": "",
+    "notes": "",
+    "items": [
+      { "productId": 1, "quantity": 2 }
+    ]
+  }
+}
+
+docs {
+  Places an order. Cash on delivery only — there is no payment step.
+
+  ### Body
+  - `orderType` — `pickup` or `delivery`
+  - `shopperName`, `phoneNumber` — required. Phone must match `^[6-9]\d{9}$`
+    (10-digit Indian mobile).
+  - `address`, `city`, `state`, `pincode` — required **only** when
+    `orderType` is `delivery`. Delivery is limited to pincodes
+    `682030`-`682033` (Kochi); anything else is rejected. Delivery adds a
+    flat ₹50 (5000 paise) fee — pickup is free.
+  - `notes` — optional.
+  - `items` — array of `{productId, quantity}`. Items with `quantity <= 0`
+    are silently dropped. Prices are snapshotted from the **current** product
+    price at order time (only `active` products are purchasable) — the
+    request never sends a price.
+
+  ### 201 response
+  ```json
+  { "orderNumber": "ORD-20260827010625-25101a" }
+  ```
+
+  ### 400 response (examples)
+  ```json
+  { "error": "cart is empty" }
+  { "error": "invalid phone number" }
+  { "error": "delivery not available to this pincode" }
+  { "error": "product 1 not found or inactive" }
+  ```
+
+  On success, this also fires an async email/WhatsApp notification to every
+  active row in `notification_recipients` (see
+  `internal/services/notification.go`) — failures there don't affect the
+  response.
+}

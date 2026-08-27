@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Trash2, Upload } from 'lucide-react'
-import type { ChangeEvent, ReactNode } from 'react'
-import { useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { resolveAssetUrl } from '@/api/client'
@@ -17,12 +17,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import type { Product } from '@/types/api'
 
 export function ImageManager({ product }: { product: Product }) {
   const queryClient = useQueryClient()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
 
@@ -52,10 +51,7 @@ export function ImageManager({ product }: { product: Product }) {
     onError: () => toast.error('Failed to reorder images'),
   })
 
-  async function handleFileSelected(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
+  async function handleFileSelected(file: File) {
     setUploading(true)
     try {
       const url = await uploadFile(file, 'products')
@@ -82,37 +78,52 @@ export function ImageManager({ product }: { product: Product }) {
   const images = [...product.images].sort((a, b) => a.displayOrder - b.displayOrder)
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {images.map((img, i) => (
-          <div key={img.id} className="group relative overflow-hidden rounded-md border">
-            <img
-              src={resolveAssetUrl(img.imageUrl) ?? undefined}
-              alt=""
-              className="h-28 w-full object-cover"
-            />
-            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-black/60 p-1">
-              <div className="flex gap-1">
-                <IconButton onClick={() => move(i, -1)} disabled={i === 0} title="Move left">
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </IconButton>
-                <IconButton onClick={() => move(i, 1)} disabled={i === images.length - 1} title="Move right">
-                  <ArrowDown className="h-3.5 w-3.5" />
+    <div className="space-y-4">
+      {images.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed py-10 text-center">
+          <ImagePlus className="h-6 w-6 text-muted-foreground" />
+          <p className="text-sm font-medium text-foreground">No images yet</p>
+          <p className="text-xs text-muted-foreground">Upload one below to show it on the storefront</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {images.map((img, i) => (
+            <div key={img.id} className="group relative overflow-hidden rounded-lg border">
+              <img
+                src={resolveAssetUrl(img.imageUrl) ?? undefined}
+                alt=""
+                className="h-28 w-full object-cover transition-transform duration-200 group-hover:scale-105"
+              />
+              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-black/70 to-transparent p-1.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                <div className="flex gap-1">
+                  <IconButton onClick={() => move(i, -1)} disabled={i === 0} title="Move left">
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </IconButton>
+                  <IconButton onClick={() => move(i, 1)} disabled={i === images.length - 1} title="Move right">
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </IconButton>
+                </div>
+                <IconButton onClick={() => setPendingDeleteId(img.id)} title="Delete">
+                  <Trash2 className="h-3.5 w-3.5" />
                 </IconButton>
               </div>
-              <IconButton onClick={() => setPendingDeleteId(img.id)} title="Delete">
-                <Trash2 className="h-3.5 w-3.5" />
-              </IconButton>
+              {i === 0 && (
+                <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                  Primary
+                </span>
+              )}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelected} />
-      <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
-        <Upload className="mr-1.5 h-4 w-4" />
-        {uploading ? 'Uploading…' : 'Upload image'}
-      </Button>
+      <UploadDropzone
+        preview={<ImagePlus className="h-5 w-5 shrink-0 text-muted-foreground" />}
+        title={uploading ? 'Uploading…' : 'Upload image'}
+        subtitle="Click to browse or drag and drop"
+        accept="image/*"
+        onFile={handleFileSelected}
+      />
 
       <AlertDialog open={pendingDeleteId !== null} onOpenChange={(open) => !open && setPendingDeleteId(null)}>
         <AlertDialogContent>

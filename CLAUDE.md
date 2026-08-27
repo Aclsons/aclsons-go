@@ -1,14 +1,14 @@
 # ACL Sons Go — API + Astro Storefront + React Admin
 
 ## Overview
-E-commerce platform for ACL Sons, a local grocery/spice shop in Kochi, Kerala (est. 1935). A Go JSON API backend with two separate frontend apps: an Astro storefront (static-generated, SEO-focused) and a React admin SPA.
+E-commerce platform for ACL Sons, a local grocery/spice shop in Kochi, Kerala (est. 1935). A Go JSON API backend with two separate frontend apps: an Astro storefront (SSR, SEO-focused) and a React admin SPA. Everything runs on a single VM (not serverless), so the storefront hits the live API on every request rather than baking content in at build time — admin panel changes (products, CMS content) show up immediately, no rebuild step, matching the original single-binary project's "instant live changes" philosophy.
 
 ## Stack
 - **Go** (Chi router) — pure JSON REST API, no server-rendered HTML
 - **SQLite** (`modernc.org/sqlite`, pure Go, no CGO)
 - **Local filesystem** — file uploads on disk, served at `/uploads/*`
-- **Astro + React islands** (`storefront/`) — static-generated storefront, cart state via nanostores
-- **Vite + React + TanStack Router/Query + shadcn/ui** (`admin/`) — admin SPA
+- **Astro (SSR, `@astrojs/node`) + React islands** (`storefront/`) — server-rendered on every request, cart state via a plain `localStorage` + `CustomEvent` store (`src/stores/cartStore.ts`)
+- **Vite + React + TanStack Router/Query + shadcn-style components** (`admin/`) — admin SPA
 
 ## Directory Structure
 ```
@@ -27,6 +27,7 @@ uploads/                            User uploads (not in git)
 deploy/                             systemd, Caddy, backup script
 storefront/                         Astro app — separate npm project
 admin/                              Vite/React app — separate npm project
+bruno/                              Bruno API collection — every route documented, see bruno/README.md
 ```
 
 ## How to Run
@@ -41,7 +42,8 @@ Run each in its own terminal — `make dev-all` just prints the commands.
 
 ### Build
 ```bash
-make build-all     # Go binary + storefront/dist + admin/dist
+make build-all         # Go binary + storefront/dist (SSR) + admin/dist (static)
+make storefront-start  # Run the storefront's production SSR server (after build-all)
 ```
 
 ### Migrations
@@ -67,6 +69,14 @@ Migrations auto-apply on API server startup. To add one:
 - JWT in an httpOnly `token` cookie (8h cookie lifetime, 24h sliding-window session tracked in `admin_sessions`, 30d JWT expiry — the DB session is what actually governs logout timing).
 - CSRF: double-submit cookie. `csrf_token` (non-httpOnly, readable by JS) is set on the first authenticated request; mutating requests (POST/PUT/DELETE) must echo it back as an `X-CSRF-Token` header.
 - Frontends must use `credentials: 'include'` on every fetch. CORS is locked to `CORS_ALLOWED_ORIGINS` (env, comma-separated).
+
+### Roles & user management
+Three roles, enforced in app code (`services.RoleSuperAdmin/RoleAdmin/RoleEditor`, `middleware.RequireRole`), not a DB constraint:
+- `super_admin` — everything, including `/admin/users` (invite, role changes, deactivate/reactivate). At least one active super_admin is always required — the service layer refuses to demote or deactivate the last one.
+- `admin` — dashboard, products, categories, orders, contact inbox, CMS.
+- `editor` — CMS only (hero slides, FAQ, testimonials) + uploads. Their admin-SPA landing page is `/cms/hero`, not `/` (the dashboard 403s for them).
+
+New users are created via **invite**, not self-signup: `POST /admin/users/invite` generates a random temp password, emails it (`EmailService.SendAdminInvite`), and sets `must_reset_password=1`. That flag rides in the JWT claims and is enforced by `middleware.RequirePasswordSet` on every route except `/auth/{me,logout,set-initial-password,change-password}` — a 403 `password_reset_required` gates the rest of the API until they complete `POST /admin/auth/set-initial-password`, which re-issues the session. The admin SPA mirrors this with a `/reset-password` route the `_authenticated` layout redirects into.
 
 ### Audit Fields
 All mutable tables have `created_at`, `created_by`, `updated_at`, `updated_by`.
@@ -102,11 +112,13 @@ TWILIO_AUTH_TOKEN=<twilio-token>
 TWILIO_WHATSAPP_FROM=<whatsapp-number>
 ADMIN_SEED_EMAIL=admin@aclsons.com
 ADMIN_SEED_PASSWORD=changeme
+ADMIN_URL=http://localhost:5173
 ```
+`ADMIN_URL` is the admin SPA's own origin — used to build the sign-in link in invite emails and the "View Order" link in order-notification emails (not the API's own `BASE_URL`).
 
 ### Frontend env vars
 - `storefront/.env`: `PUBLIC_API_URL=http://localhost:8080`
 - `admin/.env`: `VITE_API_BASE_URL=http://localhost:8080/api/admin`
 
 ## Deploy
-Caddy (`deploy/Caddyfile`) serves `storefront/dist` on the apex domain and `admin/dist` on `admin.<domain>`, reverse-proxying `/api/*` and `/uploads/*` to the Go binary on `:8080`. Content changes made in the admin panel require rebuilding `storefront/` (it's static) — there is no auto-rebuild hook yet.
+Caddy (`deploy/Caddyfile`) reverse-proxies the apex domain to the storefront's SSR Node process on `:4321` (systemd unit: `deploy/aclsons-storefront.service`, `node dist/server/entry.mjs`), proxies `/api/*` and `/uploads/*` to the Go binary on `:8080`, and serves `admin/dist` as a static SPA on `admin.<domain>`. Three long-running processes total: Go API, storefront SSR server, and Caddy. Admin-panel content changes are visible on the next storefront page load — no rebuild or restart needed.

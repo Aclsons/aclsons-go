@@ -1,13 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 
+import { me } from '@/api/auth'
 import { getDashboard } from '@/api/dashboard'
 import { OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatRupees } from '@/lib/format'
+import { formatRupees, paiseToRupeesString } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/_authenticated/')({
+  beforeLoad: async ({ context }) => {
+    // Editors can't see the dashboard (orders/sales data) — send them
+    // straight to the one section they actually have access to.
+    const { user } = await context.queryClient.ensureQueryData({ queryKey: ['me'], queryFn: me })
+    if (user.role === 'editor') {
+      throw redirect({ to: '/cms/hero' })
+    }
+  },
   component: DashboardPage,
 })
 
@@ -21,32 +31,40 @@ function DashboardPage() {
   const { stats, latestOrders, topProducts } = data
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Orders Today" value={String(stats.totalOrdersToday)} />
-        <StatCard label="This Week" value={String(stats.totalOrdersWeek)} />
-        <StatCard label="Revenue (Month)" value={formatRupees(stats.revenueMonth)} />
-        <StatCard label="Pending Orders" value={String(stats.pendingOrders)} />
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">Store activity at a glance</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Recent Orders</CardTitle>
-            <Link to="/orders" className="text-sm text-primary hover:underline">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Orders today" value={String(stats.totalOrdersToday)} delay={0} />
+        <StatCard label="Orders this week" value={String(stats.totalOrdersWeek)} delay={50} />
+        <StatCard label="Revenue this month" value={paiseToRupeesString(stats.revenueMonth)} prefix="₹" delay={100} />
+        <StatCard
+          label="Pending orders"
+          value={String(stats.pendingOrders)}
+          tone={stats.pendingOrders > 0 ? 'warn' : undefined}
+          delay={150}
+        />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3 animate-in fade-in-0 slide-in-from-bottom-2 duration-500" style={{ animationDelay: '150ms', animationFillMode: 'both' }}>
+        <Card className="transition-shadow duration-200 hover:shadow-md lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between border-b">
+            <CardTitle className="text-sm font-semibold">Recent orders</CardTitle>
+            <Link to="/orders" className="text-xs font-medium text-primary transition-colors hover:underline">
               View all
             </Link>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {latestOrders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No orders yet</p>
+              <p className="p-4 text-sm text-muted-foreground">No orders yet</p>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Order #</TableHead>
+                    <TableHead>Order</TableHead>
                     <TableHead>Customer</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Status</TableHead>
@@ -61,14 +79,14 @@ function DashboardPage() {
                           {order.orderNumber}
                         </Link>
                       </TableCell>
-                      <TableCell>{order.shopperName}</TableCell>
+                      <TableCell className="text-sm">{order.shopperName}</TableCell>
                       <TableCell>
                         <OrderTypeBadge type={order.orderType} />
                       </TableCell>
                       <TableCell>
                         <OrderStatusBadge status={order.orderStatus} />
                       </TableCell>
-                      <TableCell className="text-right">{formatRupees(order.total)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{formatRupees(order.total)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -77,22 +95,23 @@ function DashboardPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Top Products</CardTitle>
+        <Card className="transition-shadow duration-200 hover:shadow-md">
+          <CardHeader className="border-b">
+            <CardTitle className="text-sm font-semibold">Top products</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             {topProducts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No sales yet</p>
+              <p className="p-4 text-sm text-muted-foreground">No sales yet</p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="divide-y">
                 {topProducts.map((p, i) => (
-                  <li key={p.productId} className="flex items-center justify-between text-sm">
-                    <span className="truncate">
-                      <span className="mr-2 text-muted-foreground">{i + 1}.</span>
-                      {p.title}
-                    </span>
-                    <span className="shrink-0 text-muted-foreground">{p.totalQuantity} sold</span>
+                  <li
+                    key={p.productId}
+                    className="flex items-center gap-3 px-4 py-2.5 text-sm transition-colors duration-150 hover:bg-muted/50"
+                  >
+                    <span className="w-4 shrink-0 font-mono text-xs text-muted-foreground">{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">{p.totalQuantity} sold</span>
                   </li>
                 ))}
               </ul>
@@ -104,13 +123,34 @@ function DashboardPage() {
   )
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({
+  label,
+  value,
+  prefix,
+  tone,
+  delay = 0,
+}: {
+  label: string
+  value: string
+  prefix?: string
+  tone?: 'warn'
+  delay?: number
+}) {
   return (
-    <Card>
-      <CardContent className="p-4">
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-semibold">{value}</p>
-      </CardContent>
-    </Card>
+    <div
+      className="animate-fade-in-up rounded-md border bg-card px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p
+        className={cn(
+          'mt-1.5 font-mono text-[1.75rem] font-semibold leading-none tracking-tight',
+          tone === 'warn' && 'text-amber-700',
+        )}
+      >
+        {prefix && <span className="mr-0.5 text-lg font-medium text-muted-foreground align-baseline">{prefix}</span>}
+        {value}
+      </p>
+    </div>
   )
 }

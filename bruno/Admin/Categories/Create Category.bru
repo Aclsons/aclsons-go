@@ -1,0 +1,38 @@
+meta {
+  name: Create Category
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/categories
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "name": "Spices",
+    "description": "Whole and ground spices",
+    "imageUrl": "",
+    "isActive": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. `slug` is auto-generated from `name`
+  (lowercased, hyphenated, alphanumeric-only) and de-duplicated by appending
+  `-2`, `-3`, etc. if it collides — don't send `slug` yourself, there's no
+  field for it.
+
+  `imageUrl` is a plain string field here (unlike products, there's no
+  separate add-image endpoint for categories) — upload via Uploads/Upload
+  File first (`subdir: categories`), then pass its returned `url` here.
+
+  ### 201 response
+  The full created `Category`, including the generated `slug`.
+}

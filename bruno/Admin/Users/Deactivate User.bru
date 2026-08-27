@@ -1,0 +1,40 @@
+meta {
+  name: Deactivate User
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users/2/deactivate
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin only**. Sets `isActive: false` — the user immediately
+  can't log in (Auth/Login returns the generic "invalid email or password"
+  for a deactivated account, deliberately not distinguishing it from wrong
+  credentials). Their existing session, if any, is **not** actively revoked
+  — it just stops being renewable/useful in practice since they can't
+  re-login, but a still-valid session cookie they already hold keeps working
+  until it naturally expires (24h inactivity window). Fully revoking active
+  sessions on deactivation isn't implemented.
+
+  Two safety guards, both `400`:
+  - You cannot deactivate your **own** account (checked by user id from the
+    session, before touching the DB).
+  - You cannot deactivate the **last active super_admin**.
+
+  ### 200 response
+  The updated `AdminUserSummary` with `isActive: false`.
+
+  ### 400 response
+  ```json
+  { "error": "you cannot deactivate your own account" }
+  { "error": "cannot deactivate: at least one super admin is required" }
+  ```
+}

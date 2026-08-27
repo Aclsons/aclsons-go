@@ -114,12 +114,33 @@ export interface OrderStatusHistory {
   createdAt: string
 }
 
+export const ROLES = ['super_admin', 'admin', 'editor'] as const
+export type Role = (typeof ROLES)[number]
+
+export const ROLE_LABELS: Record<Role, string> = {
+  super_admin: 'Super Admin',
+  admin: 'Admin',
+  editor: 'Editor',
+}
+
 export interface AdminUser {
   id: number
   email: string
   name: string
   role: string
   avatarUrl: string | null
+  mustResetPassword: boolean
+}
+
+export interface AdminUserSummary {
+  id: number
+  email: string
+  name: string
+  role: string
+  isActive: boolean
+  lastLoginAt: string | null
+  invitedAt: string | null
+  createdAt: string
 }
 
 export interface ContactSubmission {

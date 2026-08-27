@@ -1,0 +1,36 @@
+meta {
+  name: Get Dashboard
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/dashboard
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin** (editors get `403 forbidden` — CMS-only
+  accounts don't see sales data, and the admin SPA redirects them to
+  `/cms/hero` instead of the dashboard for this exact reason).
+
+  ### 200 response
+  ```json
+  {
+    "stats": {
+      "totalOrdersToday": 0, "totalOrdersWeek": 2, "totalOrdersMonth": 2,
+      "revenueToday": 0, "revenueWeek": 25500, "revenueMonth": 25500,
+      "pendingOrders": 2, "activeProducts": 1
+    },
+    "latestOrders": [
+      { "id": 1, "orderNumber": "ORD-...", "orderType": "pickup", "orderStatus": "pending", "shopperName": "Test User", "total": 17000, "createdAt": "..." }
+    ],
+    "topProducts": [
+      { "productId": 1, "productCode": 100, "title": "Turmeric Powder", "totalQuantity": 3, "orderCount": 2, "totalRevenue": 25500, "imageUrl": "" }
+    ]
+  }
+  ```
+  All money fields are paise. `latestOrders` and `topProducts` are always
+  arrays (`[]`, never `null`) even when empty.
+}

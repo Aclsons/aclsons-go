@@ -1,15 +1,16 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import type { TestimonialInput } from '@/api/cms'
 import { resolveAssetUrl } from '@/api/client'
 import { uploadFile } from '@/api/uploads'
+import { FormSection, ToggleRow } from '@/components/form-section'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { ImagePreview, UploadDropzone } from '@/components/ui/upload-dropzone'
 import type { Testimonial } from '@/types/api'
 
 export function TestimonialForm({
@@ -23,7 +24,6 @@ export function TestimonialForm({
   submitLabel: string
   submitting: boolean
 }) {
-  const avatarInputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(initial?.name ?? '')
   const [content, setContent] = useState(initial?.content ?? '')
   const [rating, setRating] = useState(String(initial?.rating ?? 5))
@@ -44,62 +44,67 @@ export function TestimonialForm({
 
   return (
     <form
-      className="max-w-xl space-y-4"
+      className="max-w-2xl space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit({ name, content, rating: Number(rating), avatarUrl, isActive })
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="name">Name *</Label>
-        <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="content">Content *</Label>
-        <Textarea id="content" required rows={4} value={content} onChange={(e) => setContent(e.target.value)} />
-      </div>
-      <div className="space-y-1.5">
-        <Label>Rating</Label>
-        <Select value={rating} onValueChange={setRating}>
-          <SelectTrigger className="w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <SelectItem key={n} value={String(n)}>
-                {n} Star{n > 1 ? 's' : ''}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-1.5">
-        <Label>Avatar</Label>
-        {avatarUrl && <img src={resolveAssetUrl(avatarUrl) ?? undefined} alt="" className="h-16 w-16 rounded-full object-cover" />}
-        <input
-          ref={avatarInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            e.target.value = ''
-            if (file) handleAvatar(file)
-          }}
-        />
-        <div>
-          <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => avatarInputRef.current?.click()}>
-            {uploading ? 'Uploading…' : avatarUrl ? 'Replace avatar' : 'Upload avatar'}
-          </Button>
+      <FormSection title="Details">
+        <div className="space-y-1.5">
+          <Label htmlFor="name">
+            Name <span className="text-destructive">*</span>
+          </Label>
+          <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox checked={isActive} onCheckedChange={(v) => setIsActive(v === true)} />
-        Active
-      </label>
-      <Button type="submit" disabled={submitting}>
-        {submitting ? 'Saving…' : submitLabel}
-      </Button>
+        <div className="space-y-1.5">
+          <Label htmlFor="content">
+            Content <span className="text-destructive">*</span>
+          </Label>
+          <Textarea id="content" required rows={4} value={content} onChange={(e) => setContent(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Rating</Label>
+          <Select value={rating} onValueChange={setRating}>
+            <SelectTrigger className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n} Star{n > 1 ? 's' : ''}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </FormSection>
+
+      <FormSection title="Avatar">
+        <UploadDropzone
+          preview={<ImagePreview src={avatarUrl ? (resolveAssetUrl(avatarUrl) ?? undefined) : undefined} shape="circle" />}
+          title={uploading ? 'Uploading…' : avatarUrl ? 'Replace avatar' : 'Upload avatar'}
+          subtitle="Click to browse or drag and drop"
+          accept="image/*"
+          onFile={handleAvatar}
+        />
+      </FormSection>
+
+      <FormSection
+        title="Visibility"
+        footer={
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : submitLabel}
+          </Button>
+        }
+      >
+        <ToggleRow
+          label="Active"
+          description="Shown in the storefront testimonials section"
+          checked={isActive}
+          onCheckedChange={setIsActive}
+        />
+      </FormSection>
     </form>
   )
 }

@@ -3,18 +3,21 @@ package models
 import "database/sql"
 
 type AdminUser struct {
-	ID           int64
-	Email        string
-	PasswordHash sql.NullString
-	Name         string
-	Role         string // admin, super_admin, editor
-	GoogleID     sql.NullString
-	AvatarURL    sql.NullString
-	AuthProvider string // local, google
-	IsActive     bool
-	LastLoginAt  sql.NullString
-	CreatedAt    string
-	UpdatedAt    string
+	ID                int64
+	Email             string
+	PasswordHash      sql.NullString
+	Name              string
+	Role              string // super_admin, admin, editor
+	GoogleID          sql.NullString
+	AvatarURL         sql.NullString
+	AuthProvider      string // local, google
+	IsActive          bool
+	MustResetPassword bool
+	InvitedBy         sql.NullInt64
+	InvitedAt         sql.NullString
+	LastLoginAt       sql.NullString
+	CreatedAt         string
+	UpdatedAt         string
 }
 
 type AdminSession struct {

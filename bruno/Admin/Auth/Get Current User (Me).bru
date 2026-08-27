@@ -1,0 +1,32 @@
+meta {
+  name: Get Current User (Me)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/auth/me
+  body: none
+  auth: none
+}
+
+docs {
+  Returns whoever the session cookie belongs to. The admin SPA calls this on
+  every load to decide whether to show the login page.
+
+  This is the request to run right after **Login** — it's the first one that
+  passes through the CSRF middleware, which sets the `csrf_token` cookie if
+  missing. This folder's post-response script (see the `Admin` folder's
+  docs) captures it into `{{csrfToken}}` automatically, which every mutating
+  request below sends back as `X-CSRF-Token`.
+
+  ### 200 response
+  Same `{"user": {...}}` shape as Login's response.
+
+  ### 401 response
+  ```json
+  { "error": "unauthorized" }
+  ```
+  No session cookie, an expired/invalid JWT, or a session that's been idle
+  past the 24h inactivity window.
+}

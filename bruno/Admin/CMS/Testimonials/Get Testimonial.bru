@@ -1,0 +1,20 @@
+meta {
+  name: Get Testimonial
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/cms/testimonials/1
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin, editor**.
+
+  ### 404 response
+  ```json
+  { "error": "testimonial not found" }
+  ```
+}

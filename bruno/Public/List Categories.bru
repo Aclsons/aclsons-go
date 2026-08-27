@@ -1,0 +1,23 @@
+meta {
+  name: List Categories
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/categories
+  body: none
+  auth: none
+}
+
+docs {
+  Active categories only, ordered by display order then name. Used by the
+  storefront's category carousel and the products-page category filter.
+
+  ### 200 response
+  ```json
+  [
+    { "id": 1, "slug": "spices", "name": "Spices", "description": null, "imageUrl": null, "displayOrder": 0, "isActive": true }
+  ]
+  ```
+}

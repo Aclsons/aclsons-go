@@ -1,0 +1,26 @@
+meta {
+  name: Delete Hero Slide
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/cms/hero/1
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin, editor**. Hard delete. The file on disk (if
+  any) is not cleaned up automatically — delete it separately via
+  Uploads/Delete File if needed.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

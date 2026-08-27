@@ -1,0 +1,31 @@
+meta {
+  name: Create FAQ
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/cms/faq
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "question": "Do you deliver outside Kochi?",
+    "answer": "Currently we only deliver to pincodes 682030-682033. Shop pickup is available for everyone.",
+    "isActive": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor**. No image/upload fields on FAQs —
+  just text. Appended to the end of the display order automatically.
+
+  ### 201 response
+  The created `FAQ`.
+}

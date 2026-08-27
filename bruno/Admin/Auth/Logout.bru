@@ -1,0 +1,26 @@
+meta {
+  name: Logout
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/auth/logout
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Deletes the DB-tracked session row (by hash of the session token) and
+  clears the `token` cookie. Safe to call even with a stale/expired cookie —
+  it just no-ops the session lookup.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

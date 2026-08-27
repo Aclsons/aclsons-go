@@ -1,0 +1,13 @@
+meta {
+  name: Public
+}
+
+docs {
+  # Public API
+
+  Everything under `/api/...` that isn't `/api/admin/...`. No authentication,
+  no CSRF token, no cookies required — these are the endpoints the storefront
+  (`storefront/`) calls, either server-side (SSR, per request) or from the
+  browser. Every response is clean camelCase JSON — see
+  `internal/handlers/api/dto/dto.go` for exact shapes.
+}

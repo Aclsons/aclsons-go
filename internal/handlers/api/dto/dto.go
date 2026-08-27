@@ -294,21 +294,57 @@ func FromOrderStatusHistories(history []models.OrderStatusHistory) []OrderStatus
 }
 
 type AdminUser struct {
-	ID        int64   `json:"id"`
-	Email     string  `json:"email"`
-	Name      string  `json:"name"`
-	Role      string  `json:"role"`
-	AvatarURL *string `json:"avatarUrl"`
+	ID                int64   `json:"id"`
+	Email             string  `json:"email"`
+	Name              string  `json:"name"`
+	Role              string  `json:"role"`
+	AvatarURL         *string `json:"avatarUrl"`
+	MustResetPassword bool    `json:"mustResetPassword"`
 }
 
 func FromAdminUser(u models.AdminUser) AdminUser {
 	return AdminUser{
-		ID:        u.ID,
-		Email:     u.Email,
-		Name:      u.Name,
-		Role:      u.Role,
-		AvatarURL: utils.NullStr(u.AvatarURL),
+		ID:                u.ID,
+		Email:             u.Email,
+		Name:              u.Name,
+		Role:              u.Role,
+		AvatarURL:         utils.NullStr(u.AvatarURL),
+		MustResetPassword: u.MustResetPassword,
 	}
+}
+
+// AdminUserSummary is the richer shape for the user-management list — includes
+// status/audit fields that /auth/me and /auth/login don't need to expose.
+type AdminUserSummary struct {
+	ID          int64   `json:"id"`
+	Email       string  `json:"email"`
+	Name        string  `json:"name"`
+	Role        string  `json:"role"`
+	IsActive    bool    `json:"isActive"`
+	LastLoginAt *string `json:"lastLoginAt"`
+	InvitedAt   *string `json:"invitedAt"`
+	CreatedAt   string  `json:"createdAt"`
+}
+
+func FromAdminUserSummary(u models.AdminUser) AdminUserSummary {
+	return AdminUserSummary{
+		ID:          u.ID,
+		Email:       u.Email,
+		Name:        u.Name,
+		Role:        u.Role,
+		IsActive:    u.IsActive,
+		LastLoginAt: utils.NullStr(u.LastLoginAt),
+		InvitedAt:   utils.NullStr(u.InvitedAt),
+		CreatedAt:   u.CreatedAt,
+	}
+}
+
+func FromAdminUserSummaries(users []models.AdminUser) []AdminUserSummary {
+	out := make([]AdminUserSummary, 0, len(users))
+	for _, u := range users {
+		out = append(out, FromAdminUserSummary(u))
+	}
+	return out
 }
 
 type ContactSubmission struct {

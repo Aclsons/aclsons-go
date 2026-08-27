@@ -77,3 +77,75 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
 }
+
+type setPasswordRequest struct {
+	NewPassword string `json:"newPassword"`
+}
+
+// SetInitialPassword handles POST /api/admin/auth/set-initial-password —
+// completes a forced first-login password reset (invited users, or anyone
+// flagged for reset). Re-issues the session so must_reset_password no
+// longer gates subsequent requests without a fresh login.
+func (h *AuthHandler) SetInitialPassword(w http.ResponseWriter, r *http.Request) {
+	var req setPasswordRequest
+	if err := utils.DecodeJSON(r.Body, &req); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	userID := middleware.GetUserID(r.Context())
+	if err := h.auth.SetPassword(userID, req.NewPassword); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	if oldCookie, err := r.Cookie("token"); err == nil {
+		h.auth.DeleteSession(oldCookie.Value)
+	}
+
+	user, err := h.auth.GetUserByID(userID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load user")
+		return
+	}
+
+	token, err := h.auth.GenerateJWT(user, false)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to issue session")
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     "token",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   8 * 60 * 60,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	h.auth.CreateSession(user.ID, token, r.UserAgent(), r.RemoteAddr)
+
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
+}
+
+type changePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
+
+// ChangePassword handles POST /api/admin/auth/change-password — self-service
+// password change, distinct from the forced first-login reset above.
+func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	var req changePasswordRequest
+	if err := utils.DecodeJSON(r.Body, &req); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	userID := middleware.GetUserID(r.Context())
+	if err := h.auth.ChangePassword(userID, req.CurrentPassword, req.NewPassword); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
+}

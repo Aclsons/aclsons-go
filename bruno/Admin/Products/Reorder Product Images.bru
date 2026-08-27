@@ -1,0 +1,33 @@
+meta {
+  name: Reorder Product Images
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/admin/products/1/images/reorder
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "order": [
+      { "id": 1, "displayOrder": 0 },
+      { "id": 2, "displayOrder": 1 }
+    ]
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Batch-updates `display_order` for the given
+  image ids in one transaction. `id` is the image id (from `images[].id`),
+  not the product id.
+
+  ### 200 response
+  The updated `Product`, with `images[]` re-sorted by the new display order.
+}

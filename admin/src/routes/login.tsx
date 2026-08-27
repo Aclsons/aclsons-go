@@ -29,43 +29,53 @@ function LoginPage() {
   })
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-      <div className="w-full max-w-sm rounded-lg border bg-card p-8 shadow-sm">
-        <h1 className="mb-1 text-center text-xl font-semibold">ACL Sons Admin</h1>
-        <p className="mb-6 text-center text-sm text-muted-foreground">Sign in to continue</p>
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            mutation.mutate()
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm">
+        <div className="overflow-hidden rounded-md border bg-card">
+          <div className="border-b p-6">
+            <img src="/primary-logo.png" alt="A.C. Lonappan Sons" className="h-auto w-full" />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+
+          <div className="p-8">
+            <h1 className="mb-1 text-lg font-semibold text-foreground">Admin sign in</h1>
+            <p className="mb-6 text-sm text-muted-foreground">Enter your credentials to continue</p>
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault()
+                mutation.mutate()
+              }}
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="password">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={mutation.isPending}>
+                {mutation.isPending ? 'Signing in…' : 'Sign in'}
+              </Button>
+            </form>
           </div>
-          <Button type="submit" className="w-full" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Signing in…' : 'Sign in'}
-          </Button>
-        </form>
+        </div>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground">ACL Sons internal admin · not for public access</p>
       </div>
     </div>
   )

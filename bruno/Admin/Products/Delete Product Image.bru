@@ -1,0 +1,24 @@
+meta {
+  name: Delete Product Image
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/products/1/images/1
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin**. Second `1` in the URL is the **image id**
+  (from `images[].id` on the product, not the product id again). Removes the
+  DB row only — the file on disk under `/uploads/products/` is not deleted.
+
+  ### 200 response
+  The updated `Product`, with that image removed from `images[]`.
+}

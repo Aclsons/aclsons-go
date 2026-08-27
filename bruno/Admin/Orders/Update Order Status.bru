@@ -1,0 +1,44 @@
+meta {
+  name: Update Order Status
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/orders/1/status
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "status": "accepted",
+    "notes": ""
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Sets `order_status` and appends a row to
+  `order_status_history` (capturing the previous status, the new one, this
+  `notes` value, and the acting admin) in one transaction.
+
+  `status` is **not validated against a fixed enum** server-side — the
+  column is free-text. The admin SPA's UI offers different options depending
+  on order type (pickup: `ready`/`completed`; delivery:
+  `accepted`/`rejected`/`completed`) but the API itself will accept any
+  string. `notes` is optional context for the history entry (e.g. "customer
+  confirmed on WhatsApp").
+
+  ### 200 response
+  The updated `Order` (not wrapped with history this time — only Get Order
+  includes that).
+
+  ### 404-shaped 400 response
+  If the order doesn't exist, `UpdateStatus` fails reading the current
+  status first — comes back as a generic `400` with the underlying SQL
+  error, not a clean `404`.
+}

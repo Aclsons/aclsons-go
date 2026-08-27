@@ -26,6 +26,7 @@ func (h *ProductsHandler) List(w http.ResponseWriter, r *http.Request) {
 	if page < 1 {
 		page = 1
 	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	search := r.URL.Query().Get("search")
 
 	var categoryID int64
@@ -41,7 +42,7 @@ func (h *ProductsHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	result, err := h.products.List(services.ProductListParams{
 		Page:       page,
-		Limit:      20,
+		Limit:      limit, // ProductService.List clamps invalid/zero values to a default of 20, max 100
 		Search:     search,
 		CategoryID: categoryID,
 		Active:     active,

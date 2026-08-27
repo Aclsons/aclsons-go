@@ -1,0 +1,22 @@
+import type { ReactNode } from 'react'
+
+/** Title (+ optional subtitle and primary action) at the top of every list page. */
+export function ListPageHeader({
+  title,
+  description,
+  action,
+}: {
+  title: string
+  description?: string
+  action?: ReactNode
+}) {
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {action}
+    </div>
+  )
+}

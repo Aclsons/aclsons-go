@@ -6,6 +6,7 @@ export interface ProductListParams {
   categoryId?: number
   active?: boolean
   page?: number
+  limit?: number
 }
 
 export interface ProductInput {

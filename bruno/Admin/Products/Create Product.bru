@@ -1,0 +1,44 @@
+meta {
+  name: Create Product
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/admin/products
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "title": "Turmeric Powder",
+    "description": "Pure ground turmeric",
+    "packetSize": "250g",
+    "price": 8500,
+    "categoryId": 1,
+    "active": true,
+    "isFeatured": false
+  }
+}
+
+docs {
+  Role: **super_admin, admin**.
+
+  `price` is **paise**, not rupees — multiply the rupee amount by 100 before
+  sending (₹85.00 → `8500`). `productCode` is auto-assigned server-side
+  (max existing code + 1, starting at 100) — don't send it.
+
+  ### 201 response
+  The full created `Product` (see dto.go), with an empty `images: []` —
+  attach images afterward via Add Product Image.
+
+  ### 400 response
+  ```json
+  { "error": "..." }
+  ```
+}

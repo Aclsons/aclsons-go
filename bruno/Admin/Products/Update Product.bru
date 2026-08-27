@@ -1,0 +1,36 @@
+meta {
+  name: Update Product
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/admin/products/1
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "title": "Turmeric Powder",
+    "description": "Pure ground turmeric, updated",
+    "packetSize": "250g",
+    "price": 9000,
+    "categoryId": 1,
+    "active": true,
+    "isFeatured": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Full replace of the editable fields (same
+  shape as Create Product) — there's no partial-patch variant, always send
+  every field. `price` is paise.
+
+  ### 200 response
+  The updated `Product`, including its current `images`.
+}

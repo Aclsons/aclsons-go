@@ -1,12 +1,27 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { heroApi } from '@/api/cms'
 import { resolveAssetUrl } from '@/api/client'
 import { ActiveBadge } from '@/components/badges'
-import { OrderButtons } from '@/components/cms/OrderButtons'
+import { EditLink } from '@/components/edit-link'
+import { ListPageHeader } from '@/components/list-page-header'
+import { ListShell } from '@/components/list-shell'
+import { SortableRow } from '@/components/cms/SortableRow'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { usePagination } from '@/lib/pagination'
+import type { HeroSlide } from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated/cms/hero/')({
   component: HeroListPage,
@@ -23,72 +38,87 @@ function HeroListPage() {
   })
 
   const slides = [...(data ?? [])].sort((a, b) => a.displayOrder - b.displayOrder)
+  const { page, setPage, limit, setLimit, pageItems, total, totalPages } = usePagination(slides)
 
-  function move(index: number, dir: -1 | 1) {
-    const target = index + dir
-    if (target < 0 || target >= slides.length) return
-    const a = slides[index]
-    const b = slides[target]
-    reorderMutation.mutate({ id: a.id, order: b.displayOrder })
-    reorderMutation.mutate({ id: b.id, order: a.displayOrder })
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const oldIndex = slides.findIndex((s) => s.id === active.id)
+    const newIndex = slides.findIndex((s) => s.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+
+    const reordered = arrayMove(slides, oldIndex, newIndex)
+    queryClient.setQueryData<HeroSlide[]>(
+      ['hero-slides'],
+      reordered.map((s, i) => ({ ...s, displayOrder: i })),
+    )
+    reordered.forEach((s, i) => {
+      if (s.displayOrder !== i) reorderMutation.mutate({ id: s.id, order: i })
+    })
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Hero Slides</h1>
-        <Button onClick={() => navigate({ to: '/cms/hero/new' })}>Add Slide</Button>
-      </div>
+    <div className="flex h-full flex-col gap-4">
+      <ListPageHeader title="Hero Slides" action={<Button onClick={() => navigate({ to: '/cms/hero/new' })}>Add Slide</Button>} />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Media</TableHead>
-              <TableHead>Title</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Order</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {slides.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  No hero slides yet
-                </TableCell>
-              </TableRow>
-            ) : (
-              slides.map((s, i) => (
-                <TableRow key={s.id}>
-                  <TableCell>
-                    {s.videoUrl ? (
-                      <span className="text-xs text-purple-700">Video</span>
-                    ) : s.imageUrl ? (
-                      <img src={resolveAssetUrl(s.imageUrl) ?? undefined} alt="" className="h-10 w-16 rounded object-cover" />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">None</span>
-                    )}
-                  </TableCell>
-                  <TableCell>{s.title || <span className="italic text-muted-foreground">Untitled</span>}</TableCell>
-                  <TableCell>
-                    <ActiveBadge active={s.isActive} />
-                  </TableCell>
-                  <TableCell>
-                    <OrderButtons onUp={() => move(i, -1)} onDown={() => move(i, 1)} upDisabled={i === 0} downDisabled={i === slides.length - 1} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Link to="/cms/hero/$heroId" params={{ heroId: String(s.id) }} className="text-sm text-primary hover:underline">
-                      Edit
-                    </Link>
-                  </TableCell>
+        <ListShell page={page} totalPages={totalPages} total={total} limit={limit} onPageChange={setPage} onLimitChange={setLimit}>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} autoScroll={false}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-8" />
+                  <TableHead>Media</TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead />
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              </TableHeader>
+              <TableBody>
+                {pageItems.length === 0 ? (
+                  <EmptyTableRow colSpan={5}>No hero slides yet</EmptyTableRow>
+                ) : (
+                  <SortableContext items={pageItems.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+                    {pageItems.map((s) => (
+                      <SortableRow key={s.id} id={s.id}>
+                        <TableCell>
+                          {s.videoUrl ? (
+                            <span className="text-xs text-purple-700">Video</span>
+                          ) : s.imageUrl ? (
+                            <img
+                              src={resolveAssetUrl(s.imageUrl) ?? undefined}
+                              alt=""
+                              className="h-10 w-16 rounded object-cover"
+                            />
+                          ) : (
+                            <span className="text-xs text-muted-foreground">None</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {s.title || <span className="italic text-muted-foreground">Untitled</span>}
+                        </TableCell>
+                        <TableCell>
+                          <ActiveBadge active={s.isActive} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <EditLink to="/cms/hero/$heroId" params={{ heroId: String(s.id) }} />
+                        </TableCell>
+                      </SortableRow>
+                    ))}
+                  </SortableContext>
+                )}
+              </TableBody>
+            </Table>
+          </DndContext>
+        </ListShell>
       )}
     </div>
   )

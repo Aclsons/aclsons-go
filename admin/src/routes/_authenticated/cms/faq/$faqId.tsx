@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { faqApi } from '@/api/cms'
 import { ApiError } from '@/api/client'
+import { BackButton } from '@/components/back-button'
 import { FAQForm } from '@/components/cms/FAQForm'
 import {
   AlertDialog,
@@ -54,6 +55,7 @@ function EditFAQPage() {
 
   return (
     <div className="space-y-4">
+      <BackButton />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Edit FAQ</h1>
         <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>

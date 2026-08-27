@@ -1,0 +1,38 @@
+meta {
+  name: List Orders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/orders?status=&page=1&limit=25
+  body: none
+  auth: none
+  params:query {
+    status:
+    page: 1
+    limit: 25
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Always filters `active = true` (soft-deleted
+  orders — see Delete Order — never show up here, there's no "show deleted"
+  toggle). Sorted `created_at DESC`.
+
+  ### Query params (optional)
+  - `status` — exact match against `order_status` (e.g. `pending`,
+    `accepted`, `ready`, `completed`, `rejected`, `canceled` — these are
+    free-text in the DB, not a DB-level enum, so treat this list as
+    convention rather than a hard constraint)
+  - `page` — 1-indexed, defaults to 1
+  - `limit` — page size. Invalid or omitted values fall back to 20
+    (`OrderService.List`'s own clamp); capped at 100. The admin SPA's UI
+    only offers 25/50/75/100.
+
+  ### 200 response
+  `Paginated<Order>` — see dto.go's `Order` struct. Each order's `items`
+  field is always `[]` here — `OrderService.List` doesn't load order lines
+  for performance, only `OrderService.GetByID` does. Call **Get Order** for
+  the real line items and status history.
+}

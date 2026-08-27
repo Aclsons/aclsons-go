@@ -1,0 +1,38 @@
+meta {
+  name: Add Product Image
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/admin/products/1/images
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "imageUrl": "/uploads/products/1234567890.jpg"
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. This is step 2 of a two-step flow — it
+  attaches an **already-uploaded** file's URL to the product; it does not
+  accept a file itself. Step 1 is Uploads/Upload File (with `subdir:
+  products`), whose response gives you the `url` to pass here.
+
+  New images are appended to the end of the display order automatically.
+
+  ### 201 response
+  The full `Product` with the new image included in `images[]`.
+
+  ### 400 response
+  ```json
+  { "error": "imageUrl is required" }
+  ```
+}

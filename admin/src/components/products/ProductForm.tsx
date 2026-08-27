@@ -3,8 +3,8 @@ import { useState } from 'react'
 
 import { listCategories } from '@/api/categories'
 import type { ProductInput } from '@/api/products'
+import { FormSection, ToggleRow } from '@/components/form-section'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -35,7 +35,7 @@ export function ProductForm({
 
   return (
     <form
-      className="max-w-xl space-y-4"
+      className="max-w-2xl space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit({
@@ -49,65 +49,81 @@ export function ProductForm({
         })
       }}
     >
-      <div className="space-y-1.5">
-        <Label htmlFor="title">Title *</Label>
-        <Input id="title" required value={title} onChange={(e) => setTitle(e.target.value)} />
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="description">Description</Label>
-        <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
+      <FormSection title="Basic info">
         <div className="space-y-1.5">
-          <Label htmlFor="packetSize">Packet Size</Label>
-          <Input id="packetSize" value={packetSize} onChange={(e) => setPacketSize(e.target.value)} />
+          <Label htmlFor="title">
+            Title <span className="text-destructive">*</span>
+          </Label>
+          <Input id="title" required value={title} onChange={(e) => setTitle(e.target.value)} />
         </div>
+
         <div className="space-y-1.5">
-          <Label htmlFor="price">Price (₹) *</Label>
-          <Input
-            id="price"
-            type="number"
-            step="0.01"
-            min="0"
-            required
-            value={price}
-            onChange={(e) => setPrice(e.target.value)}
-          />
+          <Label htmlFor="description">Description</Label>
+          <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
-      </div>
+      </FormSection>
 
-      <div className="space-y-1.5">
-        <Label>Category</Label>
-        <Select value={categoryId} onValueChange={setCategoryId}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a category" />
-          </SelectTrigger>
-          <SelectContent>
-            {categories?.map((c) => (
-              <SelectItem key={c.id} value={String(c.id)}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <FormSection title="Pricing & category">
+        <div className="space-y-1.5">
+          <Label>Category</Label>
+          <Select value={categoryId} onValueChange={setCategoryId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select a category" />
+            </SelectTrigger>
+            <SelectContent>
+              {categories?.map((c) => (
+                <SelectItem key={c.id} value={String(c.id)}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      <div className="flex items-center gap-6">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={active} onCheckedChange={(v) => setActive(v === true)} />
-          Active
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={isFeatured} onCheckedChange={(v) => setIsFeatured(v === true)} />
-          Featured
-        </label>
-      </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="packetSize">Packet size</Label>
+            <Input id="packetSize" placeholder="e.g. 1kg" value={packetSize} onChange={(e) => setPacketSize(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="price">
+              Price (₹) <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="price"
+              type="number"
+              step="0.01"
+              min="0"
+              required
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </div>
+        </div>
+      </FormSection>
 
-      <Button type="submit" disabled={submitting}>
-        {submitting ? 'Saving…' : submitLabel}
-      </Button>
+      <FormSection
+        title="Visibility"
+        footer={
+          <Button type="submit" disabled={submitting}>
+            {submitting ? 'Saving…' : submitLabel}
+          </Button>
+        }
+      >
+        <ToggleRow
+          label="Active"
+          description="Visible to customers on the storefront"
+          checked={active}
+          onCheckedChange={setActive}
+        />
+        <div className="border-t" />
+        <ToggleRow
+          label="Featured"
+          description="Highlighted in the featured section on the homepage"
+          checked={isFeatured}
+          onCheckedChange={setIsFeatured}
+        />
+      </FormSection>
     </form>
   )
 }

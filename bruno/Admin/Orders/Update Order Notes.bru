@@ -1,0 +1,30 @@
+meta {
+  name: Update Order Notes
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/admin/orders/1/notes
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "notes": "Called customer to confirm delivery slot."
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Sets `admin_notes` — internal notes only
+  admins see, distinct from `notes` (the customer's own notes at checkout,
+  read-only from this side). Full replace, not append.
+
+  ### 200 response
+  The updated `Order`.
+}

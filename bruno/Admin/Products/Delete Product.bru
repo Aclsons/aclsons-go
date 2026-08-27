@@ -1,0 +1,28 @@
+meta {
+  name: Delete Product
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/products/1
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin**. **Hard delete** — unlike Delete Order (which
+  soft-deletes), this actually removes the row. `product_images` for this
+  product cascade-delete at the DB level (`ON DELETE CASCADE`), but the
+  underlying files on disk under `/uploads/products/` are **not** cleaned up
+  — only the DB rows referencing them.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

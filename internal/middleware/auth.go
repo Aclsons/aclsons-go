@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/daisonth/aclsons-go/internal/services"
@@ -12,10 +13,11 @@ import (
 type contextKey string
 
 const (
-	UserIDKey    contextKey = "userID"
-	UserEmailKey contextKey = "userEmail"
-	UserNameKey  contextKey = "userName"
-	UserRoleKey  contextKey = "userRole"
+	UserIDKey            contextKey = "userID"
+	UserEmailKey         contextKey = "userEmail"
+	UserNameKey          contextKey = "userName"
+	UserRoleKey          contextKey = "userRole"
+	MustResetPasswordKey contextKey = "mustResetPassword"
 )
 
 func GetUserID(ctx context.Context) int64 {
@@ -44,6 +46,13 @@ func GetUserRole(ctx context.Context) string {
 		return v
 	}
 	return ""
+}
+
+func GetMustResetPassword(ctx context.Context) bool {
+	if v, ok := ctx.Value(MustResetPasswordKey).(bool); ok {
+		return v
+	}
+	return false
 }
 
 func clearTokenCookie(w http.ResponseWriter) {
@@ -92,8 +101,39 @@ func RequireAuth(authSvc *services.AuthService) func(http.Handler) http.Handler 
 			ctx = context.WithValue(ctx, UserEmailKey, claims.Email)
 			ctx = context.WithValue(ctx, UserNameKey, claims.Name)
 			ctx = context.WithValue(ctx, UserRoleKey, claims.Role)
+			ctx = context.WithValue(ctx, MustResetPasswordKey, claims.MustResetPassword)
 
 			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+// RequirePasswordSet blocks access to the main app until a user with a
+// pending forced password reset (freshly invited, or admin-triggered reset)
+// completes it. Mount this only on routes the app shouldn't allow until then
+// — never on /auth/me, /auth/logout, or the password-set endpoint itself.
+func RequirePasswordSet(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if GetMustResetPassword(r.Context()) {
+			utils.WriteError(w, http.StatusForbidden, "password_reset_required")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// RequireRole restricts a route to the given roles. Mount after RequireAuth
+// (and typically after RequirePasswordSet). Unauthorized requests get a 403,
+// distinct from RequireAuth's 401, so the frontend can tell "not logged in"
+// from "logged in but not allowed here" apart.
+func RequireRole(roles ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !slices.Contains(roles, GetUserRole(r.Context())) {
+				utils.WriteError(w, http.StatusForbidden, "forbidden")
+				return
+			}
+			next.ServeHTTP(w, r)
 		})
 	}
 }

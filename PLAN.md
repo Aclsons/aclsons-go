@@ -2,17 +2,19 @@
 
 ## Context
 
-This project started as a single-Go-binary rewrite serving server-rendered HTML via Templ + HTMX + Alpine.js (see git history / old design intent — that approach is fully retired). It has since been migrated to a three-part architecture: a Go JSON API backend, a statically-generated Astro storefront, and a React admin SPA. The driver was SEO and frontend flexibility — server-rendered HTMX pages worked but boxed in what the storefront could do, and coupling page rendering to the Go binary made frontend iteration slower than it needed to be. This document reflects the **current, implemented** architecture, not a future plan.
+This project started as a single-Go-binary rewrite serving server-rendered HTML via Templ + HTMX + Alpine.js (see git history / old design intent — that approach is fully retired). It has since been migrated to a three-part architecture: a Go JSON API backend, a server-rendered (SSR) Astro storefront, and a React admin SPA. The driver was SEO and frontend flexibility — server-rendered HTMX pages worked but boxed in what the storefront could do, and coupling page rendering to the Go binary made frontend iteration slower than it needed to be. This document reflects the **current, implemented** architecture, not a future plan.
+
+The storefront's visual design and UX are a deliberate port of a separate reference production site (`/home/daison/freelance/jairose/storefront`, the old 3-repo Cloudflare project's Astro app) — same pages, same components, same copy, adapted only to hit this Go API instead of that project's Hono backend. That reference site runs on Cloudflare (serverless, pay-per-request) so it builds fully static to minimize backend hits. This project runs on a single VM with the Go API right next to it, so there's no cost reason to do that — see decision #1 below.
 
 ## Stack
 
 - **Go** (Chi router) — pure JSON REST API, no HTML rendering
 - **SQLite** (`modernc.org/sqlite`, pure Go, no CGO)
 - **Local filesystem** — uploads on disk, served at `/uploads/*`
-- **Astro 7 + React islands + Tailwind v4 + nanostores** (`storefront/`) — static-generated storefront
+- **Astro 7 SSR (`@astrojs/node`, standalone) + React islands + Tailwind v3** (`storefront/`) — server-rendered on every request, cart via a plain `localStorage`+`CustomEvent` store
 - **Vite + React 19 + TanStack Router/Query + shadcn-style components** (`admin/`) — admin SPA
 
-Retired: Templ, HTMX, Alpine.js, Swiper is still used but now inside React islands rather than vanilla JS, Tailwind v3 (root-level) config.
+Retired: Templ, HTMX (server-driven), Alpine.js, nanostores (an earlier cart implementation, replaced — see decision #6), Tailwind v4 (switched to v3 to match the reference site's exact shadcn-style theming). Swiper is still used, now inside React islands. `htmx` is still loaded client-side in `Layout.astro` purely for `hx-boost` full-page-nav transitions (a UX nicety ported from the reference), not for data fetching.
 
 ## Project Structure
 
@@ -42,19 +44,26 @@ aclsons-go/
 │                                     WriteError/NullStr/NullInt helpers)
 ├── migrations/                      0001–0014, numbered SQL, auto-applied on API startup
 ├── uploads/                         User uploads (gitignored)
-├── deploy/                          aclsons.service (systemd), Caddyfile (apex + admin subdomain
-│                                     routing), backup.sh
-├── storefront/                      Astro app — separate npm project
+├── deploy/                          aclsons.service + aclsons-storefront.service (systemd),
+│                                     Caddyfile (apex proxies to storefront SSR + API, admin
+│                                     subdomain serves static build), backup.sh
+├── storefront/                      Astro app (SSR, output:'server') — separate npm project
 │   └── src/
-│       ├── pages/                   index.astro, products.astro, checkout.astro,
-│       │                             checkout/success.astro, contact.astro
-│       ├── components/              Navbar.tsx, CartSidebar.tsx, ProductCard.tsx,
-│       │                             ProductsBrowser.tsx, HeroCarousel.tsx, CategoryCarousel.tsx,
-│       │                             TestimonialCarousel.tsx, FAQAccordion.tsx, CheckoutForm.tsx,
-│       │                             ContactForm.tsx (React islands) + Footer.astro/InfoBar.astro (static)
-│       ├── layouts/Layout.astro
-│       └── lib/                     api.ts (typed fetch client), cart.ts (nanostores cart atom),
-│                                     types.ts (API DTOs)
+│       ├── pages/                   index.astro, products.astro, about.astro, contact.astro,
+│       │                             checkout.astro, checkout/success.astro, robots.txt.ts,
+│       │                             llms.txt.ts — all fetch fresh from the API per request
+│       ├── components/
+│       │   ├── react/                NavBar, CartSidebar, FloatingCartButton, HeroCarousel,
+│       │   │                         CategoryCarousel, FeaturedProductsSection, AllProductsSection,
+│       │   │                         TestimonialsCarousel, FaqAccordion, CheckoutForm (islands)
+│       │   ├── ui/                   ProductCardClient.tsx, accordion.tsx (Radix), ShinyButton.astro
+│       │   ├── layout/                Footer.astro, InfoBar.astro (static)
+│       │   ├── about/, contact/, partials/   Static content sections (Hero/Journey/Vision/Mission,
+│       │   │                                 ContactHero/Form/Map, Cta/Stats/ThreeCards)
+│       ├── layouts/Layout.astro     JSON-LD, OG/Twitter meta, htmx hx-boost, font preload
+│       ├── stores/cartStore.ts      Plain localStorage + CustomEvent pub/sub, keyed by product name
+│       └── lib/                     api.ts (Go API → frontend shape adapter), orderUtils.ts
+│                                     (checkout validation + request-body mapping), utils.ts (cn())
 ├── admin/                           Vite/React app — separate npm project
 │   └── src/
 │       ├── routes/                  TanStack Router file-based: login.tsx, _authenticated.tsx
@@ -74,8 +83,12 @@ aclsons-go/
 
 ## Key Architecture Decisions
 
-### 1. API/frontend split (no more instant-live server rendering)
-The old single-binary design meant every admin save was instantly visible on next storefront load. That's gone: `storefront/` is statically generated, so **product/CMS changes made in `admin/` require rebuilding `storefront/`** (`npm run build` in that directory) before they show up publicly. There is no auto-rebuild hook yet — a deploy-triggered rebuild (webhook or admin-panel button shelling out to `npm run build`) is a known follow-up, not yet built.
+### 1. Storefront is SSR, not static — admin changes are live immediately
+The old single-binary design meant every admin save was instantly visible on next storefront load. That property is preserved, just implemented differently: `storefront/` runs as a persistent Astro SSR process (`@astrojs/node`, standalone mode) rather than being statically generated. Every page — including the homepage's hero/testimonials/FAQs, previously fetched only at build time — re-fetches from the Go API on every request (`output: 'server'` in `astro.config.mjs`; Astro re-runs page frontmatter per-request in this mode automatically, no per-page code changes needed beyond passing fetched data as props instead of client-fetching it).
+
+This is a deliberate divergence from the reference site this storefront's UI was ported from: that project runs on Cloudflare (serverless/edge, billed per request) so it builds fully static to minimize backend hits. This project runs on a single VM alongside the Go API — there's no serverless cost model to optimize for, so static generation would only buy staleness for no benefit. Verified live: creating a product via the admin API makes it appear on `/products` and (if featured) `/` on the very next request, with the storefront process never restarted or rebuilt.
+
+Practical effect: three long-running processes in production (Go API, storefront SSR server, Caddy), not two-processes-plus-static-files. See `deploy/aclsons-storefront.service`.
 
 ### 2. JSON contract
 - All API responses use **camelCase**. `internal/handlers/api/dto/dto.go` is the single place models get converted to JSON — handlers never serialize `models.*` structs directly, because `sql.NullString`/`sql.NullInt64` marshal ugly (`{"String":"x","Valid":true}`) by default. DTOs convert those to `*string`/`*int64` (nil when absent).
@@ -91,8 +104,8 @@ Every mutable table has `created_at`, `created_by`, `updated_at`, `updated_by`. 
 ### 5. File uploads (unchanged mechanism, more UI now)
 Still local disk under `./uploads/`, served via `http.FileServer`, 5MB limit, MIME-sniffed allowlist. What's new: the admin SPA actually has upload widgets now (`admin/src/components/products/ImageManager.tsx` etc.) — the old Templ admin never wired up a file picker despite the backend always supporting it; forms just took raw URL text input. Multi-image add/reorder/delete for products is fully wired end to end now.
 
-### 6. Cart is 100% client-side (unchanged concept, new implementation)
-No server-side cart table or session. `storefront/src/lib/cart.ts` is a nanostores atom persisted to `localStorage` (key `aclsons-cart`), replacing the old Alpine.js global store — same shape, same behavior (add/remove/qty/clear), just framework-appropriate for Astro's island architecture where state needs to cross component boundaries without a shared runtime.
+### 6. Cart is 100% client-side, keyed by product name
+No server-side cart table or session. `storefront/src/stores/cartStore.ts` is a plain module — `localStorage` (key `aclsons-cart`) plus a `window.dispatchEvent(new CustomEvent('cart-updated', ...))` pub/sub — replacing the old Alpine.js global store. This exact implementation (not the nanostores-based one this project used briefly during an earlier iteration) was chosen to match the reference site's cart precisely, including one quirk worth knowing: items are keyed by product **name**, not id. Two active products with identical titles would collide in the cart. This is inherited from the reference site as-is, not something introduced or fixed here — flagged in case it ever causes a real support issue.
 
 ### 7. No caching layer (unchanged)
 SQLite on local disk is fast enough at this scale. No Redis/KV.
@@ -190,18 +203,19 @@ See `internal/handlers/api/dto/dto.go` for exact JSON shapes and `cmd/server/mai
 
 **Public** (`/api/...`, no auth): `GET /home`, `GET /products` (search/category/sort/page), `GET /products/{id}`, `GET /categories`, `POST /checkout`, `POST /contact`.
 
-**Admin** (`/api/admin/...`, JWT+session+CSRF except `/auth/login`): `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /dashboard`, full CRUD on `/products` (+ `/toggle-featured`, `/images`, `/images/{id}`, `/images/reorder`), `/categories` (+ `/order`), `/orders` (+ `/status`, `/notes`), `/cms/hero`, `/cms/faq`, `/cms/testimonials` (each + `/order`), `/contact-submissions` (+ `/{id}/read`), `/uploads`.
+**Admin** (`/api/admin/...`, JWT+session+CSRF except `/auth/login`): `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/set-initial-password`, `POST /auth/change-password`, `GET /dashboard` (super_admin/admin only), full CRUD on `/products` (+ `/toggle-featured`, `/images`, `/images/{id}`, `/images/reorder`), `/categories` (+ `/order`), `/orders` (+ `/status`, `/notes`) — all super_admin/admin only — `/cms/hero`, `/cms/faq`, `/cms/testimonials` (each + `/order`), `/uploads` — super_admin/admin/editor — `/contact-submissions` (+ `/{id}/read`, super_admin/admin only), and `/users` (list, `/invite`, `/{id}/role`, `/{id}/deactivate`, `/{id}/reactivate` — super_admin only). See "Roles & user management" in `CLAUDE.md` for the full model.
 
 ## Status
 
-Migration complete and verified:
+Migration complete and verified, repo committed to git (single commit so far, `master` branch):
 - Backend: `go build ./...` / `go vet ./...` clean. Full auth+CSRF+CRUD flow tested live via curl (login, session, product/category CRUD with image upload, checkout, order status updates, logout, 401-after-logout).
-- Storefront: `npm run build` and `astro check` clean. All 5 routes curl-verified serving real data against the live API.
+- Storefront: rebuilt to match the reference site pixel-for-pixel from a user's perspective (see Context above), then converted from static to SSR. `npm run build` (SSR mode, `dist/server/entry.mjs`) and `astro check` clean. All 8 routes curl-verified serving real data. Live-update verified end-to-end: created a product via the admin API, confirmed it appeared on the running SSR storefront's `/products` with zero rebuild/restart, then deleted it.
 - Admin: `tsc --noEmit` and `npm run build` clean. Live login/CSRF/CORS flow verified against the API from the Vite dev origin.
+- User management/invites/roles (migration `0015_admin_user_invites.sql`): full flow verified live via curl against the actual service code (invite → temp password → login with `mustResetPassword:true` → 403 on real routes → `set-initial-password` → unlocked; role-based 403s for `editor` vs `admin` routes; self-deactivation and last-super-admin-demotion safety guards). Frontend pages (`/users`, `/users/new`, `/reset-password`, `/account`) build and type-check clean; not yet click-tested (same browser-tools caveat as above).
+- API documentation: `bruno/` is a complete Bruno collection — all 61 routes registered in `main.go` (59 JSON endpoints + health check + the static `/uploads/*` file server), each with a filled example body and a docs block on role requirements/exact field semantics/response shapes. Cross-checked line-by-line against the handler/dto source and spot-verified against live server responses (Users list, Get Order's wrapped shape, Health Check all matched exactly). See `bruno/README.md`.
 
 **Not yet done:**
-- No real-browser (visual/interaction) verification of either frontend — everything above was verified via build tooling and curl, not a browser. Carousels, cart drawer, upload widget UX, toasts, and dialogs are code-reviewed but not click-tested.
-- No storefront rebuild-on-content-change automation.
-- Repo is not yet under git — nothing from this migration is committed anywhere.
+- No real-browser (visual/interaction) verification of either frontend — everything above was verified via build tooling and curl, not a browser. Carousels, cart drawer, htmx boost transitions, upload widget UX, toasts, and dialogs are code-reviewed but not click-tested. (Browser tools were just enabled this session — a click-through pass is the natural next step.)
 - No CI/lint/test setup for either frontend app.
-- `deploy/Caddyfile` was updated for the new two-static-site + API-proxy shape but is untested against a real environment.
+- `deploy/Caddyfile` and the two systemd units were updated for the SSR-storefront + API-proxy + static-admin shape but are untested against a real environment (no staging/prod VM to verify against).
+- `notification_recipients` still has no admin UI (pre-existing gap, not part of this migration's scope).

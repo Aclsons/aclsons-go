@@ -12,6 +12,7 @@ type Config struct {
 	DatabasePath string
 	UploadDir    string
 	BaseURL      string
+	AdminURL     string // admin panel frontend origin, used in invite/notification email links
 
 	// CORS — comma-separated list of allowed frontend origins
 	CORSAllowedOrigins []string
@@ -38,6 +39,7 @@ func Load() *Config {
 		DatabasePath: getEnv("DATABASE_PATH", "./data/aclsons.db"),
 		UploadDir:    getEnv("UPLOAD_DIR", "./uploads"),
 		BaseURL:      getEnv("BASE_URL", "http://localhost:8080"),
+		AdminURL:     getEnv("ADMIN_URL", "http://localhost:5173"),
 
 		JWTSecret: getEnv("JWT_SECRET", "dev-secret-change-me"),
 

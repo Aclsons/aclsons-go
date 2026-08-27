@@ -1,0 +1,25 @@
+[Unit]
+Description=ACL Sons Storefront (Astro SSR)
+After=network.target aclsons.service
+Requires=aclsons.service
+
+[Service]
+Type=simple
+User=aclsons
+Group=aclsons
+WorkingDirectory=/opt/aclsons/storefront
+Environment=PORT=4321
+Environment=HOST=127.0.0.1
+Environment=PUBLIC_API_URL=http://localhost:8080
+ExecStart=/usr/bin/node /opt/aclsons/storefront/dist/server/entry.mjs
+Restart=on-failure
+RestartSec=5
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+meta {
+  name: Update Category
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/admin/categories/1
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "name": "Spices",
+    "description": "Whole and ground spices, updated",
+    "imageUrl": "",
+    "isActive": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Same shape as Create — the slug is
+  **re-derived from `name` on every update**, so renaming a category changes
+  its URL slug too (and therefore `/products?category={slug}` links to it).
+
+  ### 200 response
+  The updated `Category`.
+}

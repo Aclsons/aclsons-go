@@ -1,0 +1,59 @@
+meta {
+  name: Admin
+}
+
+script:post-response {
+  // Every response in this folder is checked for a fresh csrf_token cookie
+  // (the API sets it via double-submit-cookie CSRF protection — see docs on
+  // "Login" and "Get Current User (Me)"). Captured into {{csrfToken}}, which
+  // every mutating (POST/PUT/DELETE) request below sends back as the
+  // X-CSRF-Token header. Bruno's cookie jar handles the `token` session
+  // cookie automatically — no scripting needed for that part.
+  const setCookie = res.headers['set-cookie'];
+  if (setCookie) {
+    const cookies = Array.isArray(setCookie) ? setCookie : [setCookie];
+    for (const c of cookies) {
+      const match = c.match(/csrf_token=([^;]+)/);
+      if (match) {
+        bru.setVar('csrfToken', match[1]);
+      }
+    }
+  }
+}
+
+docs {
+  # Admin API
+
+  Everything under `/api/admin/...`. All routes except `Auth/Login` require a
+  valid session (JWT in an httpOnly `token` cookie) and, for mutating
+  requests, a matching `X-CSRF-Token` header (double-submit cookie pattern).
+
+  ## Auth flow to run any request in this folder
+  1. Run **Auth/Login** — sets the `token` session cookie via Bruno's cookie jar.
+  2. Run **Auth/Get Current User (Me)** — this is the first request that
+     passes through the CSRF middleware, so it's what actually sets the
+     `csrf_token` cookie. This folder's post-response script captures it into
+     `{{csrfToken}}` automatically.
+  3. Now every other request in this folder works, including mutations.
+
+  ## Roles
+  Three roles, enforced server-side (`internal/middleware/auth.go`,
+  `RequireRole`) — a 403 `{"error":"forbidden"}` means the logged-in user's
+  role doesn't cover that route, not a bad request:
+  - **super_admin** — everything, including Users/*.
+  - **admin** — Dashboard, Products, Categories, Orders, Contact Submissions,
+    and everything editor can do.
+  - **editor** — CMS only (Hero Slides, FAQ, Testimonials) + Uploads.
+
+  ## Forced password reset
+  A freshly invited user (see Users/Invite User) has `mustResetPassword: true`
+  on their user object. Every route in this folder except Auth/* returns
+  `403 {"error":"password_reset_required"}` until they call
+  **Auth/Set Initial Password**, which also re-issues the session.
+
+  ## Errors
+  Every error response is `{"error": "message"}`. Common status codes: `400`
+  invalid input / business-rule violation, `401` not logged in / bad
+  credentials, `403` wrong role or password-reset pending, `404` not found,
+  `500` unexpected server error.
+}

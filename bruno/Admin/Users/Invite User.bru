@@ -1,0 +1,58 @@
+meta {
+  name: Invite User
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users/invite
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "email": "new.editor@aclsons.com",
+    "name": "New Editor",
+    "role": "editor"
+  }
+}
+
+docs {
+  Role: **super_admin only**. This is how every admin user is created —
+  there's no self-signup route anywhere in the API.
+
+  `role` must be one of `super_admin`, `admin`, `editor` (see the Admin
+  folder's docs for what each can do). `email` is lowercased and trimmed;
+  fails with `400` if a user with that email already exists.
+
+  Generates a random 12-character temp password
+  (`internal/services/auth.go`'s `generateTempPassword`, charset excludes
+  visually-ambiguous characters like `0`/`O`/`1`/`l`/`I`) and emails it via
+  `EmailService.SendAdminInvite` (fire-and-forget — a failed email doesn't
+  fail this request, and if `RESEND_API_KEY` isn't configured it's a silent
+  no-op). The new user is created **active** with `mustResetPassword: true`
+  — they can log in immediately with the temp password, but every other
+  route 403s until they call Auth/Set Initial Password.
+
+  The plaintext temp password is **never** returned in this response — only
+  emailed. There's no way to retrieve it again after the fact; if the email
+  didn't arrive, you'd need direct DB access or a re-invite flow (which
+  doesn't exist — for local dev testing without email configured, the
+  practical workaround is calling `AuthService.InviteUser` directly from a
+  throwaway Go program against the dev DB).
+
+  ### 201 response
+  The created `AdminUserSummary` (same shape as List Users' items).
+
+  ### 400 response
+  ```json
+  { "error": "a user with this email already exists" }
+  { "error": "invalid role" }
+  { "error": "email and name are required" }
+  ```
+}

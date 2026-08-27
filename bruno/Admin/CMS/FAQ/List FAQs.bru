@@ -1,0 +1,19 @@
+meta {
+  name: List FAQs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/cms/faq
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin, editor**. All FAQs, including inactive,
+  ordered by `displayOrder`.
+
+  ### 200 response
+  Array of `FAQ`: `{ "id", "question", "answer", "displayOrder", "isActive" }`.
+}

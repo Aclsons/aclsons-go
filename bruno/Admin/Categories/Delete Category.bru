@@ -1,0 +1,28 @@
+meta {
+  name: Delete Category
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/categories/1
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin**. Hard delete. Products referencing this
+  category (`products.category_id`) are **not** cascade-deleted or
+  re-pointed — there's no `ON DELETE` action on that foreign key, so this
+  will fail at the DB level (`500`) if any product still references the
+  category. Reassign or delete those products first.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import { getOrder, updateOrderNotes, updateOrderStatus } from '@/api/orders'
+import { BackButton } from '@/components/back-button'
 import { OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -68,6 +69,7 @@ function OrderDetailPage() {
 
   return (
     <div className="space-y-6">
+      <BackButton />
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-mono text-xl font-semibold">{order.orderNumber}</h1>
         <OrderTypeBadge type={order.orderType} />

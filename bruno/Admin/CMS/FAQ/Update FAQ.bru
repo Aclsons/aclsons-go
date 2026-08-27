@@ -1,0 +1,30 @@
+meta {
+  name: Update FAQ
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/admin/cms/faq/1
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "question": "Do you deliver outside Kochi?",
+    "answer": "Currently we only deliver to pincodes 682030-682033. Shop pickup is available for everyone.",
+    "isActive": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor**. Full replace, same shape as Create.
+
+  ### 200 response
+  The updated `FAQ`.
+}

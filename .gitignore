@@ -17,6 +17,7 @@ node_modules/
 storefront/dist/
 storefront/.astro/
 admin/dist/
+admin/.tanstack/
 
 # OS
 .DS_Store

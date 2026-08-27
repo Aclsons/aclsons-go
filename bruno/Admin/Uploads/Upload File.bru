@@ -1,0 +1,56 @@
+meta {
+  name: Upload File
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/admin/uploads
+  body: multipartForm
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:multipart-form {
+  file: @file(/absolute/path/to/an/image.jpg)
+  subdir: products
+}
+
+docs {
+  Role: **super_admin, admin, editor**. Multipart form, not JSON — two
+  fields:
+  - `file` — the file itself. In Bruno's UI, click the field and pick a file
+    (the `@file(...)` placeholder above only works when you point it at a
+    real path on your machine — replace it before running).
+  - `subdir` — which folder under `UPLOAD_DIR` to store it in. No
+    server-side allowlist of values — anything you send becomes a real
+    directory (`os.MkdirAll`), but the app's own conventions are:
+    `products`, `hero-images`, `videos/hero`, `avatars`, `categories`.
+    Defaults to `misc` if omitted.
+
+  Validation (`internal/services/upload.go`): **5MB max**, MIME-sniffed
+  (not trusted from the client) against an allowlist — `image/jpeg`,
+  `image/png`, `image/webp`, `image/gif`, `image/svg+xml`, `video/mp4`,
+  `video/webm`. The filename is discarded and replaced with a generated one
+  (`<unix-nano-timestamp><ext>`).
+
+  This only uploads and returns a URL — it does **not** attach the file to
+  anything. Attach it afterward: Products/Add Product Image, or by pasting
+  the URL into a category/hero-slide/testimonial's `imageUrl`/`videoUrl`/
+  `avatarUrl` field.
+
+  ### 201 response
+  ```json
+  { "url": "/uploads/products/1735300000000000000.jpg" }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "file too large (max 5MB)" }
+  { "error": "file type not allowed: text/plain" }
+  { "error": "no file provided" }
+  ```
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Reactivate User
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/admin/users/2/reactivate
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin only**. Sets `isActive: true` again — no safety guards
+  needed here (reactivating never removes the last super_admin).
+
+  ### 200 response
+  The updated `AdminUserSummary` with `isActive: true`.
+}

@@ -1,11 +1,26 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { faqApi } from '@/api/cms'
 import { ActiveBadge } from '@/components/badges'
-import { OrderButtons } from '@/components/cms/OrderButtons'
+import { EditLink } from '@/components/edit-link'
+import { ListPageHeader } from '@/components/list-page-header'
+import { ListShell } from '@/components/list-shell'
+import { SortableRow } from '@/components/cms/SortableRow'
 import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { usePagination } from '@/lib/pagination'
+import type { FAQ } from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated/cms/faq/')({
   component: FAQListPage,
@@ -22,58 +37,68 @@ function FAQListPage() {
   })
 
   const faqs = [...(data ?? [])].sort((a, b) => a.displayOrder - b.displayOrder)
+  const { page, setPage, limit, setLimit, pageItems, total, totalPages } = usePagination(faqs)
 
-  function move(index: number, dir: -1 | 1) {
-    const target = index + dir
-    if (target < 0 || target >= faqs.length) return
-    reorderMutation.mutate({ id: faqs[index].id, order: faqs[target].displayOrder })
-    reorderMutation.mutate({ id: faqs[target].id, order: faqs[index].displayOrder })
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event
+    if (!over || active.id === over.id) return
+
+    const oldIndex = faqs.findIndex((f) => f.id === active.id)
+    const newIndex = faqs.findIndex((f) => f.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+
+    const reordered = arrayMove(faqs, oldIndex, newIndex)
+    queryClient.setQueryData<FAQ[]>(['faqs'], reordered.map((f, i) => ({ ...f, displayOrder: i })))
+    reordered.forEach((f, i) => {
+      if (f.displayOrder !== i) reorderMutation.mutate({ id: f.id, order: i })
+    })
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">FAQ</h1>
-        <Button onClick={() => navigate({ to: '/cms/faq/new' })}>Add FAQ</Button>
-      </div>
+    <div className="flex h-full flex-col gap-4">
+      <ListPageHeader title="FAQ" action={<Button onClick={() => navigate({ to: '/cms/faq/new' })}>Add FAQ</Button>} />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Question</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Order</TableHead>
-              <TableHead />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {faqs.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center text-muted-foreground">No FAQs yet</TableCell>
-              </TableRow>
-            ) : (
-              faqs.map((f, i) => (
-                <TableRow key={f.id}>
-                  <TableCell className="max-w-md truncate">{f.question}</TableCell>
-                  <TableCell>
-                    <ActiveBadge active={f.isActive} />
-                  </TableCell>
-                  <TableCell>
-                    <OrderButtons onUp={() => move(i, -1)} onDown={() => move(i, 1)} upDisabled={i === 0} downDisabled={i === faqs.length - 1} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Link to="/cms/faq/$faqId" params={{ faqId: String(f.id) }} className="text-sm text-primary hover:underline">
-                      Edit
-                    </Link>
-                  </TableCell>
+        <ListShell page={page} totalPages={totalPages} total={total} limit={limit} onPageChange={setPage} onLimitChange={setLimit}>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} autoScroll={false}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-8" />
+                  <TableHead>Question</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead />
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              </TableHeader>
+              <TableBody>
+                {pageItems.length === 0 ? (
+                  <EmptyTableRow colSpan={4}>No FAQs yet</EmptyTableRow>
+                ) : (
+                  <SortableContext items={pageItems.map((f) => f.id)} strategy={verticalListSortingStrategy}>
+                    {pageItems.map((f) => (
+                      <SortableRow key={f.id} id={f.id}>
+                        <TableCell className="max-w-md truncate">{f.question}</TableCell>
+                        <TableCell>
+                          <ActiveBadge active={f.isActive} />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <EditLink to="/cms/faq/$faqId" params={{ faqId: String(f.id) }} />
+                        </TableCell>
+                      </SortableRow>
+                    ))}
+                  </SortableContext>
+                )}
+              </TableBody>
+            </Table>
+          </DndContext>
+        </ListShell>
       )}
     </div>
   )

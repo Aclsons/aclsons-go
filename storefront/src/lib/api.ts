@@ -1,88 +1,246 @@
-import type {
-  HomeResponse,
-  Paginated,
-  Product,
-  Category,
-  CheckoutRequest,
-  ContactRequest,
-} from "./types";
+// API client for our Go backend (internal/handlers/api). Response shapes here
+// are clean camelCase (see internal/handlers/api/dto/dto.go) — this file's job
+// is mapping them into the FrontendProduct/etc shapes the UI components expect
+// (ported from a reference storefront that was built against a different backend).
+const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:8080';
 
-const API_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8080";
+// Our Go API's product shape (internal/handlers/api/dto.Product)
+interface GoProduct {
+  id: number;
+  productCode: number;
+  title: string;
+  description: string | null;
+  packetSize: string | null;
+  price: number; // paise
+  categoryId: number | null;
+  categoryName: string | null;
+  categorySlug: string | null;
+  displayOrder: number;
+  active: boolean;
+  isFeatured: boolean;
+  featuredOrder: number | null;
+  images: Array<{ id: number; imageUrl: string; displayOrder: number }>;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export class ApiError extends Error {}
+// Frontend product type (shape the UI components expect)
+export interface FrontendProduct {
+  id: number;
+  name: string;
+  image: string;
+  quantity: number; // in grams
+  price: number; // in rupees
+  category?: string;
+  categorySlug?: string;
+  description?: string;
+}
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
+// Extract numeric value from packet_size (e.g., "100g" -> 100, "1kg" -> 1000)
+function parsePacketSize(packetSize: string | null): number {
+  if (!packetSize) return 0;
+  const match = packetSize.match(/(\d+\.?\d*)\s*(g|kg|ml|l)/i);
+  if (!match) return 0;
+
+  const value = parseFloat(match[1]);
+  const unit = match[2].toLowerCase();
+
+  if (unit === 'kg' || unit === 'l') {
+    return value * 1000;
+  }
+  return value;
+}
+
+function getImageUrl(images?: GoProduct['images']): string {
+  if (images && images.length > 0) {
+    return images[0].imageUrl;
+  }
+  return '/placeholder-product.svg';
+}
+
+export function mapProduct(p: GoProduct): FrontendProduct {
+  return {
+    id: p.id,
+    name: p.title,
+    image: getImageUrl(p.images),
+    quantity: parsePacketSize(p.packetSize),
+    price: p.price / 100,
+    category: p.categoryName ?? undefined,
+    categorySlug: p.categorySlug ?? undefined,
+    description: p.description ?? undefined,
+  };
+}
+
+export interface Category {
+  id: number;
+  slug: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface HeroSlide {
+  title: string;
+  subtitle?: string | null;
+  background_video_desktop_url?: string | null;
+  background_video_mobile_url?: string | null;
+  cta_text?: string | null;
+  cta_link?: string | null;
+}
+
+export interface Testimonial {
+  customer_name: string;
+  review_text?: string | null;
+  rating: number;
+  designation?: string | null;
+  avatar_url?: string | null;
+}
+
+export interface FAQ {
+  question: string;
+  answer: string;
+}
+
+interface HomeResponse {
+  heroSlides: Array<{
+    title: string | null;
+    subtitle: string | null;
+    imageUrl: string | null;
+    videoUrl: string | null;
+    linkUrl: string | null;
+    linkText: string | null;
+  }>;
+  categories: Category[];
+  featured: GoProduct[];
+  testimonials: Array<{
+    name: string;
+    content: string;
+    rating: number;
+    avatarUrl: string | null;
+  }>;
+  faqs: Array<{ question: string; answer: string }>;
+}
+
+/**
+ * Single per-request (SSR) call for the homepage — our API bundles hero
+ * slides, categories, featured products, testimonials and FAQs into one
+ * response. Called fresh on every request (output: 'server'), so admin
+ * changes are live immediately with no rebuild.
+ */
+export async function fetchHome(): Promise<{
+  heroSlides: HeroSlide[];
+  categories: Category[];
+  featured: FrontendProduct[];
+  testimonials: Testimonial[];
+  faqs: FAQ[];
+}> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/home`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!res.ok) throw new Error('Failed to fetch home data');
+    const json: HomeResponse = await res.json();
+
+    return {
+      heroSlides: (json.heroSlides || []).map((s) => ({
+        title: s.title ?? '',
+        subtitle: s.subtitle,
+        background_video_desktop_url: s.videoUrl,
+        background_video_mobile_url: s.videoUrl,
+        cta_text: s.linkText,
+        cta_link: s.linkUrl,
+      })),
+      categories: json.categories || [],
+      featured: (json.featured || []).map(mapProduct),
+      testimonials: (json.testimonials || []).map((t) => ({
+        customer_name: t.name,
+        review_text: t.content,
+        rating: t.rating,
+        designation: undefined,
+        avatar_url: t.avatarUrl,
+      })),
+      faqs: json.faqs || [],
+    };
+  } catch (error) {
+    console.error('Error fetching home data:', error);
+    return { heroSlides: [], categories: [], featured: [], testimonials: [], faqs: [] };
+  }
+}
+
+export async function fetchProducts(page = 1, limit = 100) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/products?page=${page}&limit=${limit}`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!res.ok) throw new Error('Failed to fetch products');
+    const json = await res.json();
+    const items: GoProduct[] = json.items || [];
+    return {
+      products: items.map(mapProduct),
+      pagination: {
+        page: json.page ?? 1,
+        limit: json.limit ?? limit,
+        total: json.total ?? 0,
+        totalPages: json.totalPages ?? 0,
+      },
+    };
+  } catch (error) {
+    console.error('Error fetching products:', error);
+    return { products: [], pagination: { page: 1, limit, total: 0, totalPages: 0 } };
+  }
+}
+
+export async function fetchCategories(): Promise<Category[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/categories`, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (!res.ok) throw new Error('Failed to fetch categories');
+    return (await res.json()) || [];
+  } catch (error) {
+    console.error('Error fetching categories:', error);
+    return [];
+  }
+}
+
+export async function createOrder(orderData: {
+  orderType: 'pickup' | 'delivery';
+  shopperName: string;
+  phoneNumber: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  items: Array<{ productId: number; quantity: number }>;
+  notes?: string;
+}) {
+  const res = await fetch(`${API_BASE_URL}/api/checkout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(orderData),
   });
 
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
-    try {
-      const body = await res.json();
-      if (body?.error) message = body.error;
-    } catch {
-      // ignore
-    }
-    throw new ApiError(message);
+    const error = await res.json().catch(() => ({}));
+    throw new Error(error.error || 'Failed to place order');
   }
 
-  return res.json() as Promise<T>;
+  return res.json() as Promise<{ orderNumber: string }>;
 }
 
-export function getHome(): Promise<HomeResponse> {
-  return request<HomeResponse>("/api/home");
-}
-
-export interface ProductsQuery {
-  search?: string;
-  category?: string;
-  sort?: string;
-  page?: number;
-}
-
-export function getProducts(query: ProductsQuery = {}): Promise<Paginated<Product>> {
-  const params = new URLSearchParams();
-  if (query.search) params.set("search", query.search);
-  if (query.category) params.set("category", query.category);
-  if (query.sort) params.set("sort", query.sort);
-  if (query.page && query.page > 1) params.set("page", String(query.page));
-  const qs = params.toString();
-  return request<Paginated<Product>>(`/api/products${qs ? `?${qs}` : ""}`);
-}
-
-export function getProduct(id: number): Promise<Product> {
-  return request<Product>(`/api/products/${id}`);
-}
-
-export function getCategories(): Promise<Category[]> {
-  return request<Category[]>("/api/categories");
-}
-
-export function submitCheckout(body: CheckoutRequest): Promise<{ orderNumber: string }> {
-  return request<{ orderNumber: string }>("/api/checkout", {
-    method: "POST",
-    body: JSON.stringify(body),
+export async function submitContact(data: {
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+}) {
+  const res = await fetch(`${API_BASE_URL}/api/contact`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
   });
-}
-
-export function submitContact(body: ContactRequest): Promise<{ success: boolean }> {
-  return request<{ success: boolean }>("/api/contact", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
-export function imageUrl(path: string | null | undefined): string {
-  if (!path) return "/placeholder.svg";
-  if (path.startsWith("http")) return path;
-  return `${API_URL}${path}`;
-}
-
-export function formatRupees(paise: number): string {
-  return (paise / 100).toFixed(2);
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok, json };
 }

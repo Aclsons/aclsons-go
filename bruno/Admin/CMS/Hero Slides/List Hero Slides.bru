@@ -1,0 +1,21 @@
+meta {
+  name: List Hero Slides
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/cms/hero
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin, editor**. All hero slides, including inactive,
+  ordered by `displayOrder`.
+
+  ### 200 response
+  Array of `HeroSlide` — see dto.go. `imageUrl`/`videoUrl` are alternatives:
+  the storefront's hero carousel renders a slide as a video if `videoUrl` is
+  set (falling back to a bundled default video per slide index if not).
+}

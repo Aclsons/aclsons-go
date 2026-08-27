@@ -1,0 +1,34 @@
+meta {
+  name: Update Hero Slide
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/admin/cms/hero/1
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "title": "86 Years of Trust, Quality, and Tradition",
+    "subtitle": "",
+    "imageUrl": "",
+    "videoUrl": "/uploads/videos/hero/1234567890.mp4",
+    "linkUrl": "",
+    "linkText": "",
+    "isActive": true
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor**. Full replace, same shape as Create.
+
+  ### 200 response
+  The updated `HeroSlide`.
+}

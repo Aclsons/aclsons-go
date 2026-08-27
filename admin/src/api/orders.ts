@@ -4,6 +4,7 @@ import type { Order, OrderStatusHistory, Paginated } from '@/types/api'
 export interface OrderListParams {
   status?: string
   page?: number
+  limit?: number
 }
 
 function buildQuery(params: object) {

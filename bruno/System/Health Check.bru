@@ -1,0 +1,21 @@
+meta {
+  name: Health Check
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/health
+  body: none
+  auth: none
+}
+
+docs {
+  Plain liveness check, no JSON. Used for deploy/uptime monitoring.
+
+  ### 200 response
+  ```
+  ok
+  ```
+  `Content-Type: text/plain`, not JSON.
+}

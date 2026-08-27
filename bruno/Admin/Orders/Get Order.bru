@@ -1,0 +1,32 @@
+meta {
+  name: Get Order
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/orders/1
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin**. Unlike every other "Get X" endpoint in this
+  API, the response is **not** the bare object — it's wrapped with the
+  status history alongside it.
+
+  ### 200 response
+  ```json
+  {
+    "order": { "id": 1, "orderNumber": "ORD-...", "items": [ { "id": 1, "productId": 1, "productTitle": "Turmeric Powder", "packetSize": "250g", "quantity": 2, "price": 8500 } ], "...": "..." },
+    "history": [
+      { "id": 1, "fromStatus": null, "toStatus": "pending", "notes": "Order placed", "createdAt": "..." }
+    ]
+  }
+  ```
+
+  ### 404 response
+  ```json
+  { "error": "order not found" }
+  ```
+}

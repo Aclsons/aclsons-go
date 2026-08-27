@@ -1,0 +1,27 @@
+meta {
+  name: Delete Order (Soft)
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/orders/1
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+docs {
+  Role: **super_admin, admin**. Despite the HTTP method and the name, this is
+  a **soft delete** — it sets `active = false`, nothing is removed from the
+  DB. A soft-deleted order disappears from List Orders (which always filters
+  `active = true`) but is still reachable directly via Get Order by id.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

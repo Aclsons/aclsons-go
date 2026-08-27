@@ -1,0 +1,20 @@
+meta {
+  name: List Categories
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/categories
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin**. All categories, including inactive ones
+  (unlike the public endpoint, which is active-only) — `GetAll()`, no
+  pagination.
+
+  ### 200 response
+  Array of `Category` (see dto.go).
+}

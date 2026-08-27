@@ -1,0 +1,27 @@
+meta {
+  name: Get Product
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/products/1
+  body: none
+  auth: none
+}
+
+docs {
+  A single product by numeric id. Returns `404` if the product doesn't exist
+  **or** is inactive (`active: false`) — inactive products are invisible to
+  the public API entirely, same as List Products.
+
+  ### 200 response
+  Same `Product` shape as one item from List Products (see
+  `internal/handlers/api/dto/dto.go`'s `Product` struct), including its
+  `images` array.
+
+  ### 404 response
+  ```json
+  { "error": "product not found" }
+  ```
+}

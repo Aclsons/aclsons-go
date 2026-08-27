@@ -1,0 +1,48 @@
+---
+const list = [
+  {
+    icon: "customer.png",
+    title: "Serving Thousands Daily",
+    desc: "Bringing quality products to countless households across South India"
+  },
+  {
+    icon: "first-quality.png",
+    title: "First-Quality Products",
+    desc: "Meticulously cleaned, processed, and packed with care."
+  },
+  {
+    icon: "supply-chain.png",
+    title: "Wide Distribution Network",
+    desc: "Supplying supermarkets and shops across South India."
+  },
+  {
+    icon: "people.png",
+    title: "Customer-Centric Approach",
+    desc: "Focused on trust, transparency, and long-lasting relationships."
+  },
+];
+---
+
+<section class="px-[13px] py-10 bg-gradient-to-tr from-primary to-primary/70 shadow-xl">
+  <div class="max-w-screen-2xl mx-auto grid mob:grid-cols-2 lg:grid-cols-4 gap-10">
+    {list.map((item) => (
+      <div class="w-full flex flex-col sm:flex-row lg:flex-col items-center justify-center gap-5 lg:gap-2">
+        <img
+          src={`/${item.icon}`}
+          height="100"
+          width="100"
+          alt={item.title}
+          class="h-[80px] lg:h-[100px] !aspect-square object-contain"
+        />
+        <div class="text-center sm:text-start lg:text-center">
+          <h2 class="text-base lg:text-lg font-bold text-white pb-2">
+            {item.title}
+          </h2>
+          <p class="text-base font-medium text-white w-full max-w-[300px]">
+            {item.desc}
+          </p>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>

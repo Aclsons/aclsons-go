@@ -12,3 +12,11 @@ export function logout() {
 export function me() {
   return api.get<{ user: AdminUser }>('/auth/me')
 }
+
+export function setInitialPassword(newPassword: string) {
+  return api.post<{ user: AdminUser }>('/auth/set-initial-password', { newPassword })
+}
+
+export function changePassword(currentPassword: string, newPassword: string) {
+  return api.post<{ success: boolean }>('/auth/change-password', { currentPassword, newPassword })
+}
