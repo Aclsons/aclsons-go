@@ -5,11 +5,12 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/admin/orders?status=&page=1&limit=25
+  url: {{baseUrl}}/api/admin/orders?status=&search=&page=1&limit=25
   body: none
   auth: none
   params:query {
     status:
+    search:
     page: 1
     limit: 25
   }
@@ -25,6 +26,7 @@ docs {
     `accepted`, `ready`, `completed`, `rejected`, `canceled` — these are
     free-text in the DB, not a DB-level enum, so treat this list as
     convention rather than a hard constraint)
+  - `search` — matches order number, shopper name, or phone number (`LIKE`)
   - `page` — 1-indexed, defaults to 1
   - `limit` — page size. Invalid or omitted values fall back to 20
     (`OrderService.List`'s own clamp); capped at 100. The admin SPA's UI

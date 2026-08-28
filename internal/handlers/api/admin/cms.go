@@ -6,17 +6,26 @@ import (
 
 	"github.com/daisonth/aclsons-go/internal/handlers/api/dto"
 	"github.com/daisonth/aclsons-go/internal/middleware"
+	"github.com/daisonth/aclsons-go/internal/models"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
 	"github.com/go-chi/chi/v5"
 )
 
 type CMSHandler struct {
-	cms *services.CMSService
+	cms   *services.CMSService
+	audit *services.AuditService
 }
 
-func NewCMSHandler(cms *services.CMSService) *CMSHandler {
-	return &CMSHandler{cms: cms}
+func NewCMSHandler(cms *services.CMSService, audit *services.AuditService) *CMSHandler {
+	return &CMSHandler{cms: cms, audit: audit}
+}
+
+func heroSlideLabel(s models.HeroSlide) string {
+	if s.Title.Valid && s.Title.String != "" {
+		return s.Title.String
+	}
+	return "Untitled slide"
 }
 
 // --- Hero Slides ---
@@ -69,6 +78,7 @@ func (h *CMSHandler) HeroCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slide, _ := h.cms.GetHeroSlideByID(id)
+	h.audit.Log("hero_slide", id, heroSlideLabel(*slide), "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromHeroSlide(*slide))
 }
 
@@ -80,6 +90,7 @@ func (h *CMSHandler) HeroUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.cms.GetHeroSlideByID(id)
 
 	if err := h.cms.UpdateHeroSlide(id, services.HeroSlideInput{
 		Title: req.Title, Subtitle: req.Subtitle, ImageURL: req.ImageURL,
@@ -91,18 +102,29 @@ func (h *CMSHandler) HeroUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	slide, _ := h.cms.GetHeroSlideByID(id)
+	if before != nil && slide != nil {
+		changes := h.audit.Diff(*before, *slide)
+		h.audit.Log("hero_slide", id, heroSlideLabel(*slide), "update", actorID, middleware.GetUserName(r.Context()), changes)
+	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromHeroSlide(*slide))
 }
 
 func (h *CMSHandler) HeroDelete(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.cms.GetHeroSlideByID(id)
+
 	if err := h.cms.DeleteHeroSlide(id); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to delete hero slide")
 		return
 	}
+	if before != nil {
+		h.audit.Log("hero_slide", id, heroSlideLabel(*before), "delete", actorID, middleware.GetUserName(r.Context()), nil)
+	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
 
+// Not audit-logged — pure position changes aren't meaningful history.
 func (h *CMSHandler) HeroUpdateOrder(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	var req struct {
@@ -165,6 +187,7 @@ func (h *CMSHandler) FAQCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	faq, _ := h.cms.GetFAQByID(id)
+	h.audit.Log("faq", id, faq.Question, "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromFAQ(*faq))
 }
 
@@ -176,6 +199,7 @@ func (h *CMSHandler) FAQUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.cms.GetFAQByID(id)
 
 	if err := h.cms.UpdateFAQ(id, services.FAQInput{
 		Question: req.Question, Answer: req.Answer, IsActive: req.IsActive,
@@ -185,18 +209,29 @@ func (h *CMSHandler) FAQUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	faq, _ := h.cms.GetFAQByID(id)
+	if before != nil && faq != nil {
+		changes := h.audit.Diff(*before, *faq)
+		h.audit.Log("faq", id, faq.Question, "update", actorID, middleware.GetUserName(r.Context()), changes)
+	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromFAQ(*faq))
 }
 
 func (h *CMSHandler) FAQDelete(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.cms.GetFAQByID(id)
+
 	if err := h.cms.DeleteFAQ(id); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to delete faq")
 		return
 	}
+	if before != nil {
+		h.audit.Log("faq", id, before.Question, "delete", actorID, middleware.GetUserName(r.Context()), nil)
+	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
 
+// Not audit-logged — pure position changes aren't meaningful history.
 func (h *CMSHandler) FAQUpdateOrder(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	var req struct {
@@ -272,6 +307,7 @@ func (h *CMSHandler) TestimonialCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	testimonial, _ := h.cms.GetTestimonialByID(id)
+	h.audit.Log("testimonial", id, testimonial.Name, "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromTestimonial(*testimonial))
 }
 
@@ -283,6 +319,7 @@ func (h *CMSHandler) TestimonialUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.cms.GetTestimonialByID(id)
 
 	if err := h.cms.UpdateTestimonial(id, services.TestimonialInput{
 		Name: req.Name, Content: req.Content, Rating: clampRating(req.Rating),
@@ -293,18 +330,29 @@ func (h *CMSHandler) TestimonialUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	testimonial, _ := h.cms.GetTestimonialByID(id)
+	if before != nil && testimonial != nil {
+		changes := h.audit.Diff(*before, *testimonial)
+		h.audit.Log("testimonial", id, testimonial.Name, "update", actorID, middleware.GetUserName(r.Context()), changes)
+	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromTestimonial(*testimonial))
 }
 
 func (h *CMSHandler) TestimonialDelete(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.cms.GetTestimonialByID(id)
+
 	if err := h.cms.DeleteTestimonial(id); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to delete testimonial")
 		return
 	}
+	if before != nil {
+		h.audit.Log("testimonial", id, before.Name, "delete", actorID, middleware.GetUserName(r.Context()), nil)
+	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
 
+// Not audit-logged — pure position changes aren't meaningful history.
 func (h *CMSHandler) TestimonialUpdateOrder(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	var req struct {

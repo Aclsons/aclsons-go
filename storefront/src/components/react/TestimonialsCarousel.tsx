@@ -1,60 +1,24 @@
-import React from 'react';
-
-import { Swiper, SwiperSlide } from 'swiper/react';
-
-import 'swiper/css';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
-
-import { Autoplay, Pagination, Navigation } from 'swiper/modules';
+import React, { useRef } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
+import Autoplay from 'embla-carousel-autoplay';
 import { Star } from 'lucide-react';
 import type { Testimonial } from '@/lib/api';
-
-// Fallback testimonials data (used if no testimonials provided)
-const defaultTestimonials: Testimonial[] = [
-  {
-    customer_name: "Rajesh Kumar",
-    review_text: "AC Lonappan Sons has been our trusted partner for over 10 years. The quality of their products is consistently excellent, and their customer service is outstanding. Highly recommended!",
-    rating: 5,
-    designation: "Store Owner, Kochi",
-    avatar_url: "https://i.pravatar.cc/100?img=1"
-  },
-  {
-    customer_name: "Priya Menon",
-    review_text: "We have been using their rice and pulses for our restaurant for years. The freshness and quality are unmatched. Our customers always compliment the taste!",
-    rating: 5,
-    designation: "Restaurant Owner, Thrissur",
-    avatar_url: "https://i.pravatar.cc/100?img=2"
-  },
-  {
-    customer_name: "Suresh Nair",
-    review_text: "The best quality grains at reasonable prices. Their delivery is always on time, and the packaging is excellent. A reliable brand for all our grocery needs.",
-    rating: 5,
-    designation: "Retail Customer, Ernakulam",
-    avatar_url: "https://i.pravatar.cc/100?img=3"
-  },
-  {
-    customer_name: "Lakshmi Pillai",
-    review_text: "I have been buying from AC Lonappan Sons for my family for decades. Their tradition of quality and trust continues even after all these years. Simply the best!",
-    rating: 5,
-    designation: "Home Cook, Thrissur",
-    avatar_url: "https://i.pravatar.cc/100?img=4"
-  },
-  {
-    customer_name: "Anil Varma",
-    review_text: "Excellent product range and great customer support. They helped us with custom packaging for our store. Very professional and reliable company.",
-    rating: 5,
-    designation: "Distributor, Calicut",
-    avatar_url: "https://i.pravatar.cc/100?img=5"
-  }
-];
 
 interface TestimonialsCarouselProps {
   testimonials?: Testimonial[];
 }
 
-const TestimonialsCarousel = ({ testimonials: providedTestimonials }: TestimonialsCarouselProps) => {
-  const testimonials = providedTestimonials && providedTestimonials.length > 0 ? providedTestimonials : defaultTestimonials;
+const SLIDE_CLASS = 'flex-[0_0_100%] mob:flex-[0_0_50%] md:flex-[0_0_33.333%] px-2';
+
+const TestimonialsCarousel = ({ testimonials = [] }: TestimonialsCarouselProps) => {
+  const autoplayForward = useRef(Autoplay({ delay: 3000, stopOnInteraction: false, stopOnMouseEnter: true }));
+  const autoplayReverse = useRef(Autoplay({ delay: 3000, stopOnInteraction: false, stopOnMouseEnter: true }));
+
+  const [rowARef] = useEmblaCarousel({ loop: true, align: 'start' }, [autoplayForward.current]);
+  const [rowBRef] = useEmblaCarousel({ loop: true, align: 'start', direction: 'rtl' }, [autoplayReverse.current]);
+
+  if (testimonials.length === 0) return null;
+
   return (
     <div className="min-w-screen flex items-center justify-center py-[50px] lg:py-[100px]">
       <div className="w-full px-5 text-gray-800">
@@ -62,71 +26,25 @@ const TestimonialsCarousel = ({ testimonials: providedTestimonials }: Testimonia
           <h2 className="pb-3 mob:pb-6 md:pb-8 lg:pb-10 text-center font-bold text-xl mob:text-2xl lg:text-3xl text-red-500">
             What people are saying.
           </h2>
-          <div className="">
-            <Swiper
-              modules={[Autoplay, Pagination, Navigation]}
-              spaceBetween={10}
-              centeredSlides={true}
-              slidesPerView={1}
-              loop={true}
-              autoplay={{
-                delay: 3000,
-              }}
-              breakpoints={{
-                550: {
-                  slidesPerView: 2,
-                  spaceBetween: 10,
-                },
-                768: {
-                  slidesPerView: 3,
-                  spaceBetween: 20,
-                },
-                1300: {
-                  slidesPerView: 3,
-                  spaceBetween: 20,
-                },
-              }}
-              className="w-full mb-5 h-full"
-            >
-              {testimonials.map((testimonial, i) => (
-                <SwiperSlide key={i}>
-                  <Card testimonial={testimonial} />
-                </SwiperSlide>
-              ))}
-            </Swiper>
 
-            <Swiper
-              modules={[Autoplay, Pagination, Navigation]}
-              spaceBetween={10}
-              centeredSlides={true}
-              slidesPerView={1}
-              loop={true}
-              autoplay={{
-                delay: 3000,
-                reverseDirection: true,
-              }}
-              breakpoints={{
-                550: {
-                  slidesPerView: 2,
-                  spaceBetween: 10,
-                },
-                768: {
-                  slidesPerView: 3,
-                  spaceBetween: 20,
-                },
-                1300: {
-                  slidesPerView: 3,
-                  spaceBetween: 20,
-                },
-              }}
-              className="w-full h-full"
-            >
+          <div className="overflow-hidden mb-5" ref={rowARef}>
+            <div className="flex">
               {testimonials.map((testimonial, i) => (
-                <SwiperSlide key={i}>
+                <div className={SLIDE_CLASS} key={i}>
                   <Card testimonial={testimonial} />
-                </SwiperSlide>
+                </div>
               ))}
-            </Swiper>
+            </div>
+          </div>
+
+          <div className="overflow-hidden" ref={rowBRef} dir="rtl">
+            <div className="flex">
+              {testimonials.map((testimonial, i) => (
+                <div className={SLIDE_CLASS} key={i} dir="ltr">
+                  <Card testimonial={testimonial} />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

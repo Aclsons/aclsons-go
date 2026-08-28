@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import { deleteProduct, getProduct, updateProduct } from '@/api/products'
+import { AuditHistory } from '@/components/audit/AuditHistory'
 import { BackButton } from '@/components/back-button'
 import { FormSection } from '@/components/form-section'
 import { ImageManager } from '@/components/products/ImageManager'
@@ -21,6 +22,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const Route = createFileRoute('/_authenticated/products/$productId')({
   component: EditProductPage,
@@ -43,6 +45,7 @@ function EditProductPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] })
       queryClient.invalidateQueries({ queryKey: ['product', id] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'product'] })
       toast.success('Product updated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update product'),
@@ -52,6 +55,7 @@ function EditProductPage() {
     mutationFn: () => deleteProduct(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'product'] })
       toast.success('Product deleted')
       navigate({ to: '/products' })
     },
@@ -86,18 +90,31 @@ function EditProductPage() {
         </AlertDialog>
       </div>
 
-      <ProductForm
-        initial={product}
-        submitLabel="Save Changes"
-        submitting={updateMutation.isPending}
-        onSubmit={(input) => updateMutation.mutate(input)}
-      />
+      <Tabs defaultValue="details">
+        <TabsList>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
 
-      <div className="max-w-2xl">
-        <FormSection title="Images" description="The first image is used as the primary product photo.">
-          <ImageManager product={product} />
-        </FormSection>
-      </div>
+        <TabsContent value="details" className="space-y-6">
+          <ProductForm
+            initial={product}
+            submitLabel="Save Changes"
+            submitting={updateMutation.isPending}
+            onSubmit={(input) => updateMutation.mutate(input)}
+          />
+
+          <div className="max-w-2xl">
+            <FormSection title="Images" description="The first image is used as the primary product photo.">
+              <ImageManager product={product} />
+            </FormSection>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="history">
+          <AuditHistory entityType="product" entityId={id} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge'
-import { ROLE_LABELS, type OrderType, type Role } from '@/types/api'
+import { ROLE_LABELS, type AuditAction, type OrderType, type Role } from '@/types/api'
 
 export function OrderTypeBadge({ type }: { type: OrderType }) {
   return (
@@ -35,4 +35,20 @@ const ROLE_VARIANTS: Record<string, 'indigo' | 'blue' | 'gray'> = {
 
 export function RoleBadge({ role }: { role: string }) {
   return <Badge variant={ROLE_VARIANTS[role] ?? 'gray'}>{ROLE_LABELS[role as Role] ?? role}</Badge>
+}
+
+const AUDIT_ACTION_VARIANTS: Record<AuditAction, 'green' | 'blue' | 'red'> = {
+  create: 'green',
+  update: 'blue',
+  delete: 'red',
+}
+
+const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+  create: 'Created',
+  update: 'Updated',
+  delete: 'Deleted',
+}
+
+export function AuditActionBadge({ action }: { action: AuditAction }) {
+  return <Badge variant={AUDIT_ACTION_VARIANTS[action]}>{AUDIT_ACTION_LABELS[action]}</Badge>
 }

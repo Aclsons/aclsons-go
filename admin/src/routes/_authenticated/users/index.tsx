@@ -7,6 +7,7 @@ import { me } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { deactivateUser, listUsers, reactivateUser, updateUserRole } from '@/api/users'
 import { ActiveBadge, RoleBadge } from '@/components/badges'
+import { HistoryButton } from '@/components/audit/HistoryButton'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,6 +50,7 @@ function UsersListPage() {
     mutationFn: ({ id, role }: { id: number; role: Role }) => updateUserRole(id, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
       toast.success('Role updated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update role'),
@@ -58,6 +60,7 @@ function UsersListPage() {
     mutationFn: (id: number) => deactivateUser(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
       toast.success('User deactivated')
       setDeactivateTarget(null)
     },
@@ -71,6 +74,7 @@ function UsersListPage() {
     mutationFn: (id: number) => reactivateUser(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
       toast.success('User reactivated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to reactivate user'),
@@ -81,7 +85,12 @@ function UsersListPage() {
       <ListPageHeader
         title="Users"
         description="Manage who has access to the admin panel"
-        action={<Button onClick={() => navigate({ to: '/users/new' })}>Invite user</Button>}
+        action={
+          <div className="flex gap-2">
+            <HistoryButton to="/users/history" />
+            <Button onClick={() => navigate({ to: '/users/new' })}>Invite user</Button>
+          </div>
+        }
       />
 
       {isLoading || !users ? (

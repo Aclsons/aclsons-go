@@ -19,6 +19,7 @@ function NewHeroSlidePage() {
     mutationFn: heroApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hero-slides'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'hero_slide'] })
       toast.success('Hero slide created')
       navigate({ to: '/cms/hero' })
     },

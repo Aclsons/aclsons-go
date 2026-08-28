@@ -169,9 +169,29 @@ export async function fetchHome(): Promise<{
   }
 }
 
-export async function fetchProducts(page = 1, limit = 100) {
+export interface ProductQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: string; // slug
+  sort?: 'name-asc' | 'name-desc' | 'price-asc' | 'price-desc';
+}
+
+/**
+ * Search, category filtering, and sorting all happen server-side (the Go API
+ * does the LIKE/WHERE/ORDER BY) — this just forwards whatever's active.
+ * Called both from products.astro (SSR, page 1) and directly from the
+ * browser by AllProductsSection for filter changes and infinite scroll.
+ */
+export async function fetchProducts(query: ProductQuery = {}) {
+  const { page = 1, limit = 20, search, category, sort } = query;
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (search) params.set('search', search);
+  if (category) params.set('category', category);
+  if (sort) params.set('sort', sort);
+
   try {
-    const res = await fetch(`${API_BASE_URL}/api/products?page=${page}&limit=${limit}`, {
+    const res = await fetch(`${API_BASE_URL}/api/products?${params.toString()}`, {
       headers: { 'Content-Type': 'application/json' },
     });
     if (!res.ok) throw new Error('Failed to fetch products');
@@ -180,7 +200,7 @@ export async function fetchProducts(page = 1, limit = 100) {
     return {
       products: items.map(mapProduct),
       pagination: {
-        page: json.page ?? 1,
+        page: json.page ?? page,
         limit: json.limit ?? limit,
         total: json.total ?? 0,
         totalPages: json.totalPages ?? 0,
@@ -188,7 +208,7 @@ export async function fetchProducts(page = 1, limit = 100) {
     };
   } catch (error) {
     console.error('Error fetching products:', error);
-    return { products: [], pagination: { page: 1, limit, total: 0, totalPages: 0 } };
+    return { products: [], pagination: { page, limit, total: 0, totalPages: 0 } };
   }
 }
 

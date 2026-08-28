@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -27,13 +27,19 @@ export const Route = createFileRoute('/reset-password')({
 
 function ResetPasswordPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { data } = useQuery({ queryKey: ['me'], queryFn: me })
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
 
   const mutation = useMutation({
     mutationFn: () => setInitialPassword(newPassword),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Seed the cache with the fresh user (mustResetPassword: false) before
+      // navigating — otherwise _authenticated's beforeLoad reads the stale
+      // 30s-cached `me` result, still sees mustResetPassword: true, and
+      // bounces straight back to this page.
+      queryClient.setQueryData(['me'], result)
       toast.success('Password set — welcome in')
       navigate({ to: '/' })
     },

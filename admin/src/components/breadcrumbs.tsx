@@ -16,6 +16,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   users: 'Users',
   account: 'Account',
   new: 'New',
+  history: 'History',
 }
 
 // Label to use for a numeric/id path segment, keyed by its parent segment.

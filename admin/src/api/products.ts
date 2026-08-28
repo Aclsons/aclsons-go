@@ -1,10 +1,13 @@
 import { api } from '@/api/client'
 import type { Paginated, Product } from '@/types/api'
 
+export type ProductSort = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'price-asc' | 'price-desc'
+
 export interface ProductListParams {
   search?: string
   categoryId?: number
   active?: boolean
+  sort?: ProductSort
   page?: number
   limit?: number
 }

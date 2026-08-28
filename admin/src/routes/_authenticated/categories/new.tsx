@@ -19,6 +19,7 @@ function NewCategoryPage() {
     mutationFn: createCategory,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'category'] })
       toast.success('Category created')
       navigate({ to: '/categories' })
     },

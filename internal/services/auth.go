@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"math/big"
+	"strings"
 	"time"
 
 	"github.com/daisonth/aclsons-go/internal/models"
@@ -56,6 +57,7 @@ func (s *AuthService) VerifyPassword(password, hash string) bool {
 }
 
 func (s *AuthService) Login(email, password string) (*models.AdminUser, string, error) {
+	email = strings.TrimSpace(strings.ToLower(email))
 	user, err := s.GetUserByEmail(email)
 	if err != nil {
 		return nil, "", fmt.Errorf("invalid credentials")

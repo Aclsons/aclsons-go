@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { deleteCategory, getCategory, updateCategory } from '@/api/categories'
 import { ApiError } from '@/api/client'
+import { AuditHistory } from '@/components/audit/AuditHistory'
 import { BackButton } from '@/components/back-button'
 import { CategoryForm } from '@/components/categories/CategoryForm'
 import {
@@ -19,6 +20,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const Route = createFileRoute('/_authenticated/categories/$categoryId')({
   component: EditCategoryPage,
@@ -40,6 +42,7 @@ function EditCategoryPage() {
     mutationFn: (input: Parameters<typeof updateCategory>[1]) => updateCategory(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'category'] })
       toast.success('Category updated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update category'),
@@ -49,6 +52,7 @@ function EditCategoryPage() {
     mutationFn: () => deleteCategory(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'category'] })
       toast.success('Category deleted')
       navigate({ to: '/categories' })
     },
@@ -82,12 +86,25 @@ function EditCategoryPage() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <CategoryForm
-        initial={category}
-        submitLabel="Save Changes"
-        submitting={updateMutation.isPending}
-        onSubmit={(input) => updateMutation.mutate(input)}
-      />
+      <Tabs defaultValue="details">
+        <TabsList>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="details">
+          <CategoryForm
+            initial={category}
+            submitLabel="Save Changes"
+            submitting={updateMutation.isPending}
+            onSubmit={(input) => updateMutation.mutate(input)}
+          />
+        </TabsContent>
+
+        <TabsContent value="history">
+          <AuditHistory entityType="category" entityId={id} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

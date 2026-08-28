@@ -3,6 +3,7 @@ import type { Order, OrderStatusHistory, Paginated } from '@/types/api'
 
 export interface OrderListParams {
   status?: string
+  search?: string
   page?: number
   limit?: number
 }

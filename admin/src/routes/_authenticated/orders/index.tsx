@@ -1,12 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { listOrders } from '@/api/orders'
 import { OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
+import { HistoryButton } from '@/components/audit/HistoryButton'
+import { DetailLink } from '@/components/detail-link'
+import { ExportOrdersDialog } from '@/components/orders/ExportOrdersDialog'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DEFAULT_PAGE_SIZE, type PageSize } from '@/lib/pagination'
 import { formatDate, formatRupees } from '@/lib/format'
@@ -26,17 +30,43 @@ const TABS: { label: string; value: string }[] = [
 
 function OrdersListPage() {
   const [status, setStatus] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState<PageSize>(DEFAULT_PAGE_SIZE)
 
+  // Debounce the search box so typing doesn't fire a request per keystroke.
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      setSearch(searchInput)
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(handle)
+  }, [searchInput])
+
   const { data, isLoading } = useQuery({
-    queryKey: ['orders', { status, page, limit }],
-    queryFn: () => listOrders({ status, page, limit }),
+    queryKey: ['orders', { status, search, page, limit }],
+    queryFn: () => listOrders({ status, search, page, limit }),
   })
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <ListPageHeader title="Orders" />
+      <ListPageHeader
+        title="Orders"
+        action={
+          <div className="flex gap-2">
+            <HistoryButton to="/orders/history" />
+            <ExportOrdersDialog />
+          </div>
+        }
+      />
+
+      <Input
+        placeholder="Search by order #, customer name, or phone…"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        className="max-w-sm shrink-0"
+      />
 
       <div className="flex shrink-0 flex-wrap gap-1">
         {TABS.map((tab) => (
@@ -77,14 +107,15 @@ function OrdersListPage() {
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Date</TableHead>
+                <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.items.length === 0 ? (
-                <EmptyTableRow colSpan={6}>No orders found</EmptyTableRow>
+                <EmptyTableRow colSpan={7}>No orders found</EmptyTableRow>
               ) : (
                 data.items.map((order) => (
-                  <TableRow key={order.id} className="cursor-pointer">
+                  <TableRow key={order.id}>
                     <TableCell className="font-mono text-xs">
                       <Link to="/orders/$orderId" params={{ orderId: String(order.id) }} className="hover:underline">
                         {order.orderNumber}
@@ -102,6 +133,9 @@ function OrdersListPage() {
                     </TableCell>
                     <TableCell className="text-right">{formatRupees(order.total)}</TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(order.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <DetailLink to="/orders/$orderId" params={{ orderId: String(order.id) }} />
+                    </TableCell>
                   </TableRow>
                 ))
               )}

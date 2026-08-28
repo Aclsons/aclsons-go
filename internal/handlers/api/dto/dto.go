@@ -4,6 +4,8 @@
 package dto
 
 import (
+	"encoding/json"
+
 	"github.com/daisonth/aclsons-go/internal/models"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
@@ -400,6 +402,54 @@ func FromProductList(r *services.ProductListResult) Paginated[Product] {
 func FromOrderList(r *services.OrderListResult) Paginated[Order] {
 	return Paginated[Order]{
 		Items:      FromOrders(r.Orders),
+		Total:      r.Total,
+		Page:       r.Page,
+		Limit:      r.Limit,
+		TotalPages: r.TotalPages,
+	}
+}
+
+// AuditLogEntry is one edit-history event: a create/delete (no field diff)
+// or an update (Changes populated, keyed by human-readable field label).
+type AuditLogEntry struct {
+	ID          int64                           `json:"id"`
+	EntityType  string                          `json:"entityType"`
+	EntityID    int64                           `json:"entityId"`
+	EntityLabel string                          `json:"entityLabel"`
+	Action      string                          `json:"action"`
+	Changes     map[string]services.FieldChange `json:"changes"`
+	ActorName   string                          `json:"actorName"`
+	CreatedAt   string                          `json:"createdAt"`
+}
+
+func FromAuditLog(a models.AuditLog) AuditLogEntry {
+	var changes map[string]services.FieldChange
+	if a.Changes.Valid && a.Changes.String != "" {
+		_ = json.Unmarshal([]byte(a.Changes.String), &changes)
+	}
+	return AuditLogEntry{
+		ID:          a.ID,
+		EntityType:  a.EntityType,
+		EntityID:    a.EntityID,
+		EntityLabel: a.EntityLabel,
+		Action:      a.Action,
+		Changes:     changes,
+		ActorName:   a.ActorName,
+		CreatedAt:   a.CreatedAt,
+	}
+}
+
+func FromAuditLogs(entries []models.AuditLog) []AuditLogEntry {
+	out := make([]AuditLogEntry, 0, len(entries))
+	for _, e := range entries {
+		out = append(out, FromAuditLog(e))
+	}
+	return out
+}
+
+func FromAuditLogList(r *services.AuditLogListResult) Paginated[AuditLogEntry] {
+	return Paginated[AuditLogEntry]{
+		Items:      FromAuditLogs(r.Entries),
 		Total:      r.Total,
 		Page:       r.Page,
 		Limit:      r.Limit,

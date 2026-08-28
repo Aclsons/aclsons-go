@@ -13,10 +13,11 @@ import (
 
 type CategoriesHandler struct {
 	categories *services.CategoryService
+	audit      *services.AuditService
 }
 
-func NewCategoriesHandler(categories *services.CategoryService) *CategoriesHandler {
-	return &CategoriesHandler{categories: categories}
+func NewCategoriesHandler(categories *services.CategoryService, audit *services.AuditService) *CategoriesHandler {
+	return &CategoriesHandler{categories: categories, audit: audit}
 }
 
 // List handles GET /api/admin/categories.
@@ -68,6 +69,7 @@ func (h *CategoriesHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	category, _ := h.categories.GetByID(id)
+	h.audit.Log("category", id, category.Name, "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromCategory(*category))
 }
 
@@ -80,6 +82,7 @@ func (h *CategoriesHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.categories.GetByID(id)
 
 	if err := h.categories.Update(id, services.UpdateCategoryInput{
 		Name:        req.Name,
@@ -92,15 +95,25 @@ func (h *CategoriesHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	category, _ := h.categories.GetByID(id)
+	if before != nil && category != nil {
+		changes := h.audit.Diff(*before, *category)
+		h.audit.Log("category", id, category.Name, "update", actorID, middleware.GetUserName(r.Context()), changes)
+	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromCategory(*category))
 }
 
 // Delete handles DELETE /api/admin/categories/{id}.
 func (h *CategoriesHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	actorID := middleware.GetUserID(r.Context())
+	before, _ := h.categories.GetByID(id)
+
 	if err := h.categories.Delete(id); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to delete category")
 		return
+	}
+	if before != nil {
+		h.audit.Log("category", id, before.Name, "delete", actorID, middleware.GetUserName(r.Context()), nil)
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }

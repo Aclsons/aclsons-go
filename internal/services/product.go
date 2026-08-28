@@ -148,6 +148,82 @@ func (s *ProductService) List(params ProductListParams) (*ProductListResult, err
 	}, nil
 }
 
+// ListForExport returns every product matching the given filters/sort — no
+// pagination — for building a spreadsheet export. Mirrors List's WHERE/ORDER
+// BY construction but skips the LIMIT/OFFSET and the per-product image load
+// (not needed for a spreadsheet row).
+func (s *ProductService) ListForExport(params ProductListParams) ([]models.Product, error) {
+	var where []string
+	var args []any
+
+	if params.Search != "" {
+		where = append(where, "(p.title LIKE ? OR p.description LIKE ? OR CAST(p.product_code AS TEXT) LIKE ?)")
+		q := "%" + params.Search + "%"
+		args = append(args, q, q, q)
+	}
+	if params.CategoryID > 0 {
+		where = append(where, "p.category_id = ?")
+		args = append(args, params.CategoryID)
+	}
+	if params.Active != nil {
+		where = append(where, "p.active = ?")
+		args = append(args, boolToInt(*params.Active))
+	}
+
+	whereClause := ""
+	if len(where) > 0 {
+		whereClause = "WHERE " + strings.Join(where, " AND ")
+	}
+
+	sortCol := "p.display_order"
+	switch params.SortBy {
+	case "title":
+		sortCol = "p.title"
+	case "price":
+		sortCol = "p.price"
+	case "product_code":
+		sortCol = "p.product_code"
+	case "created_at":
+		sortCol = "p.created_at"
+	}
+	sortDir := "ASC"
+	if strings.EqualFold(params.SortDir, "desc") {
+		sortDir = "DESC"
+	}
+
+	query := fmt.Sprintf(`
+		SELECT p.id, p.product_code, p.title, p.description, p.packet_size,
+		       p.price, p.category_id, p.display_order, p.active,
+		       p.is_featured, p.featured_order,
+		       p.created_at, p.created_by, p.updated_at, p.updated_by,
+		       c.name, c.slug
+		FROM products p
+		LEFT JOIN categories c ON p.category_id = c.id
+		%s
+		ORDER BY %s %s
+	`, whereClause, sortCol, sortDir)
+
+	rows, err := s.db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var products []models.Product
+	for rows.Next() {
+		var p models.Product
+		if err := rows.Scan(&p.ID, &p.ProductCode, &p.Title, &p.Description,
+			&p.PacketSize, &p.Price, &p.CategoryID, &p.DisplayOrder, &p.Active,
+			&p.IsFeatured, &p.FeaturedOrder,
+			&p.CreatedAt, &p.CreatedBy, &p.UpdatedAt, &p.UpdatedBy,
+			&p.CategoryName, &p.CategorySlug); err != nil {
+			return nil, err
+		}
+		products = append(products, p)
+	}
+	return products, rows.Err()
+}
+
 func (s *ProductService) GetByID(id int64) (*models.Product, error) {
 	var p models.Product
 	err := s.db.QueryRow(`

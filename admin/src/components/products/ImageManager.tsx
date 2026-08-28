@@ -25,7 +25,10 @@ export function ImageManager({ product }: { product: Product }) {
   const [uploading, setUploading] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null)
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['product', product.id] })
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['product', product.id] })
+    queryClient.invalidateQueries({ queryKey: ['audit', 'product'] })
+  }
 
   const addMutation = useMutation({
     mutationFn: (imageUrl: string) => addProductImage(product.id, imageUrl),

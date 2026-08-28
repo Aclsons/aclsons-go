@@ -13,6 +13,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 
 import { faqApi } from '@/api/cms'
 import { ActiveBadge } from '@/components/badges'
+import { HistoryButton } from '@/components/audit/HistoryButton'
 import { EditLink } from '@/components/edit-link'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
@@ -61,7 +62,15 @@ function FAQListPage() {
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <ListPageHeader title="FAQ" action={<Button onClick={() => navigate({ to: '/cms/faq/new' })}>Add FAQ</Button>} />
+      <ListPageHeader
+        title="FAQ"
+        action={
+          <div className="flex gap-2">
+            <HistoryButton to="/cms/faq/history" />
+            <Button onClick={() => navigate({ to: '/cms/faq/new' })}>Add FAQ</Button>
+          </div>
+        }
+      />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>

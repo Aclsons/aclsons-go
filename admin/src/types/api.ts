@@ -161,6 +161,25 @@ export interface Paginated<T> {
   totalPages: number
 }
 
+export type AuditEntityType = 'product' | 'category' | 'hero_slide' | 'faq' | 'testimonial' | 'order' | 'admin_user'
+export type AuditAction = 'create' | 'update' | 'delete'
+
+export interface AuditFieldChange {
+  from: unknown
+  to: unknown
+}
+
+export interface AuditLogEntry {
+  id: number
+  entityType: AuditEntityType
+  entityId: number
+  entityLabel: string
+  action: AuditAction
+  changes: Record<string, AuditFieldChange> | null
+  actorName: string
+  createdAt: string
+}
+
 export interface DashboardStats {
   totalOrdersToday: number
   totalOrdersWeek: number

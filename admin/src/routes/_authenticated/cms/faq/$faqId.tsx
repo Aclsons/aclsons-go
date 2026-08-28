@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { faqApi } from '@/api/cms'
 import { ApiError } from '@/api/client'
+import { AuditHistory } from '@/components/audit/AuditHistory'
 import { BackButton } from '@/components/back-button'
 import { FAQForm } from '@/components/cms/FAQForm'
 import {
@@ -19,6 +20,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const Route = createFileRoute('/_authenticated/cms/faq/$faqId')({
   component: EditFAQPage,
@@ -37,6 +39,7 @@ function EditFAQPage() {
     mutationFn: (input: Parameters<typeof faqApi.update>[1]) => faqApi.update(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['faqs'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'faq'] })
       toast.success('FAQ updated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update FAQ'),
@@ -46,6 +49,7 @@ function EditFAQPage() {
     mutationFn: () => faqApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['faqs'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'faq'] })
       toast.success('FAQ deleted')
       navigate({ to: '/cms/faq' })
     },
@@ -74,7 +78,20 @@ function EditFAQPage() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <FAQForm initial={faq} submitLabel="Save Changes" submitting={updateMutation.isPending} onSubmit={(input) => updateMutation.mutate(input)} />
+      <Tabs defaultValue="details">
+        <TabsList>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="details">
+          <FAQForm initial={faq} submitLabel="Save Changes" submitting={updateMutation.isPending} onSubmit={(input) => updateMutation.mutate(input)} />
+        </TabsContent>
+
+        <TabsContent value="history">
+          <AuditHistory entityType="faq" entityId={id} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

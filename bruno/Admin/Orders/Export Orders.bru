@@ -1,0 +1,38 @@
+meta {
+  name: Export Orders
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/admin/orders/export?days=30
+  body: none
+  auth: none
+  params:query {
+    days: 30
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Generates an .xlsx spreadsheet of orders
+  server-side (`services.BuildOrdersExcel`, using `excelize`) and returns it
+  as a file download.
+
+  ### Query params
+  - `days` — how many days back from now to include (by `created_at`).
+    Defaults to 30 if missing or not a positive integer. The admin SPA's
+    export dialog offers 10 / 30 / 90 / a custom number of days, but this
+    endpoint just takes a plain integer — it has no concept of "presets".
+
+  Always filters `active = true` (soft-deleted orders are never included,
+  same as **List Orders**). One row per order (order-level summary, not line
+  items) — Order #, Date, Type, Status, Customer, Phone, Address, City,
+  State, Pincode, Subtotal/Delivery Fee/Total (Rs, in rupees not paise),
+  Customer Notes, Admin Notes. Header row is bold with a light gray fill and
+  frozen so it stays visible while scrolling.
+
+  ### 200 response
+  Binary .xlsx, `Content-Type:
+  application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,
+  `Content-Disposition: attachment; filename="orders-last-N-days-YYYY-MM-DD.xlsx"`.
+}

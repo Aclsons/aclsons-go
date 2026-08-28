@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"fmt"
+	"math/big"
 	"strings"
 	"time"
 
@@ -19,11 +20,30 @@ func NewOrderService(db *sql.DB) *OrderService {
 	return &OrderService{db: db}
 }
 
-func generateOrderNumber() string {
-	ts := time.Now().Format("20060102150405")
-	b := make([]byte, 3)
-	rand.Read(b)
-	return fmt.Sprintf("ORD-%s-%x", ts, b)
+const maxOrderNumberAttempts = 20
+
+// generateUniqueOrderNumber produces ORD-yymmdd-NNNNNN — digits only, no
+// letters, a fresh random 6-digit suffix per attempt. Collisions are checked
+// against the in-progress transaction so a same-day repeat is regenerated
+// rather than violating the orders.order_number UNIQUE constraint.
+func generateUniqueOrderNumber(tx *sql.Tx) (string, error) {
+	datePart := time.Now().Format("060102")
+	for i := 0; i < maxOrderNumberAttempts; i++ {
+		n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+		if err != nil {
+			return "", err
+		}
+		candidate := fmt.Sprintf("ORD-%s-%06d", datePart, n.Int64())
+
+		var exists int
+		if err := tx.QueryRow("SELECT COUNT(*) FROM orders WHERE order_number = ?", candidate).Scan(&exists); err != nil {
+			return "", err
+		}
+		if exists == 0 {
+			return candidate, nil
+		}
+	}
+	return "", fmt.Errorf("failed to generate a unique order number")
 }
 
 type CreateOrderInput struct {
@@ -96,7 +116,10 @@ func (s *OrderService) Create(input CreateOrderInput) (*models.Order, error) {
 	}
 	total := subtotal + deliveryFee
 
-	orderNumber := generateOrderNumber()
+	orderNumber, err := generateUniqueOrderNumber(tx)
+	if err != nil {
+		return nil, err
+	}
 
 	result, err := tx.Exec(`
 		INSERT INTO orders (order_number, order_type, order_status, shopper_name, phone_number,
@@ -204,6 +227,7 @@ type OrderListParams struct {
 	Page   int
 	Limit  int
 	Status string
+	Search string
 }
 
 type OrderListResult struct {
@@ -230,6 +254,12 @@ func (s *OrderService) List(params OrderListParams) (*OrderListResult, error) {
 	if params.Status != "" {
 		where = append(where, "order_status = ?")
 		args = append(args, params.Status)
+	}
+
+	if params.Search != "" {
+		where = append(where, "(order_number LIKE ? OR shopper_name LIKE ? OR phone_number LIKE ?)")
+		q := "%" + params.Search + "%"
+		args = append(args, q, q, q)
 	}
 
 	whereClause := "WHERE " + strings.Join(where, " AND ")
@@ -285,6 +315,37 @@ func (s *OrderService) List(params OrderListParams) (*OrderListResult, error) {
 		Limit:      params.Limit,
 		TotalPages: totalPages,
 	}, nil
+}
+
+// ListForExport returns every non-deleted order created on or after since —
+// no pagination — for building a spreadsheet export.
+func (s *OrderService) ListForExport(since time.Time) ([]models.Order, error) {
+	rows, err := s.db.Query(`
+		SELECT id, order_number, order_type, order_status, shopper_name, phone_number,
+		       address, city, state, pincode, subtotal, delivery_fee, total,
+		       notes, admin_notes, active, order_date, created_at, updated_at, updated_by
+		FROM orders
+		WHERE active = 1 AND created_at >= ?
+		ORDER BY created_at DESC
+	`, since.Format("2006-01-02 15:04:05"))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var orders []models.Order
+	for rows.Next() {
+		var o models.Order
+		if err := rows.Scan(&o.ID, &o.OrderNumber, &o.OrderType, &o.OrderStatus,
+			&o.ShopperName, &o.PhoneNumber, &o.Address, &o.City, &o.State, &o.Pincode,
+			&o.Subtotal, &o.DeliveryFee, &o.Total,
+			&o.Notes, &o.AdminNotes, &o.Active, &o.OrderDate,
+			&o.CreatedAt, &o.UpdatedAt, &o.UpdatedBy); err != nil {
+			return nil, err
+		}
+		orders = append(orders, o)
+	}
+	return orders, rows.Err()
 }
 
 func (s *OrderService) UpdateStatus(id int64, newStatus string, actorID int64, notes string) error {

@@ -1,20 +1,20 @@
-import React from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-
-import 'swiper/css';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
-
-import { Autoplay } from 'swiper/modules';
+import React, { useRef } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
+import Autoplay from 'embla-carousel-autoplay';
 import type { Category } from '@/lib/api';
 
 interface CategoryCarouselProps {
   categories: Category[];
 }
 
-// Categories are fetched server-side (SSR, per request) in index.astro and
-// passed in as a prop — no client fetch needed, so there's no loading state.
+// Embla lays out slides via inline transforms it applies itself, not an
+// external stylesheet — unlike Swiper (previously used here), there's no
+// bundled CSS that can get mangled by the build and silently fall back to
+// a plain block layout (which is what "renders vertically" actually was).
 const CategoryCarousel = ({ categories }: CategoryCarouselProps) => {
+  const autoplay = useRef(Autoplay({ delay: 2500, stopOnInteraction: false, stopOnMouseEnter: true }));
+  const [emblaRef] = useEmblaCarousel({ loop: true, align: 'start' }, [autoplay.current]);
+
   if (categories.length === 0) {
     return null;
   }
@@ -25,58 +25,22 @@ const CategoryCarousel = ({ categories }: CategoryCarouselProps) => {
         <h2 className="pb-10 text-center font-bold text-xl mob:text-2xl lg:text-3xl text-red-500">
           Browse by Categories
         </h2>
-        <div className="justify-between relative flex items-center gap-[30px]">
-          <div className="h-full w-[80px] hidden 2xl:block absolute top-0 left-0 bg-gradient-to-r from-white to-transparent z-50"></div>
-          <div className="h-full w-[80px] hidden 2xl:block absolute top-0 right-0 bg-gradient-to-l from-white to-transparent z-50"></div>
+        <div className="relative px-[13px]">
+          <div className="h-full w-[80px] hidden 2xl:block absolute top-0 left-0 bg-gradient-to-r from-white to-transparent z-50 pointer-events-none"></div>
+          <div className="h-full w-[80px] hidden 2xl:block absolute top-0 right-0 bg-gradient-to-l from-white to-transparent z-50 pointer-events-none"></div>
 
-          <Swiper
-            modules={[Autoplay]}
-            spaceBetween={20}
-            slidesPerView={2.5}
-            loop={true}
-            speed={1000}
-            autoplay={{
-              delay: 2500,
-              disableOnInteraction: false,
-            }}
-            breakpoints={{
-              405: {
-                slidesPerView: 3,
-                spaceBetween: 15,
-              },
-              550: {
-                slidesPerView: 4,
-                spaceBetween: 15,
-              },
-              640: {
-                slidesPerView: 4,
-                spaceBetween: 20,
-              },
-              768: {
-                slidesPerView: 4,
-                spaceBetween: 20,
-              },
-              1024: {
-                slidesPerView: 5,
-                spaceBetween: 20,
-              },
-              1300: {
-                slidesPerView: 6,
-                spaceBetween: 20,
-              },
-            }}
-            className="w-full h-full"
-          >
-            {categories.map((category) => (
-              <SwiperSlide key={category.id}>
-                <Slide
-                  img={category.imageUrl || ''}
-                  name={category.name}
-                  slug={category.slug}
-                />
-              </SwiperSlide>
-            ))}
-          </Swiper>
+          <div className="overflow-hidden" ref={emblaRef}>
+            <div className="flex">
+              {categories.map((category) => (
+                <div
+                  key={category.id}
+                  className="flex-[0_0_40%] mob:flex-[0_0_33.333%] md:flex-[0_0_25%] lg:flex-[0_0_20%] xl:flex-[0_0_16.666%] px-2.5"
+                >
+                  <Slide img={category.imageUrl || ''} name={category.name} slug={category.slug} />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

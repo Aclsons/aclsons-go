@@ -6,15 +6,17 @@ import { fetchProducts, fetchCategories } from '@/lib/api';
 
 // SSR: this runs on every request (output: 'server'), so the product list
 // always reflects whatever's live in the admin panel — no rebuild step.
-const [{ products }, categories] = await Promise.all([
-  fetchProducts(1, 100),
+// Only page 1 (unfiltered) loads server-side; search/filter/sort changes and
+// further pages are fetched client-side by AllProductsSection.
+const [{ products, pagination }, categories] = await Promise.all([
+  fetchProducts({ page: 1, limit: 20 }),
   fetchCategories(),
 ]);
 ---
 
 <Layout title="Products — ACL Sons" description="Browse our complete range of premium grains, pulses, spices, flours and kitchen staples.">
   <main>
-    <AllProductsSection initialProducts={products} initialCategories={categories} client:load />
+    <AllProductsSection initialProducts={products} initialPagination={pagination} initialCategories={categories} client:load />
     <Cta />
   </main>
 </Layout>

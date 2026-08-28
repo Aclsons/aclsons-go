@@ -19,6 +19,7 @@ function NewFAQPage() {
     mutationFn: faqApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['faqs'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'faq'] })
       toast.success('FAQ created')
       navigate({ to: '/cms/faq' })
     },

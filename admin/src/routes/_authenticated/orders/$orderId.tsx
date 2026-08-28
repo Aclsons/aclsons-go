@@ -5,11 +5,13 @@ import { toast } from 'sonner'
 
 import { ApiError } from '@/api/client'
 import { getOrder, updateOrderNotes, updateOrderStatus } from '@/api/orders'
+import { AuditHistory } from '@/components/audit/AuditHistory'
 import { BackButton } from '@/components/back-button'
 import { OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { formatDate, formatRupees } from '@/lib/format'
 import type { OrderType } from '@/types/api'
@@ -46,6 +48,7 @@ function OrderDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['order', id] })
       queryClient.invalidateQueries({ queryKey: ['orders'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'order'] })
       setStatusNotes('')
       toast.success('Order status updated')
     },
@@ -56,6 +59,7 @@ function OrderDetailPage() {
     mutationFn: () => updateOrderNotes(id, adminNotes),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['order', id] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'order'] })
       toast.success('Notes saved')
     },
     onError: () => toast.error('Failed to save notes'),
@@ -76,6 +80,13 @@ function OrderDetailPage() {
         <OrderStatusBadge status={order.orderStatus} />
       </div>
 
+      <Tabs defaultValue="details">
+        <TabsList>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="details">
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card>
@@ -193,6 +204,12 @@ function OrderDetailPage() {
           </Card>
         </div>
       </div>
+        </TabsContent>
+
+        <TabsContent value="history">
+          <AuditHistory entityType="order" entityId={id} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

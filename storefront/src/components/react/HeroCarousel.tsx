@@ -1,96 +1,55 @@
-import React from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-
-import 'swiper/css';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
-import 'swiper/css/effect-fade';
-
-import { Autoplay, Pagination, Navigation, EffectFade } from 'swiper/modules';
+import React, { useCallback, useRef } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
+import Autoplay from 'embla-carousel-autoplay';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { HeroSlide } from '@/lib/api';
-
-// Fallback slides data (used if no slides provided)
-const defaultSlides: HeroSlide[] = [
-  {
-    title: "86 Years of Trust, Quality, and Tradition in Every Pack.",
-    subtitle: "",
-    background_video_desktop_url: "/vid/hero-1.mp4",
-    background_video_mobile_url: "/vid/hero-1-mob.mp4",
-  },
-  {
-    title: "From Farm to Your Table: Premium Grains, Pulses, and Spices.",
-    subtitle: "",
-    background_video_desktop_url: "/vid/hero-2.mp4",
-    background_video_mobile_url: "/vid/hero-2-mob.mp4",
-  },
-  {
-    title: "Nourishing Homes with Purity and Freshness Since 1935.",
-    subtitle: "",
-    background_video_desktop_url: "/vid/hero-3.mp4",
-    background_video_mobile_url: "/vid/hero-3-mob.mp4",
-  }
-];
 
 interface HeroCarouselProps {
   slides?: HeroSlide[];
 }
 
-const HeroCarousel = ({ slides: providedSlides }: HeroCarouselProps) => {
-  const slides = providedSlides && providedSlides.length > 0 ? providedSlides : defaultSlides;
+const HeroCarousel = ({ slides = [] }: HeroCarouselProps) => {
+  const autoplay = useRef(Autoplay({ delay: 5000, stopOnInteraction: false }));
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [autoplay.current]);
+
+  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
+  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);
+
+  if (slides.length === 0) return null;
 
   return (
-    <section className="w-full aspect-[100/130] mob:aspect-[100/50] lg:aspect-[100/30]">
-      <style>{`
-        .hero-swiper .swiper-slide {
-          position: absolute !important;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          opacity: 0 !important;
-          transition: opacity 0.3s ease;
-        }
-        .hero-swiper .swiper-slide-active {
-          opacity: 1 !important;
-          position: relative !important;
-        }
-      `}</style>
-      <Swiper
-        modules={[Autoplay, Pagination, Navigation, EffectFade]}
-        effect="fade"
-        fadeEffect={{ crossFade: true }}
-        spaceBetween={0}
-        centeredSlides={true}
-        loop={true}
-        autoplay={{
-          delay: 5000,
-          disableOnInteraction: false,
-        }}
-        navigation={{
-          nextEl: ".hero-slider-next",
-          prevEl: ".hero-slider-prev",
-        }}
-        className="w-full h-full hero-swiper"
+    <section className="relative w-full aspect-[100/130] mob:aspect-[100/50] lg:aspect-[100/30]">
+      <div className="h-full overflow-hidden" ref={emblaRef}>
+        <div className="flex h-full">
+          {slides.map((slide, i) => (
+            <div className="h-full flex-[0_0_100%]" key={i}>
+              <Slide slide={slide} index={i} />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={scrollPrev}
+        aria-label="Previous slide"
+        className="absolute top-0 left-0 h-full flex items-center z-50"
       >
-        {slides.map((slide, i) => (
-          <SwiperSlide key={i}>
-            <Slide slide={slide} index={i} />
-          </SwiperSlide>
-        ))}
+        <span className="rounded-full aspect-square flex items-center justify-center cursor-pointer">
+          <ChevronLeft className="drop-shadow-base text-primary size-10 base:size-12 xl:size-14 2xl:size-16" />
+        </span>
+      </button>
 
-        <div className="absolute top-0 left-0 h-full flex items-center z-50">
-          <div className="rounded-full aspect-square flex items-center justify-center hero-slider-prev cursor-pointer">
-            <ChevronLeft className="drop-shadow-base text-primary size-10 base:size-12 xl:size-14 2xl:size-16" />
-          </div>
-        </div>
-
-        <div className="absolute top-0 right-0 h-full flex items-center z-50">
-          <div className="rounded-full aspect-square flex items-center justify-center hero-slider-next cursor-pointer">
-            <ChevronRight className="drop-shadow-base text-primary size-10 base:size-12 xl:size-14 2xl:size-16" />
-          </div>
-        </div>
-      </Swiper>
+      <button
+        type="button"
+        onClick={scrollNext}
+        aria-label="Next slide"
+        className="absolute top-0 right-0 h-full flex items-center z-50"
+      >
+        <span className="rounded-full aspect-square flex items-center justify-center cursor-pointer">
+          <ChevronRight className="drop-shadow-base text-primary size-10 base:size-12 xl:size-14 2xl:size-16" />
+        </span>
+      </button>
     </section>
   );
 };

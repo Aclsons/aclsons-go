@@ -19,6 +19,7 @@ function NewTestimonialPage() {
     mutationFn: testimonialApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['testimonials'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'testimonial'] })
       toast.success('Testimonial created')
       navigate({ to: '/cms/testimonials' })
     },

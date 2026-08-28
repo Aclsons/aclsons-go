@@ -1,18 +1,32 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 
-import { listProducts } from '@/api/products'
-import { resolveAssetUrl } from '@/api/client'
+import { listCategories } from '@/api/categories'
+import { listProducts, type ProductSort } from '@/api/products'
+import { API_BASE_URL, resolveAssetUrl } from '@/api/client'
 import { ActiveBadge } from '@/components/badges'
 import { EditLink } from '@/components/edit-link'
+import { HistoryButton } from '@/components/audit/HistoryButton'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { triggerDownload } from '@/lib/download'
 import { DEFAULT_PAGE_SIZE, type PageSize } from '@/lib/pagination'
 import { formatRupees } from '@/lib/format'
+
+const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'name-asc', label: 'Name (A-Z)' },
+  { value: 'name-desc', label: 'Name (Z-A)' },
+  { value: 'price-asc', label: 'Price (low to high)' },
+  { value: 'price-desc', label: 'Price (high to low)' },
+]
 
 export const Route = createFileRoute('/_authenticated/products/')({
   component: ProductsListPage,
@@ -21,27 +35,101 @@ export const Route = createFileRoute('/_authenticated/products/')({
 function ProductsListPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const [categoryId, setCategoryId] = useState<string>('all')
+  const [sort, setSort] = useState<ProductSort>('newest')
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState<PageSize>(DEFAULT_PAGE_SIZE)
 
+  const { data: categories } = useQuery({ queryKey: ['categories'], queryFn: listCategories })
+
   const { data, isLoading } = useQuery({
-    queryKey: ['products', { search, page, limit }],
-    queryFn: () => listProducts({ search, page, limit }),
+    queryKey: ['products', { search, categoryId, sort, page, limit }],
+    queryFn: () =>
+      listProducts({
+        search,
+        categoryId: categoryId !== 'all' ? Number(categoryId) : undefined,
+        sort,
+        page,
+        limit,
+      }),
   })
+
+  function handleExport() {
+    // Same filters currently applied to the list — no search/category means
+    // "export everything", exactly matching what's on screen (minus paging).
+    const params = new URLSearchParams()
+    if (search) params.set('search', search)
+    if (categoryId !== 'all') params.set('categoryId', categoryId)
+    params.set('sort', sort)
+    triggerDownload(`${API_BASE_URL}/products/export?${params.toString()}`)
+  }
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <ListPageHeader title="Products" action={<Button onClick={() => navigate({ to: '/products/new' })}>Add Product</Button>} />
-
-      <Input
-        placeholder="Search products…"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value)
-          setPage(1)
-        }}
-        className="max-w-sm shrink-0"
+      <ListPageHeader
+        title="Products"
+        action={
+          <div className="flex gap-2">
+            <HistoryButton to="/products/history" />
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="mr-1.5 h-4 w-4" />
+              Export
+            </Button>
+            <Button onClick={() => navigate({ to: '/products/new' })}>Add Product</Button>
+          </div>
+        }
       />
+
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Input
+          placeholder="Search products…"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value)
+            setPage(1)
+          }}
+          className="max-w-sm"
+        />
+
+        <Select
+          value={categoryId}
+          onValueChange={(v) => {
+            setCategoryId(v)
+            setPage(1)
+          }}
+        >
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="Category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All categories</SelectItem>
+            {categories?.map((c) => (
+              <SelectItem key={c.id} value={String(c.id)}>
+                {c.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={sort}
+          onValueChange={(v) => {
+            setSort(v as ProductSort)
+            setPage(1)
+          }}
+        >
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Sort" />
+          </SelectTrigger>
+          <SelectContent>
+            {SORT_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
       {isLoading || !data ? (
         <p className="text-sm text-muted-foreground">Loading…</p>

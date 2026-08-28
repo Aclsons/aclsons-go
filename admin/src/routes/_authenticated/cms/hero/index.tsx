@@ -14,6 +14,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { heroApi } from '@/api/cms'
 import { resolveAssetUrl } from '@/api/client'
 import { ActiveBadge } from '@/components/badges'
+import { HistoryButton } from '@/components/audit/HistoryButton'
 import { EditLink } from '@/components/edit-link'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
@@ -65,7 +66,15 @@ function HeroListPage() {
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <ListPageHeader title="Hero Slides" action={<Button onClick={() => navigate({ to: '/cms/hero/new' })}>Add Slide</Button>} />
+      <ListPageHeader
+        title="Hero Slides"
+        action={
+          <div className="flex gap-2">
+            <HistoryButton to="/cms/hero/history" />
+            <Button onClick={() => navigate({ to: '/cms/hero/new' })}>Add Slide</Button>
+          </div>
+        }
+      />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Loading…</p>

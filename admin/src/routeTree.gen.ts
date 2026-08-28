@@ -17,22 +17,29 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedContactRouteImport } from './routes/_authenticated/contact'
 import { Route as AuthenticatedCategoriesIndexRouteImport } from './routes/_authenticated/categories/index'
 import { Route as AuthenticatedCategoriesCategoryIdRouteImport } from './routes/_authenticated/categories/$categoryId'
+import { Route as AuthenticatedCategoriesHistoryRouteImport } from './routes/_authenticated/categories/history'
 import { Route as AuthenticatedCategoriesNewRouteImport } from './routes/_authenticated/categories/new'
 import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated/orders/index'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders/$orderId'
+import { Route as AuthenticatedOrdersHistoryRouteImport } from './routes/_authenticated/orders/history'
 import { Route as AuthenticatedProductsIndexRouteImport } from './routes/_authenticated/products/index'
 import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_authenticated/products/$productId'
+import { Route as AuthenticatedProductsHistoryRouteImport } from './routes/_authenticated/products/history'
 import { Route as AuthenticatedProductsNewRouteImport } from './routes/_authenticated/products/new'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedUsersHistoryRouteImport } from './routes/_authenticated/users/history'
 import { Route as AuthenticatedUsersNewRouteImport } from './routes/_authenticated/users/new'
 import { Route as AuthenticatedCmsFaqIndexRouteImport } from './routes/_authenticated/cms/faq/index'
 import { Route as AuthenticatedCmsFaqFaqIdRouteImport } from './routes/_authenticated/cms/faq/$faqId'
+import { Route as AuthenticatedCmsFaqHistoryRouteImport } from './routes/_authenticated/cms/faq/history'
 import { Route as AuthenticatedCmsFaqNewRouteImport } from './routes/_authenticated/cms/faq/new'
 import { Route as AuthenticatedCmsHeroIndexRouteImport } from './routes/_authenticated/cms/hero/index'
 import { Route as AuthenticatedCmsHeroHeroIdRouteImport } from './routes/_authenticated/cms/hero/$heroId'
+import { Route as AuthenticatedCmsHeroHistoryRouteImport } from './routes/_authenticated/cms/hero/history'
 import { Route as AuthenticatedCmsHeroNewRouteImport } from './routes/_authenticated/cms/hero/new'
 import { Route as AuthenticatedCmsTestimonialsIndexRouteImport } from './routes/_authenticated/cms/testimonials/index'
 import { Route as AuthenticatedCmsTestimonialsTestimonialIdRouteImport } from './routes/_authenticated/cms/testimonials/$testimonialId'
+import { Route as AuthenticatedCmsTestimonialsHistoryRouteImport } from './routes/_authenticated/cms/testimonials/history'
 import { Route as AuthenticatedCmsTestimonialsNewRouteImport } from './routes/_authenticated/cms/testimonials/new'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -76,6 +83,12 @@ const AuthenticatedCategoriesCategoryIdRoute =
     path: '/categories/$categoryId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedCategoriesHistoryRoute =
+  AuthenticatedCategoriesHistoryRouteImport.update({
+    id: '/categories/history',
+    path: '/categories/history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedCategoriesNewRoute =
   AuthenticatedCategoriesNewRouteImport.update({
     id: '/categories/new',
@@ -94,6 +107,12 @@ const AuthenticatedOrdersOrderIdRoute =
     path: '/orders/$orderId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedOrdersHistoryRoute =
+  AuthenticatedOrdersHistoryRouteImport.update({
+    id: '/orders/history',
+    path: '/orders/history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedProductsIndexRoute =
   AuthenticatedProductsIndexRouteImport.update({
     id: '/products/',
@@ -104,6 +123,12 @@ const AuthenticatedProductsProductIdRoute =
   AuthenticatedProductsProductIdRouteImport.update({
     id: '/products/$productId',
     path: '/products/$productId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedProductsHistoryRoute =
+  AuthenticatedProductsHistoryRouteImport.update({
+    id: '/products/history',
+    path: '/products/history',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedProductsNewRoute =
@@ -117,6 +142,12 @@ const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedUsersHistoryRoute =
+  AuthenticatedUsersHistoryRouteImport.update({
+    id: '/users/history',
+    path: '/users/history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedUsersNewRoute = AuthenticatedUsersNewRouteImport.update({
   id: '/users/new',
   path: '/users/new',
@@ -132,6 +163,12 @@ const AuthenticatedCmsFaqFaqIdRoute =
   AuthenticatedCmsFaqFaqIdRouteImport.update({
     id: '/cms/faq/$faqId',
     path: '/cms/faq/$faqId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCmsFaqHistoryRoute =
+  AuthenticatedCmsFaqHistoryRouteImport.update({
+    id: '/cms/faq/history',
+    path: '/cms/faq/history',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedCmsFaqNewRoute = AuthenticatedCmsFaqNewRouteImport.update({
@@ -151,6 +188,12 @@ const AuthenticatedCmsHeroHeroIdRoute =
     path: '/cms/hero/$heroId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedCmsHeroHistoryRoute =
+  AuthenticatedCmsHeroHistoryRouteImport.update({
+    id: '/cms/hero/history',
+    path: '/cms/hero/history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedCmsHeroNewRoute = AuthenticatedCmsHeroNewRouteImport.update({
   id: '/cms/hero/new',
   path: '/cms/hero/new',
@@ -168,6 +211,12 @@ const AuthenticatedCmsTestimonialsTestimonialIdRoute =
     path: '/cms/testimonials/$testimonialId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedCmsTestimonialsHistoryRoute =
+  AuthenticatedCmsTestimonialsHistoryRouteImport.update({
+    id: '/cms/testimonials/history',
+    path: '/cms/testimonials/history',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedCmsTestimonialsNewRoute =
   AuthenticatedCmsTestimonialsNewRouteImport.update({
     id: '/cms/testimonials/new',
@@ -182,20 +231,27 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthenticatedAccountRoute
   '/contact': typeof AuthenticatedContactRoute
   '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
+  '/categories/history': typeof AuthenticatedCategoriesHistoryRoute
   '/categories/new': typeof AuthenticatedCategoriesNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/orders/history': typeof AuthenticatedOrdersHistoryRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/products/history': typeof AuthenticatedProductsHistoryRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
+  '/users/history': typeof AuthenticatedUsersHistoryRoute
   '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories/': typeof AuthenticatedCategoriesIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
   '/cms/faq/$faqId': typeof AuthenticatedCmsFaqFaqIdRoute
+  '/cms/faq/history': typeof AuthenticatedCmsFaqHistoryRoute
   '/cms/faq/new': typeof AuthenticatedCmsFaqNewRoute
   '/cms/hero/$heroId': typeof AuthenticatedCmsHeroHeroIdRoute
+  '/cms/hero/history': typeof AuthenticatedCmsHeroHistoryRoute
   '/cms/hero/new': typeof AuthenticatedCmsHeroNewRoute
   '/cms/testimonials/$testimonialId': typeof AuthenticatedCmsTestimonialsTestimonialIdRoute
+  '/cms/testimonials/history': typeof AuthenticatedCmsTestimonialsHistoryRoute
   '/cms/testimonials/new': typeof AuthenticatedCmsTestimonialsNewRoute
   '/cms/faq/': typeof AuthenticatedCmsFaqIndexRoute
   '/cms/hero/': typeof AuthenticatedCmsHeroIndexRoute
@@ -208,20 +264,27 @@ export interface FileRoutesByTo {
   '/contact': typeof AuthenticatedContactRoute
   '/': typeof AuthenticatedIndexRoute
   '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
+  '/categories/history': typeof AuthenticatedCategoriesHistoryRoute
   '/categories/new': typeof AuthenticatedCategoriesNewRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/orders/history': typeof AuthenticatedOrdersHistoryRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/products/history': typeof AuthenticatedProductsHistoryRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
+  '/users/history': typeof AuthenticatedUsersHistoryRoute
   '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories': typeof AuthenticatedCategoriesIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
   '/cms/faq/$faqId': typeof AuthenticatedCmsFaqFaqIdRoute
+  '/cms/faq/history': typeof AuthenticatedCmsFaqHistoryRoute
   '/cms/faq/new': typeof AuthenticatedCmsFaqNewRoute
   '/cms/hero/$heroId': typeof AuthenticatedCmsHeroHeroIdRoute
+  '/cms/hero/history': typeof AuthenticatedCmsHeroHistoryRoute
   '/cms/hero/new': typeof AuthenticatedCmsHeroNewRoute
   '/cms/testimonials/$testimonialId': typeof AuthenticatedCmsTestimonialsTestimonialIdRoute
+  '/cms/testimonials/history': typeof AuthenticatedCmsTestimonialsHistoryRoute
   '/cms/testimonials/new': typeof AuthenticatedCmsTestimonialsNewRoute
   '/cms/faq': typeof AuthenticatedCmsFaqIndexRoute
   '/cms/hero': typeof AuthenticatedCmsHeroIndexRoute
@@ -236,20 +299,27 @@ export interface FileRoutesById {
   '/_authenticated/contact': typeof AuthenticatedContactRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
+  '/_authenticated/categories/history': typeof AuthenticatedCategoriesHistoryRoute
   '/_authenticated/categories/new': typeof AuthenticatedCategoriesNewRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/_authenticated/orders/history': typeof AuthenticatedOrdersHistoryRoute
   '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
+  '/_authenticated/products/history': typeof AuthenticatedProductsHistoryRoute
   '/_authenticated/products/new': typeof AuthenticatedProductsNewRoute
+  '/_authenticated/users/history': typeof AuthenticatedUsersHistoryRoute
   '/_authenticated/users/new': typeof AuthenticatedUsersNewRoute
   '/_authenticated/categories/': typeof AuthenticatedCategoriesIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
   '/_authenticated/cms/faq/$faqId': typeof AuthenticatedCmsFaqFaqIdRoute
+  '/_authenticated/cms/faq/history': typeof AuthenticatedCmsFaqHistoryRoute
   '/_authenticated/cms/faq/new': typeof AuthenticatedCmsFaqNewRoute
   '/_authenticated/cms/hero/$heroId': typeof AuthenticatedCmsHeroHeroIdRoute
+  '/_authenticated/cms/hero/history': typeof AuthenticatedCmsHeroHistoryRoute
   '/_authenticated/cms/hero/new': typeof AuthenticatedCmsHeroNewRoute
   '/_authenticated/cms/testimonials/$testimonialId': typeof AuthenticatedCmsTestimonialsTestimonialIdRoute
+  '/_authenticated/cms/testimonials/history': typeof AuthenticatedCmsTestimonialsHistoryRoute
   '/_authenticated/cms/testimonials/new': typeof AuthenticatedCmsTestimonialsNewRoute
   '/_authenticated/cms/faq/': typeof AuthenticatedCmsFaqIndexRoute
   '/_authenticated/cms/hero/': typeof AuthenticatedCmsHeroIndexRoute
@@ -264,20 +334,27 @@ export interface FileRouteTypes {
     | '/account'
     | '/contact'
     | '/categories/$categoryId'
+    | '/categories/history'
     | '/categories/new'
     | '/orders/$orderId'
+    | '/orders/history'
     | '/products/$productId'
+    | '/products/history'
     | '/products/new'
+    | '/users/history'
     | '/users/new'
     | '/categories/'
     | '/orders/'
     | '/products/'
     | '/users/'
     | '/cms/faq/$faqId'
+    | '/cms/faq/history'
     | '/cms/faq/new'
     | '/cms/hero/$heroId'
+    | '/cms/hero/history'
     | '/cms/hero/new'
     | '/cms/testimonials/$testimonialId'
+    | '/cms/testimonials/history'
     | '/cms/testimonials/new'
     | '/cms/faq/'
     | '/cms/hero/'
@@ -290,20 +367,27 @@ export interface FileRouteTypes {
     | '/contact'
     | '/'
     | '/categories/$categoryId'
+    | '/categories/history'
     | '/categories/new'
     | '/orders/$orderId'
+    | '/orders/history'
     | '/products/$productId'
+    | '/products/history'
     | '/products/new'
+    | '/users/history'
     | '/users/new'
     | '/categories'
     | '/orders'
     | '/products'
     | '/users'
     | '/cms/faq/$faqId'
+    | '/cms/faq/history'
     | '/cms/faq/new'
     | '/cms/hero/$heroId'
+    | '/cms/hero/history'
     | '/cms/hero/new'
     | '/cms/testimonials/$testimonialId'
+    | '/cms/testimonials/history'
     | '/cms/testimonials/new'
     | '/cms/faq'
     | '/cms/hero'
@@ -317,20 +401,27 @@ export interface FileRouteTypes {
     | '/_authenticated/contact'
     | '/_authenticated/'
     | '/_authenticated/categories/$categoryId'
+    | '/_authenticated/categories/history'
     | '/_authenticated/categories/new'
     | '/_authenticated/orders/$orderId'
+    | '/_authenticated/orders/history'
     | '/_authenticated/products/$productId'
+    | '/_authenticated/products/history'
     | '/_authenticated/products/new'
+    | '/_authenticated/users/history'
     | '/_authenticated/users/new'
     | '/_authenticated/categories/'
     | '/_authenticated/orders/'
     | '/_authenticated/products/'
     | '/_authenticated/users/'
     | '/_authenticated/cms/faq/$faqId'
+    | '/_authenticated/cms/faq/history'
     | '/_authenticated/cms/faq/new'
     | '/_authenticated/cms/hero/$heroId'
+    | '/_authenticated/cms/hero/history'
     | '/_authenticated/cms/hero/new'
     | '/_authenticated/cms/testimonials/$testimonialId'
+    | '/_authenticated/cms/testimonials/history'
     | '/_authenticated/cms/testimonials/new'
     | '/_authenticated/cms/faq/'
     | '/_authenticated/cms/hero/'
@@ -401,6 +492,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCategoriesCategoryIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/categories/history': {
+      id: '/_authenticated/categories/history'
+      path: '/categories/history'
+      fullPath: '/categories/history'
+      preLoaderRoute: typeof AuthenticatedCategoriesHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/categories/new': {
       id: '/_authenticated/categories/new'
       path: '/categories/new'
@@ -422,6 +520,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/orders/history': {
+      id: '/_authenticated/orders/history'
+      path: '/orders/history'
+      fullPath: '/orders/history'
+      preLoaderRoute: typeof AuthenticatedOrdersHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/products/': {
       id: '/_authenticated/products/'
       path: '/products'
@@ -436,6 +541,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProductsProductIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/products/history': {
+      id: '/_authenticated/products/history'
+      path: '/products/history'
+      fullPath: '/products/history'
+      preLoaderRoute: typeof AuthenticatedProductsHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/products/new': {
       id: '/_authenticated/products/new'
       path: '/products/new'
@@ -448,6 +560,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users/'
       preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/users/history': {
+      id: '/_authenticated/users/history'
+      path: '/users/history'
+      fullPath: '/users/history'
+      preLoaderRoute: typeof AuthenticatedUsersHistoryRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/users/new': {
@@ -471,6 +590,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCmsFaqFaqIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/cms/faq/history': {
+      id: '/_authenticated/cms/faq/history'
+      path: '/cms/faq/history'
+      fullPath: '/cms/faq/history'
+      preLoaderRoute: typeof AuthenticatedCmsFaqHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/cms/faq/new': {
       id: '/_authenticated/cms/faq/new'
       path: '/cms/faq/new'
@@ -490,6 +616,13 @@ declare module '@tanstack/react-router' {
       path: '/cms/hero/$heroId'
       fullPath: '/cms/hero/$heroId'
       preLoaderRoute: typeof AuthenticatedCmsHeroHeroIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/cms/hero/history': {
+      id: '/_authenticated/cms/hero/history'
+      path: '/cms/hero/history'
+      fullPath: '/cms/hero/history'
+      preLoaderRoute: typeof AuthenticatedCmsHeroHistoryRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/cms/hero/new': {
@@ -513,6 +646,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCmsTestimonialsTestimonialIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/cms/testimonials/history': {
+      id: '/_authenticated/cms/testimonials/history'
+      path: '/cms/testimonials/history'
+      fullPath: '/cms/testimonials/history'
+      preLoaderRoute: typeof AuthenticatedCmsTestimonialsHistoryRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/cms/testimonials/new': {
       id: '/_authenticated/cms/testimonials/new'
       path: '/cms/testimonials/new'
@@ -528,20 +668,27 @@ interface AuthenticatedRouteChildren {
   AuthenticatedContactRoute: typeof AuthenticatedContactRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedCategoriesCategoryIdRoute: typeof AuthenticatedCategoriesCategoryIdRoute
+  AuthenticatedCategoriesHistoryRoute: typeof AuthenticatedCategoriesHistoryRoute
   AuthenticatedCategoriesNewRoute: typeof AuthenticatedCategoriesNewRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
+  AuthenticatedOrdersHistoryRoute: typeof AuthenticatedOrdersHistoryRoute
   AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
+  AuthenticatedProductsHistoryRoute: typeof AuthenticatedProductsHistoryRoute
   AuthenticatedProductsNewRoute: typeof AuthenticatedProductsNewRoute
+  AuthenticatedUsersHistoryRoute: typeof AuthenticatedUsersHistoryRoute
   AuthenticatedUsersNewRoute: typeof AuthenticatedUsersNewRoute
   AuthenticatedCategoriesIndexRoute: typeof AuthenticatedCategoriesIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
   AuthenticatedCmsFaqFaqIdRoute: typeof AuthenticatedCmsFaqFaqIdRoute
+  AuthenticatedCmsFaqHistoryRoute: typeof AuthenticatedCmsFaqHistoryRoute
   AuthenticatedCmsFaqNewRoute: typeof AuthenticatedCmsFaqNewRoute
   AuthenticatedCmsHeroHeroIdRoute: typeof AuthenticatedCmsHeroHeroIdRoute
+  AuthenticatedCmsHeroHistoryRoute: typeof AuthenticatedCmsHeroHistoryRoute
   AuthenticatedCmsHeroNewRoute: typeof AuthenticatedCmsHeroNewRoute
   AuthenticatedCmsTestimonialsTestimonialIdRoute: typeof AuthenticatedCmsTestimonialsTestimonialIdRoute
+  AuthenticatedCmsTestimonialsHistoryRoute: typeof AuthenticatedCmsTestimonialsHistoryRoute
   AuthenticatedCmsTestimonialsNewRoute: typeof AuthenticatedCmsTestimonialsNewRoute
   AuthenticatedCmsFaqIndexRoute: typeof AuthenticatedCmsFaqIndexRoute
   AuthenticatedCmsHeroIndexRoute: typeof AuthenticatedCmsHeroIndexRoute
@@ -554,21 +701,29 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedCategoriesCategoryIdRoute:
     AuthenticatedCategoriesCategoryIdRoute,
+  AuthenticatedCategoriesHistoryRoute: AuthenticatedCategoriesHistoryRoute,
   AuthenticatedCategoriesNewRoute: AuthenticatedCategoriesNewRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
+  AuthenticatedOrdersHistoryRoute: AuthenticatedOrdersHistoryRoute,
   AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
+  AuthenticatedProductsHistoryRoute: AuthenticatedProductsHistoryRoute,
   AuthenticatedProductsNewRoute: AuthenticatedProductsNewRoute,
+  AuthenticatedUsersHistoryRoute: AuthenticatedUsersHistoryRoute,
   AuthenticatedUsersNewRoute: AuthenticatedUsersNewRoute,
   AuthenticatedCategoriesIndexRoute: AuthenticatedCategoriesIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,
   AuthenticatedCmsFaqFaqIdRoute: AuthenticatedCmsFaqFaqIdRoute,
+  AuthenticatedCmsFaqHistoryRoute: AuthenticatedCmsFaqHistoryRoute,
   AuthenticatedCmsFaqNewRoute: AuthenticatedCmsFaqNewRoute,
   AuthenticatedCmsHeroHeroIdRoute: AuthenticatedCmsHeroHeroIdRoute,
+  AuthenticatedCmsHeroHistoryRoute: AuthenticatedCmsHeroHistoryRoute,
   AuthenticatedCmsHeroNewRoute: AuthenticatedCmsHeroNewRoute,
   AuthenticatedCmsTestimonialsTestimonialIdRoute:
     AuthenticatedCmsTestimonialsTestimonialIdRoute,
+  AuthenticatedCmsTestimonialsHistoryRoute:
+    AuthenticatedCmsTestimonialsHistoryRoute,
   AuthenticatedCmsTestimonialsNewRoute: AuthenticatedCmsTestimonialsNewRoute,
   AuthenticatedCmsFaqIndexRoute: AuthenticatedCmsFaqIndexRoute,
   AuthenticatedCmsHeroIndexRoute: AuthenticatedCmsHeroIndexRoute,

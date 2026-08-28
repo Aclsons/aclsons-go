@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -15,10 +16,11 @@ import (
 type UsersHandler struct {
 	auth  *services.AuthService
 	email *services.EmailService
+	audit *services.AuditService
 }
 
-func NewUsersHandler(auth *services.AuthService, email *services.EmailService) *UsersHandler {
-	return &UsersHandler{auth: auth, email: email}
+func NewUsersHandler(auth *services.AuthService, email *services.EmailService, audit *services.AuditService) *UsersHandler {
+	return &UsersHandler{auth: auth, email: email, audit: audit}
 }
 
 // List handles GET /api/admin/users. Super admin only.
@@ -65,9 +67,13 @@ func (h *UsersHandler) Invite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	inviterName := middleware.GetUserName(r.Context())
+	h.audit.Log("admin_user", user.ID, user.Name, "create", actorID, inviterName, nil)
+
 	if h.email != nil {
 		go func() {
-			h.email.SendAdminInvite(user.Email, user.Name, tempPassword, inviterName, user.Role)
+			if err := h.email.SendAdminInvite(user.Email, user.Name, tempPassword, inviterName, user.Role); err != nil {
+				log.Printf("admin invite email failed for %s: %v", user.Email, err)
+			}
 		}()
 	}
 
@@ -87,6 +93,8 @@ func (h *UsersHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	before, _ := h.auth.GetUserByID(id)
+
 	if err := h.auth.UpdateUserRole(id, req.Role); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err.Error())
 		return
@@ -96,6 +104,11 @@ func (h *UsersHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		utils.WriteError(w, http.StatusNotFound, "user not found")
 		return
+	}
+	if before != nil && before.Role != user.Role {
+		actorID := middleware.GetUserID(r.Context())
+		h.audit.Log("admin_user", id, user.Name, "update", actorID, middleware.GetUserName(r.Context()),
+			map[string]services.FieldChange{"Role": {From: before.Role, To: user.Role}})
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
 }
@@ -119,6 +132,9 @@ func (h *UsersHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusNotFound, "user not found")
 		return
 	}
+	actorID := middleware.GetUserID(r.Context())
+	h.audit.Log("admin_user", id, user.Name, "update", actorID, middleware.GetUserName(r.Context()),
+		map[string]services.FieldChange{"Status": {From: "Active", To: "Inactive"}})
 	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
 }
 
@@ -136,5 +152,8 @@ func (h *UsersHandler) Reactivate(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusNotFound, "user not found")
 		return
 	}
+	actorID := middleware.GetUserID(r.Context())
+	h.audit.Log("admin_user", id, user.Name, "update", actorID, middleware.GetUserName(r.Context()),
+		map[string]services.FieldChange{"Status": {From: "Inactive", To: "Active"}})
 	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
 }

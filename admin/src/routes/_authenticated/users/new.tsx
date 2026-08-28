@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -31,6 +31,7 @@ const ROLE_DESCRIPTIONS: Record<Role, string> = {
 
 function InviteUserPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [role, setRole] = useState<Role>('admin')
@@ -38,6 +39,8 @@ function InviteUserPage() {
   const mutation = useMutation({
     mutationFn: () => inviteUser({ email, name, role }),
     onSuccess: (user) => {
+      queryClient.invalidateQueries({ queryKey: ['users'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
       toast.success(`Invite sent to ${user.email}`)
       navigate({ to: '/users' })
     },

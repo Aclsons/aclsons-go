@@ -15,6 +15,7 @@ import { Star } from 'lucide-react'
 import { testimonialApi } from '@/api/cms'
 import { resolveAssetUrl } from '@/api/client'
 import { ActiveBadge } from '@/components/badges'
+import { HistoryButton } from '@/components/audit/HistoryButton'
 import { EditLink } from '@/components/edit-link'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
@@ -68,7 +69,12 @@ function TestimonialsListPage() {
     <div className="flex h-full flex-col gap-4">
       <ListPageHeader
         title="Testimonials"
-        action={<Button onClick={() => navigate({ to: '/cms/testimonials/new' })}>Add Testimonial</Button>}
+        action={
+          <div className="flex gap-2">
+            <HistoryButton to="/cms/testimonials/history" />
+            <Button onClick={() => navigate({ to: '/cms/testimonials/new' })}>Add Testimonial</Button>
+          </div>
+        }
       />
 
       {isLoading ? (

@@ -1,0 +1,74 @@
+meta {
+  name: List Audit Log
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/audit?entityType=product&entityId=&page=1&limit=25
+  body: none
+  auth: none
+  params:query {
+    entityType: product
+    entityId:
+    page: 1
+    limit: 25
+  }
+}
+
+docs {
+  Role: **super_admin, admin, editor** — the broadest existing tier. Which
+  entities a role can actually reach in the admin SPA UI already gates what's
+  practically visible; this endpoint doesn't add per-entity role checks on
+  top of that.
+
+  Generic edit-history feed. Every create/update/delete across the
+  admin-managed content types writes one row here (see `AuditService.Log` /
+  `AuditService.Diff` in `internal/services/audit.go`). Pure reorder actions
+  (drag-and-drop) are deliberately **not** logged — noise, not content.
+
+  ### Query params
+  - `entityType` — **required**. One of `product`, `category`, `hero_slide`,
+    `faq`, `testimonial`, `order`, `admin_user`.
+  - `entityId` — optional. Omit for the **whole-list** history (every event
+    for that entity type, e.g. every FAQ ever created/edited/deleted).
+    Provide a specific id for the **per-item** history of just that record.
+  - `page` — 1-indexed, defaults to 1.
+  - `limit` — page size, defaults to 25, max 100.
+
+  ### 200 response
+  ```json
+  {
+    "items": [
+      {
+        "id": 12,
+        "entityType": "product",
+        "entityId": 5,
+        "entityLabel": "Turmeric Powder",
+        "action": "update",
+        "changes": {
+          "Description": { "from": "old text", "to": "new text" },
+          "Price": { "from": 8000, "to": 8500 }
+        },
+        "actorName": "Admin",
+        "createdAt": "2026-08-28 02:55:55"
+      }
+    ],
+    "total": 1, "page": 1, "limit": 25, "totalPages": 1
+  }
+  ```
+  `changes` is `null` for `create`/`delete` events (nothing to diff against —
+  the event itself and `entityLabel` already say what happened). For
+  `update` events, keys are human-readable field labels
+  (`"PacketSize"` → `"Packet Size"`), and `from`/`to` are the raw unwrapped
+  values — `null` for an absent/empty field, not the string `"null"`.
+
+  `entityLabel` and `actorName` are snapshots taken at write time, so history
+  still reads correctly after the record is renamed or deleted, or the
+  actor's account changes.
+
+  For `order`, this duplicates what `order_status_history` already tracks
+  (see **Get Order**) plus admin-notes edits, giving a unified,
+  actor-attributed timeline — `order_status_history` stays the source of
+  truth for the structured status-transition UI on the order detail page.
+}

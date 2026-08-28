@@ -1,0 +1,38 @@
+meta {
+  name: Export Products
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/admin/products/export?search=&categoryId=&active=&sort=
+  body: none
+  auth: none
+  params:query {
+    search:
+    categoryId:
+    active:
+    sort:
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. Generates an .xlsx spreadsheet of products
+  server-side (`services.BuildProductsExcel`, using `excelize`) and returns
+  it as a file download.
+
+  Same filters as **List Products** (`search`, `categoryId`, `active`,
+  `sort`) — no `page`/`limit`, every matching row is included. Passing no
+  filters exports the entire catalog. The admin SPA's Export button always
+  sends whatever search/category/sort is currently applied on the Products
+  list page, so "export everything" is just "export with no filters."
+
+  Columns: Code, Title, Description, Packet Size, Category, Price (Rs, in
+  rupees not paise), Active, Featured, Created At. Header row is bold with a
+  light gray fill and frozen so it stays visible while scrolling.
+
+  ### 200 response
+  Binary .xlsx, `Content-Type:
+  application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,
+  `Content-Disposition: attachment; filename="products-YYYY-MM-DD.xlsx"`.
+}

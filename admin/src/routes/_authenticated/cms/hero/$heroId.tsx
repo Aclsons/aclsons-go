@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import { heroApi } from '@/api/cms'
 import { ApiError } from '@/api/client'
+import { AuditHistory } from '@/components/audit/AuditHistory'
 import { BackButton } from '@/components/back-button'
 import { HeroSlideForm } from '@/components/cms/HeroSlideForm'
 import {
@@ -19,6 +20,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const Route = createFileRoute('/_authenticated/cms/hero/$heroId')({
   component: EditHeroSlidePage,
@@ -37,6 +39,7 @@ function EditHeroSlidePage() {
     mutationFn: (input: Parameters<typeof heroApi.update>[1]) => heroApi.update(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hero-slides'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'hero_slide'] })
       toast.success('Hero slide updated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update slide'),
@@ -46,6 +49,7 @@ function EditHeroSlidePage() {
     mutationFn: () => heroApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['hero-slides'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'hero_slide'] })
       toast.success('Hero slide deleted')
       navigate({ to: '/cms/hero' })
     },
@@ -74,12 +78,25 @@ function EditHeroSlidePage() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <HeroSlideForm
-        initial={slide}
-        submitLabel="Save Changes"
-        submitting={updateMutation.isPending}
-        onSubmit={(input) => updateMutation.mutate(input)}
-      />
+      <Tabs defaultValue="details">
+        <TabsList>
+          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="details">
+          <HeroSlideForm
+            initial={slide}
+            submitLabel="Save Changes"
+            submitting={updateMutation.isPending}
+            onSubmit={(input) => updateMutation.mutate(input)}
+          />
+        </TabsContent>
+
+        <TabsContent value="history">
+          <AuditHistory entityType="hero_slide" entityId={id} />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

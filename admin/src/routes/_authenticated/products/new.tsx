@@ -19,6 +19,7 @@ function NewProductPage() {
     mutationFn: createProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] })
+      queryClient.invalidateQueries({ queryKey: ['audit', 'product'] })
       toast.success('Product created')
       navigate({ to: '/products' })
     },

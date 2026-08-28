@@ -20,7 +20,7 @@ export function BackButton({ className }: { className?: string }) {
       type="button"
       onClick={() => navigate({ to: parentHref })}
       className={cn(
-        'group inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground transition-all duration-150 hover:border-foreground/30 hover:bg-secondary hover:text-foreground active:scale-95',
+        'group inline-flex shrink-0 self-start items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm text-muted-foreground transition-all duration-150 hover:border-foreground/30 hover:bg-secondary hover:text-foreground active:scale-95',
         className,
       )}
     >
