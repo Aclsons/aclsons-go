@@ -14,11 +14,12 @@ type AuthHandler struct {
 	customers    *services.CustomerService
 	otp          *services.CustomerOTPService
 	email        *services.EmailService
+	audit        *services.AuditService
 }
 
 func NewAuthHandler(customerAuth *services.CustomerAuthService, customers *services.CustomerService,
-	otp *services.CustomerOTPService, email *services.EmailService) *AuthHandler {
-	return &AuthHandler{customerAuth: customerAuth, customers: customers, otp: otp, email: email}
+	otp *services.CustomerOTPService, email *services.EmailService, audit *services.AuditService) *AuthHandler {
+	return &AuthHandler{customerAuth: customerAuth, customers: customers, otp: otp, email: email, audit: audit}
 }
 
 const minPasswordLength = 8
@@ -140,6 +141,7 @@ func (h *AuthHandler) SignupVerify(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to set password")
 		return
 	}
+	h.audit.Log("customer", customer.ID, "Password", "create", 0, req.Email, nil)
 	if err := h.customers.MarkEmailVerified(customer.ID); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to verify email")
 		return
@@ -278,6 +280,7 @@ func (h *AuthHandler) ConfirmPasswordReset(w http.ResponseWriter, r *http.Reques
 		utils.WriteError(w, http.StatusInternalServerError, "failed to set password")
 		return
 	}
+	h.audit.Log("customer", customer.ID, "Password", "update", 0, req.Email, nil)
 	h.customerAuth.DeleteAllSessions(customer.ID)
 
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
@@ -344,10 +347,18 @@ func (h *AuthHandler) ConfirmEmailChange(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	oldContact, err := h.customers.GetContactInfo(customerID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load profile")
+		return
+	}
+
 	if err := h.customers.UpdateEmail(customerID, newEmail); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to update email")
 		return
 	}
+	h.audit.Log("customer", customerID, "Email", "update", 0, newEmail,
+		map[string]services.FieldChange{"Email": {From: oldContact.Email, To: newEmail}})
 
 	profile, err := h.loadProfile(customerID)
 	if err != nil {
@@ -375,10 +386,22 @@ func (h *AuthHandler) UpdatePhone(w http.ResponseWriter, r *http.Request) {
 	}
 
 	customerID := middleware.GetCustomerID(r.Context())
+	before, err := h.customers.GetContactInfo(customerID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load profile")
+		return
+	}
+
 	if err := h.customers.UpdatePhone(customerID, req.Phone); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to update phone")
 		return
 	}
+	var oldPhone any
+	if before.Phone.Valid {
+		oldPhone = before.Phone.String
+	}
+	h.audit.Log("customer", customerID, "Phone", "update", 0, before.Email,
+		map[string]services.FieldChange{"Phone": {From: oldPhone, To: req.Phone}})
 
 	profile, err := h.loadProfile(customerID)
 	if err != nil {
@@ -402,10 +425,27 @@ func (h *AuthHandler) UpdateName(w http.ResponseWriter, r *http.Request) {
 	}
 
 	customerID := middleware.GetCustomerID(r.Context())
+	beforeCustomer, err := h.customers.GetByID(customerID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load profile")
+		return
+	}
+	contact, err := h.customers.GetContactInfo(customerID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load profile")
+		return
+	}
+
 	if err := h.customers.UpdateName(customerID, req.Name); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to update name")
 		return
 	}
+	var oldName any
+	if beforeCustomer.Name.Valid {
+		oldName = beforeCustomer.Name.String
+	}
+	h.audit.Log("customer", customerID, "Name", "update", 0, contact.Email,
+		map[string]services.FieldChange{"Name": {From: oldName, To: req.Name}})
 
 	profile, err := h.loadProfile(customerID)
 	if err != nil {

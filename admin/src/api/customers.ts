@@ -1,5 +1,5 @@
 import { api } from '@/api/client'
-import type { AdminCustomer, Cart, CustomerSort, Order, Paginated } from '@/types/api'
+import type { Address, AdminCustomer, Cart, CustomerSort, Order, Paginated } from '@/types/api'
 
 export interface CustomerListParams {
   search?: string
@@ -31,4 +31,8 @@ export function listCustomerOrders(id: number, params: { page?: number; limit?: 
 
 export function getCustomerCart(id: number) {
   return api.get<Cart>(`/customers/${id}/cart`)
+}
+
+export function listCustomerAddresses(id: number) {
+  return api.get<Address[]>(`/customers/${id}/addresses`)
 }

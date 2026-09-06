@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, PackageOpen } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MapPin, PackageOpen, Star } from 'lucide-react'
 import { useState } from 'react'
 
-import { getCustomer, getCustomerCart, listCustomerOrders } from '@/api/customers'
+import { getCustomer, getCustomerCart, listCustomerAddresses, listCustomerOrders } from '@/api/customers'
+import { AuditHistory } from '@/components/audit/AuditHistory'
 import { Avatar } from '@/components/avatar'
+import { Badge } from '@/components/ui/badge'
 import { BackButton } from '@/components/back-button'
 import { CustomerStatusBadge, OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
 import { resolveAssetUrl } from '@/api/client'
@@ -76,6 +78,8 @@ function CustomerDetailPage() {
         <TabsList>
           <TabsTrigger value="orders">Orders</TabsTrigger>
           <TabsTrigger value="cart">Cart</TabsTrigger>
+          <TabsTrigger value="addresses">Addresses</TabsTrigger>
+          <TabsTrigger value="activity">Activity</TabsTrigger>
         </TabsList>
 
         <TabsContent value="orders">
@@ -84,6 +88,14 @@ function CustomerDetailPage() {
 
         <TabsContent value="cart">
           <CustomerCartTab customerId={id} />
+        </TabsContent>
+
+        <TabsContent value="addresses">
+          <CustomerAddressesTab customerId={id} />
+        </TabsContent>
+
+        <TabsContent value="activity">
+          <AuditHistory entityType="customer" entityId={id} />
         </TabsContent>
       </Tabs>
     </div>
@@ -253,5 +265,59 @@ function CustomerCartTab({ customerId }: { customerId: number }) {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+function CustomerAddressesTab({ customerId }: { customerId: number }) {
+  const { data, isLoading } = useQuery({
+    queryKey: ['customer-addresses', customerId],
+    queryFn: () => listCustomerAddresses(customerId),
+  })
+
+  if (isLoading || !data) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (data.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+          <MapPin className="h-8 w-8 text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">This customer hasn't saved any addresses.</p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {data.map((address) => (
+        <Card key={address.id}>
+          <CardContent className="pt-6">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-medium">
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                {address.label ?? 'Address'}
+              </div>
+              {address.isDefault && (
+                <Badge variant="secondary" className="gap-1">
+                  <Star className="h-3 w-3" /> Default
+                </Badge>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">{address.addressLine}</p>
+            <p className="text-sm text-muted-foreground">
+              {address.city}, {address.state} {address.pincode}
+            </p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   )
 }

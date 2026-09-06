@@ -48,7 +48,7 @@ const AUDIT_ACTION_VARIANTS: Record<AuditAction, 'green' | 'blue' | 'red'> = {
   delete: 'red',
 }
 
-const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
+export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   create: 'Created',
   update: 'Updated',
   delete: 'Deleted',

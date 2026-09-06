@@ -148,8 +148,18 @@ func (s *AuditService) Log(entityType string, entityID int64, entityLabel, actio
 type AuditLogListParams struct {
 	EntityType string
 	EntityID   *int64 // nil = every item of this entity type
-	Page       int
-	Limit      int
+	Action     string // "" = any action
+	// Label filters by entity_label — exact match ("Name", "Phone") or, for
+	// grouped labels like the customer entity's "Address: Home", a match on
+	// the "Address" group as a whole (anything starting with "Label: ").
+	Label string
+	// Field filters to events whose changes diff touched this field (the
+	// human-readable key from Diff, e.g. "Price", "Description") — the
+	// "what changed" filter for entity types where entity_label is just the
+	// item's own name rather than a topic (product, category, order, etc).
+	Field string
+	Page  int
+	Limit int
 }
 
 type AuditLogListResult struct {
@@ -173,6 +183,18 @@ func (s *AuditService) List(params AuditLogListParams) (*AuditLogListResult, err
 	if params.EntityID != nil {
 		where += " AND audit_log.entity_id = ?"
 		args = append(args, *params.EntityID)
+	}
+	if params.Action != "" {
+		where += " AND audit_log.action = ?"
+		args = append(args, params.Action)
+	}
+	if params.Label != "" {
+		where += " AND (audit_log.entity_label = ? OR audit_log.entity_label LIKE ?)"
+		args = append(args, params.Label, params.Label+": %")
+	}
+	if params.Field != "" {
+		where += " AND EXISTS (SELECT 1 FROM json_each(audit_log.changes) je WHERE je.key = ?)"
+		args = append(args, params.Field)
 	}
 
 	var total int
@@ -230,4 +252,39 @@ func (s *AuditService) List(params AuditLogListParams) (*AuditLogListResult, err
 		Limit:      params.Limit,
 		TotalPages: totalPages,
 	}, nil
+}
+
+// ListChangedFields returns the distinct set of fields that have ever
+// appeared in an update diff for this entity (type, optionally scoped to
+// one item) — used to populate the "what changed" filter chips with only
+// fields that actually have history, rather than a hardcoded list that
+// could drift from the model.
+func (s *AuditService) ListChangedFields(entityType string, entityID *int64) ([]string, error) {
+	where := "WHERE audit_log.entity_type = ? AND audit_log.changes IS NOT NULL"
+	args := []any{entityType}
+	if entityID != nil {
+		where += " AND audit_log.entity_id = ?"
+		args = append(args, *entityID)
+	}
+
+	rows, err := s.db.Query(fmt.Sprintf(`
+		SELECT DISTINCT je.key
+		FROM audit_log, json_each(audit_log.changes) je
+		%s
+		ORDER BY je.key
+	`, where), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	fields := []string{}
+	for rows.Next() {
+		var f string
+		if err := rows.Scan(&f); err != nil {
+			return nil, err
+		}
+		fields = append(fields, f)
+	}
+	return fields, rows.Err()
 }

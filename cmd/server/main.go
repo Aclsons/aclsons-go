@@ -79,8 +79,8 @@ func main() {
 	publicContactH := apiPublic.NewContactHandler(contactSvc, notificationSvc)
 
 	// Customer API handlers
-	customerAuthH := apiCustomer.NewAuthHandler(customerAuthSvc, customerSvc, customerOTPSvc, emailSvc)
-	customerAddressH := apiCustomer.NewAddressHandler(addressSvc)
+	customerAuthH := apiCustomer.NewAuthHandler(customerAuthSvc, customerSvc, customerOTPSvc, emailSvc, auditSvc)
+	customerAddressH := apiCustomer.NewAddressHandler(addressSvc, customerSvc, auditSvc)
 	customerOrdersH := apiCustomer.NewOrdersHandler(orderSvc)
 	customerCartH := apiCustomer.NewCartHandler(cartSvc)
 
@@ -89,7 +89,7 @@ func main() {
 	dashboardH := apiAdmin.NewDashboardHandler(dashboardSvc)
 	adminProductsH := apiAdmin.NewProductsHandler(productSvc, categorySvc, auditSvc)
 	adminOrdersH := apiAdmin.NewOrdersHandler(orderSvc, auditSvc)
-	adminCustomersH := apiAdmin.NewCustomersHandler(customerSvc, orderSvc, cartSvc)
+	adminCustomersH := apiAdmin.NewCustomersHandler(customerSvc, orderSvc, cartSvc, addressSvc)
 	adminCategoriesH := apiAdmin.NewCategoriesHandler(categorySvc, auditSvc)
 	adminCMSH := apiAdmin.NewCMSHandler(cmsSvc, auditSvc)
 	adminContactH := apiAdmin.NewContactHandler(contactSvc)
@@ -225,6 +225,7 @@ func main() {
 						r.Get("/customers/{id}", adminCustomersH.Get)
 						r.Get("/customers/{id}/orders", adminCustomersH.Orders)
 						r.Get("/customers/{id}/cart", adminCustomersH.Cart)
+						r.Get("/customers/{id}/addresses", adminCustomersH.Addresses)
 
 						r.Get("/contact-submissions", adminContactH.List)
 						r.Put("/contact-submissions/{id}/read", adminContactH.MarkRead)
@@ -278,6 +279,7 @@ func main() {
 						r.Use(middleware.RequireRole(services.RoleSuperAdmin, services.RoleAdmin, services.RoleEditor))
 
 						r.Get("/audit", auditH.List)
+						r.Get("/audit/fields", auditH.Fields)
 					})
 				})
 			})

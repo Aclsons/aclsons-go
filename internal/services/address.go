@@ -52,6 +52,18 @@ func (s *AddressService) List(customerID int64) ([]models.Address, error) {
 	return addresses, rows.Err()
 }
 
+// GetByID fetches one address, scoped to its owning customer so a caller
+// can't be handed another customer's address by guessing an ID.
+func (s *AddressService) GetByID(customerID, addressID int64) (*models.Address, error) {
+	a, err := scanAddress(s.db.QueryRow(`
+		SELECT `+addressColumns+` FROM addresses WHERE id = ? AND customer_id = ? AND active = 1
+	`, addressID, customerID))
+	if err == sql.ErrNoRows {
+		return nil, ErrAddressNotFound
+	}
+	return a, err
+}
+
 type AddressInput struct {
 	Label       string
 	AddressLine string

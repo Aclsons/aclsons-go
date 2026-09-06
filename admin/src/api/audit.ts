@@ -1,9 +1,12 @@
 import { api } from '@/api/client'
-import type { AuditEntityType, AuditLogEntry, Paginated } from '@/types/api'
+import type { AuditAction, AuditEntityType, AuditLogEntry, Paginated } from '@/types/api'
 
 export interface AuditListParams {
   entityType: AuditEntityType
   entityId?: number
+  action?: AuditAction
+  label?: string
+  field?: string
   page?: number
   limit?: number
 }
@@ -19,4 +22,8 @@ function buildQuery(params: object) {
 
 export function listAuditLog(params: AuditListParams) {
   return api.get<Paginated<AuditLogEntry>>(`/audit${buildQuery(params)}`)
+}
+
+export function listAuditFields(params: { entityType: AuditEntityType; entityId?: number }) {
+  return api.get<{ fields: string[] }>(`/audit/fields${buildQuery(params)}`)
 }

@@ -178,6 +178,16 @@ export interface AdminCustomer {
   totalSpent: number // paise
 }
 
+export interface Address {
+  id: number
+  label: string | null
+  addressLine: string
+  city: string
+  state: string
+  pincode: string
+  isDefault: boolean
+}
+
 export interface CartItem {
   productId: number
   title: string
@@ -192,7 +202,15 @@ export interface Cart {
   items: CartItem[]
 }
 
-export type AuditEntityType = 'product' | 'category' | 'hero_slide' | 'faq' | 'testimonial' | 'order' | 'admin_user'
+export type AuditEntityType =
+  | 'product'
+  | 'category'
+  | 'hero_slide'
+  | 'faq'
+  | 'testimonial'
+  | 'order'
+  | 'admin_user'
+  | 'customer'
 export type AuditAction = 'create' | 'update' | 'delete'
 
 export interface AuditFieldChange {

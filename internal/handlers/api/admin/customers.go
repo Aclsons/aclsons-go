@@ -14,10 +14,11 @@ type CustomersHandler struct {
 	customers *services.CustomerService
 	orders    *services.OrderService
 	carts     *services.CartService
+	addresses *services.AddressService
 }
 
-func NewCustomersHandler(customers *services.CustomerService, orders *services.OrderService, carts *services.CartService) *CustomersHandler {
-	return &CustomersHandler{customers: customers, orders: orders, carts: carts}
+func NewCustomersHandler(customers *services.CustomerService, orders *services.OrderService, carts *services.CartService, addresses *services.AddressService) *CustomersHandler {
+	return &CustomersHandler{customers: customers, orders: orders, carts: carts, addresses: addresses}
 }
 
 // List handles GET /api/admin/customers — search, sort, page.
@@ -82,6 +83,18 @@ func (h *CustomersHandler) Orders(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromOrderList(result))
+}
+
+// Addresses handles GET /api/admin/customers/{id}/addresses.
+func (h *CustomersHandler) Addresses(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+
+	addresses, err := h.addresses.List(id)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load addresses")
+		return
+	}
+	utils.WriteJSON(w, http.StatusOK, dto.FromAddresses(addresses))
 }
 
 // Cart handles GET /api/admin/customers/{id}/cart.
