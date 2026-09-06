@@ -3,6 +3,7 @@ import type { CartItem } from '@/stores/cartStore';
 export interface FormData {
   name: string;
   phone: string;
+  email: string;
   deliveryType: 'pickup' | 'delivery';
   address?: {
     street: string;
@@ -28,6 +29,11 @@ export const validateForm = (data: FormData): Record<string, string> => {
   const phoneRegex = /^[6-9]\d{9}$/;
   if (!phoneRegex.test(data.phone)) {
     errors.phone = 'Enter valid 10-digit mobile number';
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(data.email || '')) {
+    errors.email = 'Enter a valid email address';
   }
 
   if (data.deliveryType === 'delivery') {
@@ -57,6 +63,7 @@ export const formatOrderForBackendAPI = (formData: FormData, cart: CartItem[]) =
     orderType: 'pickup' | 'delivery';
     shopperName: string;
     phoneNumber: string;
+    email: string;
     address?: string;
     city?: string;
     state?: string;
@@ -67,6 +74,7 @@ export const formatOrderForBackendAPI = (formData: FormData, cart: CartItem[]) =
     orderType: formData.deliveryType,
     shopperName: formData.name,
     phoneNumber: formData.phone,
+    email: formData.email,
     items: cart.map((item) => ({
       productId: item.id,
       quantity: item.cartQuantity,

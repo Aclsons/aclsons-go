@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import LoginForm from '@/components/react/LoginForm';
+---
+
+<Layout title="Log in — ACL Sons" noindex>
+  <main class="min-h-screen bg-gray-50">
+    <LoginForm client:load />
+  </main>
+</Layout>

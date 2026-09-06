@@ -3,6 +3,7 @@ package public
 import (
 	"net/http"
 
+	"github.com/daisonth/aclsons-go/internal/middleware"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
 )
@@ -25,6 +26,7 @@ type checkoutRequest struct {
 	OrderType   string                `json:"orderType"`
 	ShopperName string                `json:"shopperName"`
 	PhoneNumber string                `json:"phoneNumber"`
+	Email       string                `json:"email"`
 	Address     string                `json:"address"`
 	City        string                `json:"city"`
 	State       string                `json:"state"`
@@ -45,6 +47,10 @@ func (h *CheckoutHandler) Submit(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusBadRequest, "cart is empty")
 		return
 	}
+	if !utils.ValidEmail(req.Email) {
+		utils.WriteError(w, http.StatusBadRequest, "a valid email is required")
+		return
+	}
 
 	var items []services.OrderItemInput
 	for _, item := range req.Items {
@@ -61,12 +67,14 @@ func (h *CheckoutHandler) Submit(w http.ResponseWriter, r *http.Request) {
 		OrderType:   req.OrderType,
 		ShopperName: req.ShopperName,
 		PhoneNumber: req.PhoneNumber,
+		Email:       req.Email,
 		Address:     req.Address,
 		City:        req.City,
 		State:       req.State,
 		Pincode:     req.Pincode,
 		Notes:       req.Notes,
 		Items:       items,
+		CustomerID:  middleware.GetCustomerID(r.Context()),
 	})
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err.Error())

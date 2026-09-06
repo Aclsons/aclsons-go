@@ -1,6 +1,7 @@
-import { Menu, X, ShoppingCart } from 'lucide-react';
+import { Menu, X, ShoppingCart, User } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { getCartCount, subscribeToCart } from '@/stores/cartStore';
+import { ensureCustomerLoaded, subscribeToCustomer } from '@/stores/customerStore';
 import CartSidebar from './CartSidebar';
 
 interface NavBarProps {
@@ -11,6 +12,7 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
   const [open, setOpen] = useState<boolean>(false);
   const [showCart, setShowCart] = useState<boolean>(false);
   const [cartCount, setCartCount] = useState(0);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const navbarRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -18,6 +20,12 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
     const unsubscribe = subscribeToCart(() => {
       setCartCount(getCartCount());
     });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    ensureCustomerLoaded().then((c) => setIsLoggedIn(!!c));
+    const unsubscribe = subscribeToCustomer((c) => setIsLoggedIn(!!c));
     return unsubscribe;
   }, []);
 
@@ -54,8 +62,14 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
           />
         </a>
 
-        {/* Mobile: Cart + Menu buttons */}
+        {/* Mobile: Account + Cart + Menu buttons */}
         <div className="flex items-center gap-3 sm:hidden">
+          <a
+            href={isLoggedIn ? '/account' : '/login'}
+            className="hover:bg-white p-2 rounded-lg text-gray-800 hover:border-green-500 border border-transparent transition-all duration-300"
+          >
+            <User className="w-6 h-6" />
+          </a>
           <button
             onClick={() => setShowCart(true)}
             className="relative hover:bg-white p-2 rounded-lg text-gray-800 hover:border-green-500 border border-transparent transition-all duration-300"
@@ -87,6 +101,16 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
                 key={index}
               />
             ))}
+
+            {/* Desktop Account */}
+            <li className="hidden sm:block">
+              <a
+                href={isLoggedIn ? '/account' : '/login'}
+                className="hover:bg-white py-1 px-2 rounded-lg text-gray-800 hover:border-green-500 border border-transparent transition-all duration-300 inline-flex items-center gap-2"
+              >
+                <User className="w-5 h-5" />
+              </a>
+            </li>
 
             {/* Desktop Cart */}
             <li className="hidden sm:block">

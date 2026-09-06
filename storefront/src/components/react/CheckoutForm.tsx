@@ -15,6 +15,7 @@ import {
   type FormData
 } from '@/lib/orderUtils';
 import { createOrder } from '@/lib/api';
+import { ensureCustomerLoaded } from '@/stores/customerStore';
 
 const CheckoutForm: React.FC = () => {
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -26,6 +27,7 @@ const CheckoutForm: React.FC = () => {
   const [formData, setFormData] = useState<FormData>({
     name: '',
     phone: '',
+    email: '',
     deliveryType: 'pickup',
     address: {
       street: '',
@@ -34,6 +36,20 @@ const CheckoutForm: React.FC = () => {
       pincode: ''
     }
   });
+
+  useEffect(() => {
+    // Prefill from the logged-in customer's saved profile, if any — the
+    // shopper can still edit these before submitting.
+    ensureCustomerLoaded().then((customer) => {
+      if (!customer) return;
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name || customer.name || '',
+        email: prev.email || customer.email || '',
+        phone: prev.phone || customer.phone || '',
+      }));
+    });
+  }, []);
 
   useEffect(() => {
     const currentCart = getCart();
@@ -270,6 +286,33 @@ const CheckoutForm: React.FC = () => {
                 <div className="flex items-center gap-1 mt-1 text-red-600 text-sm">
                   <AlertCircle className="w-4 h-4" />
                   <span>{formErrors.phone}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Email */}
+            <div>
+              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
+                Email *
+              </label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all ${
+                  formErrors.email ? 'border-red-500 error-field' : 'border-gray-300'
+                }`}
+                placeholder="you@example.com"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                We'll use this to send your order updates, and let you track your order history.
+              </p>
+              {formErrors.email && (
+                <div className="flex items-center gap-1 mt-1 text-red-600 text-sm">
+                  <AlertCircle className="w-4 h-4" />
+                  <span>{formErrors.email}</span>
                 </div>
               )}
             </div>

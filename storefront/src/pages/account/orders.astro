@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import OrderHistoryList from '@/components/react/OrderHistoryList';
+---
+
+<Layout title="Order History — ACL Sons" noindex>
+  <main class="min-h-screen bg-gray-50">
+    <OrderHistoryList client:load />
+  </main>
+</Layout>

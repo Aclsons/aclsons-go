@@ -209,6 +209,7 @@ type Order struct {
 	OrderStatus string      `json:"orderStatus"`
 	ShopperName string      `json:"shopperName"`
 	PhoneNumber string      `json:"phoneNumber"`
+	Email       *string     `json:"email"`
 	Address     *string     `json:"address"`
 	City        *string     `json:"city"`
 	State       *string     `json:"state"`
@@ -244,6 +245,7 @@ func FromOrder(o models.Order) Order {
 		OrderStatus: o.OrderStatus,
 		ShopperName: o.ShopperName,
 		PhoneNumber: o.PhoneNumber,
+		Email:       utils.NullStr(o.Email),
 		Address:     utils.NullStr(o.Address),
 		City:        utils.NullStr(o.City),
 		State:       utils.NullStr(o.State),
@@ -455,4 +457,54 @@ func FromAuditLogList(r *services.AuditLogListResult) Paginated[AuditLogEntry] {
 		Limit:      r.Limit,
 		TotalPages: r.TotalPages,
 	}
+}
+
+// Customer is the storefront-facing account profile — internal fields
+// like status/claimed_at never leave the service layer.
+type Customer struct {
+	ID          int64   `json:"id"`
+	Name        *string `json:"name"`
+	Email       string  `json:"email"`
+	Phone       *string `json:"phone"`
+	MemberSince string  `json:"memberSince"`
+}
+
+func FromCustomer(c models.Customer, ci models.ContactInfo) Customer {
+	return Customer{
+		ID:          c.ID,
+		Name:        utils.NullStr(c.Name),
+		Email:       ci.Email,
+		Phone:       utils.NullStr(ci.Phone),
+		MemberSince: c.CreatedAt,
+	}
+}
+
+type Address struct {
+	ID          int64   `json:"id"`
+	Label       *string `json:"label"`
+	AddressLine string  `json:"addressLine"`
+	City        string  `json:"city"`
+	State       string  `json:"state"`
+	Pincode     string  `json:"pincode"`
+	IsDefault   bool    `json:"isDefault"`
+}
+
+func FromAddress(a models.Address) Address {
+	return Address{
+		ID:          a.ID,
+		Label:       utils.NullStr(a.Label),
+		AddressLine: a.AddressLine,
+		City:        a.City,
+		State:       a.State,
+		Pincode:     a.Pincode,
+		IsDefault:   a.IsDefault,
+	}
+}
+
+func FromAddresses(addresses []models.Address) []Address {
+	out := make([]Address, 0, len(addresses))
+	for _, a := range addresses {
+		out = append(out, FromAddress(a))
+	}
+	return out
 }

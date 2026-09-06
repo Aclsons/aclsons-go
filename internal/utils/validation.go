@@ -12,6 +12,14 @@ func ValidPhone(phone string) bool {
 	return phoneRegex.MatchString(strings.TrimSpace(phone))
 }
 
+var emailRegex = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
+
+// ValidEmail checks for a plausible email shape (not exhaustive RFC 5322
+// validation, same pragmatic style as ValidPhone).
+func ValidEmail(email string) bool {
+	return emailRegex.MatchString(strings.TrimSpace(email))
+}
+
 // ValidDeliveryPincode checks if pincode is in the allowed delivery area (Kochi).
 func ValidDeliveryPincode(pincode string) bool {
 	allowed := map[string]bool{

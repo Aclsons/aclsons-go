@@ -1,0 +1,12 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import OrderDetail from '@/components/react/OrderDetail';
+
+const { orderNumber } = Astro.params;
+---
+
+<Layout title={`Order ${orderNumber} — ACL Sons`} noindex>
+  <main class="min-h-screen bg-gray-50">
+    <OrderDetail orderNumber={orderNumber as string} client:load />
+  </main>
+</Layout>

@@ -23,6 +23,9 @@ type Order struct {
 	CreatedAt   string
 	UpdatedAt   string
 	UpdatedBy   sql.NullInt64
+	CustomerID  sql.NullInt64
+	Email       sql.NullString
+	AddressID   sql.NullInt64
 
 	// Joined fields
 	Items []OrderItem
@@ -40,11 +43,11 @@ type OrderItem struct {
 }
 
 type OrderStatusHistory struct {
-	ID        int64
-	OrderID   int64
+	ID         int64
+	OrderID    int64
 	FromStatus sql.NullString
-	ToStatus  string
-	ChangedBy sql.NullInt64
-	Notes     sql.NullString
-	CreatedAt string
+	ToStatus   string
+	ChangedBy  sql.NullInt64
+	Notes      sql.NullString
+	CreatedAt  string
 }

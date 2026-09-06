@@ -229,6 +229,7 @@ export async function createOrder(orderData: {
   orderType: 'pickup' | 'delivery';
   shopperName: string;
   phoneNumber: string;
+  email: string;
   address?: string;
   city?: string;
   state?: string;
@@ -238,6 +239,7 @@ export async function createOrder(orderData: {
 }) {
   const res = await fetch(`${API_BASE_URL}/api/checkout`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(orderData),
   });
@@ -249,6 +251,157 @@ export async function createOrder(orderData: {
 
   return res.json() as Promise<{ orderNumber: string }>;
 }
+
+// --- Customer accounts ---
+//
+// All customer-auth/account calls need credentials:'include' (cookie
+// session) and, for mutating calls inside the authenticated group,
+// X-CSRF-Token echoing the csrf_token cookie (double-submit CSRF, see
+// internal/middleware/csrf.go). The cookie is minted by any earlier GET
+// through that route group — customerStore's initial getMe() call covers
+// this before any mutating call happens.
+
+function getCSRFToken(): string {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+async function customerFetch(path: string, options: RequestInit = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string>),
+  };
+  if (method !== 'GET' && method !== 'HEAD') {
+    headers['X-CSRF-Token'] = getCSRFToken();
+  }
+
+  const res = await fetch(`${API_BASE_URL}/api/customer${path}`, {
+    ...options,
+    method,
+    credentials: 'include',
+    headers,
+  });
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(json.error || 'Request failed');
+  }
+  return json;
+}
+
+export interface Customer {
+  id: number;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  memberSince: string;
+}
+
+export interface Address {
+  id: number;
+  label: string | null;
+  addressLine: string;
+  city: string;
+  state: string;
+  pincode: string;
+  isDefault: boolean;
+}
+
+export const signupRequestOtp = (email: string) =>
+  customerFetch('/auth/signup/request-otp', { method: 'POST', body: JSON.stringify({ email }) });
+
+export const signupVerify = (email: string, code: string, password: string) =>
+  customerFetch('/auth/signup/verify', {
+    method: 'POST',
+    body: JSON.stringify({ email, code, password }),
+  }) as Promise<{ customer: Customer }>;
+
+export const customerLogin = (email: string, password: string) =>
+  customerFetch('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }) as Promise<{
+    customer: Customer;
+  }>;
+
+export const customerLogout = () => customerFetch('/auth/logout', { method: 'POST' });
+
+export const getMe = () => customerFetch('/auth/me') as Promise<{ customer: Customer }>;
+
+export const requestPasswordReset = (email: string) =>
+  customerFetch('/auth/password-reset/request', { method: 'POST', body: JSON.stringify({ email }) });
+
+export const confirmPasswordReset = (email: string, code: string, newPassword: string) =>
+  customerFetch('/auth/password-reset/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ email, code, newPassword }),
+  });
+
+export const requestEmailChange = (newEmail: string) =>
+  customerFetch('/email-change/request', { method: 'POST', body: JSON.stringify({ newEmail }) });
+
+export const confirmEmailChange = (code: string) =>
+  customerFetch('/email-change/confirm', { method: 'POST', body: JSON.stringify({ code }) }) as Promise<{
+    customer: Customer;
+  }>;
+
+export const updatePhone = (phone: string) =>
+  customerFetch('/phone', { method: 'PUT', body: JSON.stringify({ phone }) }) as Promise<{ customer: Customer }>;
+
+export const listAddresses = () => customerFetch('/addresses') as Promise<Address[]>;
+
+export interface AddressInput {
+  label?: string;
+  addressLine: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
+export const createAddress = (input: AddressInput) =>
+  customerFetch('/addresses', { method: 'POST', body: JSON.stringify(input) }) as Promise<Address>;
+
+export const updateAddress = (id: number, input: AddressInput) =>
+  customerFetch(`/addresses/${id}`, { method: 'PUT', body: JSON.stringify(input) }) as Promise<Address>;
+
+export const deleteAddress = (id: number) => customerFetch(`/addresses/${id}`, { method: 'DELETE' });
+
+export const setDefaultAddress = (id: number) => customerFetch(`/addresses/${id}/default`, { method: 'POST' });
+
+export interface CustomerOrderSummary {
+  id: number;
+  orderNumber: string;
+  orderType: string;
+  orderStatus: string;
+  total: number;
+  orderDate: string;
+  items: Array<{ productTitle: string; quantity: number }>;
+}
+
+export const listMyOrders = (page = 1, limit = 20) =>
+  customerFetch(`/orders?page=${page}&limit=${limit}`) as Promise<{
+    items: CustomerOrderSummary[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  }>;
+
+export const getMyOrder = (orderNumber: string) =>
+  customerFetch(`/orders/${encodeURIComponent(orderNumber)}`) as Promise<{
+    order: CustomerOrderSummary & {
+      shopperName: string;
+      phoneNumber: string;
+      email: string | null;
+      address: string | null;
+      city: string | null;
+      state: string | null;
+      pincode: string | null;
+      subtotal: number;
+      deliveryFee: number;
+      notes: string | null;
+    };
+    history: Array<{ toStatus: string; notes: string | null; createdAt: string }>;
+  }>;
 
 export async function submitContact(data: {
   name: string;

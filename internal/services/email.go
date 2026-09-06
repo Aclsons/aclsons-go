@@ -183,6 +183,44 @@ func (s *EmailService) SendContactAlert(adminEmail string, name string, email st
 	return s.Send(adminEmail, subject, emailShell(content))
 }
 
+// SendOTP emails a one-time verification code to a storefront customer.
+// purpose selects the heading/lead copy shown around the code.
+func (s *EmailService) SendOTP(toEmail, toName, code, purpose string) error {
+	var subject, heading, lead string
+	switch purpose {
+	case OTPPurposeSignup:
+		subject = "Verify your email to finish signing up"
+		heading = "Verify your email"
+		lead = "Enter this code to finish creating your ACL Sons account."
+	case OTPPurposePasswordReset:
+		subject = "Reset your ACL Sons password"
+		heading = "Reset your password"
+		lead = "Enter this code to reset your password."
+	case OTPPurposeEmailChange:
+		subject = "Confirm your new email address"
+		heading = "Confirm your new email"
+		lead = "Enter this code to confirm this is your new email address."
+	default:
+		subject = "Your verification code"
+		heading = "Verify your email"
+		lead = "Enter this code to continue."
+	}
+
+	name := toName
+	if name == "" {
+		name = "there"
+	}
+
+	content := emailHeading(heading) +
+		emailLead(fmt.Sprintf("Hi %s, %s", html.EscapeString(name), lead)) +
+		emailInfoGrid(
+			emailInfoRow("Code", code, true, true, true),
+		) +
+		emailLead("This code expires in 10 minutes. If you didn't request this, you can ignore this email.")
+
+	return s.Send(toEmail, subject, emailShell(content))
+}
+
 // SendAdminInvite emails a newly-invited admin user their temporary password.
 func (s *EmailService) SendAdminInvite(toEmail, toName, tempPassword, inviterName, role string) error {
 	subject := "You've been invited to the ACL Sons admin panel"

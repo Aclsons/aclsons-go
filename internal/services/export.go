@@ -87,7 +87,7 @@ func BuildOrdersExcel(orders []models.Order) (*excelize.File, error) {
 	f.SetSheetName("Sheet1", sheet)
 
 	headers := []interface{}{
-		"Sl. No", "Order #", "Date", "Type", "Status", "Customer", "Phone",
+		"Sl. No", "Order #", "Date", "Type", "Status", "Customer", "Phone", "Email",
 		"Address", "City", "State", "Pincode",
 		"Subtotal (Rs)", "Delivery Fee (Rs)", "Total (Rs)",
 		"Customer Notes", "Admin Notes",
@@ -96,7 +96,7 @@ func BuildOrdersExcel(orders []models.Order) (*excelize.File, error) {
 		return nil, err
 	}
 	style := headerStyle(f)
-	f.SetCellStyle(sheet, "A1", "P1", style)
+	f.SetCellStyle(sheet, "A1", "Q1", style)
 
 	for i, o := range orders {
 		cell, _ := excelize.CoordinatesToCellName(1, i+2)
@@ -108,6 +108,7 @@ func BuildOrdersExcel(orders []models.Order) (*excelize.File, error) {
 			o.OrderStatus,
 			o.ShopperName,
 			o.PhoneNumber,
+			nullStrOrEmpty(o.Email),
 			nullStrOrEmpty(o.Address),
 			nullStrOrEmpty(o.City),
 			nullStrOrEmpty(o.State),

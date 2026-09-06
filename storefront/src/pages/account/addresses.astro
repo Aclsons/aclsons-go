@@ -1,0 +1,10 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import AddressBook from '@/components/react/AddressBook';
+---
+
+<Layout title="Saved Addresses — ACL Sons" noindex>
+  <main class="min-h-screen bg-gray-50">
+    <AddressBook client:load />
+  </main>
+</Layout>

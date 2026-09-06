@@ -13,11 +13,13 @@ import (
 )
 
 type OrderService struct {
-	db *sql.DB
+	db        *sql.DB
+	customers *CustomerService
+	addresses *AddressService
 }
 
-func NewOrderService(db *sql.DB) *OrderService {
-	return &OrderService{db: db}
+func NewOrderService(db *sql.DB, customers *CustomerService, addresses *AddressService) *OrderService {
+	return &OrderService{db: db, customers: customers, addresses: addresses}
 }
 
 const maxOrderNumberAttempts = 20
@@ -50,12 +52,18 @@ type CreateOrderInput struct {
 	OrderType   string // pickup, delivery
 	ShopperName string
 	PhoneNumber string
+	Email       string
 	Address     string
 	City        string
 	State       string
 	Pincode     string
 	Notes       string
 	Items       []OrderItemInput
+
+	// CustomerID is set by the checkout handler from an optional customer
+	// session (middleware.OptionalCustomerAuth). 0 means guest checkout —
+	// Create will find-or-create a customer by Email in that case.
+	CustomerID int64
 }
 
 type OrderItemInput struct {
@@ -66,6 +74,9 @@ type OrderItemInput struct {
 func (s *OrderService) Create(input CreateOrderInput) (*models.Order, error) {
 	if !utils.ValidPhone(input.PhoneNumber) {
 		return nil, fmt.Errorf("invalid phone number")
+	}
+	if !utils.ValidEmail(input.Email) {
+		return nil, fmt.Errorf("invalid email address")
 	}
 
 	if input.OrderType == "delivery" {
@@ -79,6 +90,37 @@ func (s *OrderService) Create(input CreateOrderInput) (*models.Order, error) {
 		return nil, err
 	}
 	defer tx.Rollback()
+
+	var customerID int64
+	var orderEmail string
+	if input.CustomerID != 0 {
+		// Logged-in checkout: always use the session customer's own email,
+		// never whatever the client submitted in the form — otherwise a
+		// logged-in shopper could type someone else's email and reassign
+		// the order's identity.
+		customerID = input.CustomerID
+		ci, err := s.customers.GetContactInfoWith(tx, customerID)
+		if err != nil {
+			return nil, fmt.Errorf("customer not found")
+		}
+		orderEmail = ci.Email
+	} else {
+		customer, err := s.customers.FindOrCreateByEmail(tx, input.Email, input.PhoneNumber, input.ShopperName)
+		if err != nil {
+			return nil, err
+		}
+		customerID = customer.ID
+		orderEmail = normalizeEmail(input.Email)
+	}
+
+	var addressID sql.NullInt64
+	if input.OrderType == "delivery" {
+		addr, err := s.addresses.UpsertFromOrder(tx, customerID, input.Address, input.City, input.State, input.Pincode)
+		if err != nil {
+			return nil, err
+		}
+		addressID = sql.NullInt64{Int64: addr.ID, Valid: true}
+	}
 
 	// Calculate subtotal from current product prices
 	var subtotal int
@@ -123,12 +165,14 @@ func (s *OrderService) Create(input CreateOrderInput) (*models.Order, error) {
 
 	result, err := tx.Exec(`
 		INSERT INTO orders (order_number, order_type, order_status, shopper_name, phone_number,
-		       address, city, state, pincode, subtotal, delivery_fee, total, notes, order_date)
-		VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+		       address, city, state, pincode, subtotal, delivery_fee, total, notes, order_date,
+		       customer_id, email, address_id)
+		VALUES (?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), ?, ?, ?)
 	`, orderNumber, input.OrderType, input.ShopperName, input.PhoneNumber,
 		nullString(input.Address), nullString(input.City),
 		nullString(input.State), nullString(input.Pincode),
-		subtotal, deliveryFee, total, nullString(input.Notes))
+		subtotal, deliveryFee, total, nullString(input.Notes),
+		customerID, orderEmail, addressID)
 	if err != nil {
 		return nil, err
 	}
@@ -166,18 +210,27 @@ func (s *OrderService) Create(input CreateOrderInput) (*models.Order, error) {
 	return s.GetByID(orderID)
 }
 
-func (s *OrderService) GetByID(id int64) (*models.Order, error) {
+const orderColumns = `id, order_number, order_type, order_status, shopper_name, phone_number,
+	       address, city, state, pincode, subtotal, delivery_fee, total,
+	       notes, admin_notes, active, order_date, created_at, updated_at, updated_by,
+	       customer_id, email, address_id`
+
+func scanOrder(row rowScanner) (*models.Order, error) {
 	var o models.Order
-	err := s.db.QueryRow(`
-		SELECT id, order_number, order_type, order_status, shopper_name, phone_number,
-		       address, city, state, pincode, subtotal, delivery_fee, total,
-		       notes, admin_notes, active, order_date, created_at, updated_at, updated_by
-		FROM orders WHERE id = ?
-	`, id).Scan(&o.ID, &o.OrderNumber, &o.OrderType, &o.OrderStatus,
+	err := row.Scan(&o.ID, &o.OrderNumber, &o.OrderType, &o.OrderStatus,
 		&o.ShopperName, &o.PhoneNumber, &o.Address, &o.City, &o.State, &o.Pincode,
 		&o.Subtotal, &o.DeliveryFee, &o.Total,
 		&o.Notes, &o.AdminNotes, &o.Active, &o.OrderDate,
-		&o.CreatedAt, &o.UpdatedAt, &o.UpdatedBy)
+		&o.CreatedAt, &o.UpdatedAt, &o.UpdatedBy,
+		&o.CustomerID, &o.Email, &o.AddressID)
+	if err != nil {
+		return nil, err
+	}
+	return &o, nil
+}
+
+func (s *OrderService) GetByID(id int64) (*models.Order, error) {
+	o, err := scanOrder(s.db.QueryRow("SELECT "+orderColumns+" FROM orders WHERE id = ?", id))
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +241,7 @@ func (s *OrderService) GetByID(id int64) (*models.Order, error) {
 	}
 	o.Items = items
 
-	return &o, nil
+	return o, nil
 }
 
 func (s *OrderService) GetByOrderNumber(orderNumber string) (*models.Order, error) {
@@ -198,6 +251,68 @@ func (s *OrderService) GetByOrderNumber(orderNumber string) (*models.Order, erro
 		return nil, err
 	}
 	return s.GetByID(id)
+}
+
+// GetByOrderNumberForCustomer scopes the lookup to a specific customer, so
+// one customer can never fetch another's order by guessing an order
+// number — a mismatch returns sql.ErrNoRows just like a genuinely unknown
+// order number (no existence-leaking distinction between "not yours" and
+// "doesn't exist").
+func (s *OrderService) GetByOrderNumberForCustomer(orderNumber string, customerID int64) (*models.Order, error) {
+	var id int64
+	err := s.db.QueryRow(`
+		SELECT id FROM orders WHERE order_number = ? AND customer_id = ?
+	`, orderNumber, customerID).Scan(&id)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetByID(id)
+}
+
+// ListForCustomer returns a customer's own order history, newest first.
+func (s *OrderService) ListForCustomer(customerID int64, page, limit int) (*OrderListResult, error) {
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+
+	var total int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM orders WHERE customer_id = ? AND active = 1`, customerID).Scan(&total); err != nil {
+		return nil, err
+	}
+
+	offset := (page - 1) * limit
+	rows, err := s.db.Query(`
+		SELECT `+orderColumns+`
+		FROM orders WHERE customer_id = ? AND active = 1
+		ORDER BY created_at DESC
+		LIMIT ? OFFSET ?
+	`, customerID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var orders []models.Order
+	for rows.Next() {
+		o, err := scanOrder(rows)
+		if err != nil {
+			return nil, err
+		}
+		orders = append(orders, *o)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	totalPages := total / limit
+	if total%limit > 0 {
+		totalPages++
+	}
+
+	return &OrderListResult{Orders: orders, Total: total, Page: page, Limit: limit, TotalPages: totalPages}, nil
 }
 
 func (s *OrderService) GetItems(orderID int64) ([]models.OrderItem, error) {
@@ -272,13 +387,11 @@ func (s *OrderService) List(params OrderListParams) (*OrderListResult, error) {
 
 	offset := (params.Page - 1) * params.Limit
 	query := fmt.Sprintf(`
-		SELECT id, order_number, order_type, order_status, shopper_name, phone_number,
-		       address, city, state, pincode, subtotal, delivery_fee, total,
-		       notes, admin_notes, active, order_date, created_at, updated_at, updated_by
+		SELECT %s
 		FROM orders %s
 		ORDER BY created_at DESC
 		LIMIT ? OFFSET ?
-	`, whereClause)
+	`, orderColumns, whereClause)
 
 	args = append(args, params.Limit, offset)
 	rows, err := s.db.Query(query, args...)
@@ -289,15 +402,11 @@ func (s *OrderService) List(params OrderListParams) (*OrderListResult, error) {
 
 	var orders []models.Order
 	for rows.Next() {
-		var o models.Order
-		if err := rows.Scan(&o.ID, &o.OrderNumber, &o.OrderType, &o.OrderStatus,
-			&o.ShopperName, &o.PhoneNumber, &o.Address, &o.City, &o.State, &o.Pincode,
-			&o.Subtotal, &o.DeliveryFee, &o.Total,
-			&o.Notes, &o.AdminNotes, &o.Active, &o.OrderDate,
-			&o.CreatedAt, &o.UpdatedAt, &o.UpdatedBy); err != nil {
+		o, err := scanOrder(rows)
+		if err != nil {
 			return nil, err
 		}
-		orders = append(orders, o)
+		orders = append(orders, *o)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -321,9 +430,7 @@ func (s *OrderService) List(params OrderListParams) (*OrderListResult, error) {
 // no pagination — for building a spreadsheet export.
 func (s *OrderService) ListForExport(since time.Time) ([]models.Order, error) {
 	rows, err := s.db.Query(`
-		SELECT id, order_number, order_type, order_status, shopper_name, phone_number,
-		       address, city, state, pincode, subtotal, delivery_fee, total,
-		       notes, admin_notes, active, order_date, created_at, updated_at, updated_by
+		SELECT `+orderColumns+`
 		FROM orders
 		WHERE active = 1 AND created_at >= ?
 		ORDER BY created_at DESC
@@ -335,15 +442,11 @@ func (s *OrderService) ListForExport(since time.Time) ([]models.Order, error) {
 
 	var orders []models.Order
 	for rows.Next() {
-		var o models.Order
-		if err := rows.Scan(&o.ID, &o.OrderNumber, &o.OrderType, &o.OrderStatus,
-			&o.ShopperName, &o.PhoneNumber, &o.Address, &o.City, &o.State, &o.Pincode,
-			&o.Subtotal, &o.DeliveryFee, &o.Total,
-			&o.Notes, &o.AdminNotes, &o.Active, &o.OrderDate,
-			&o.CreatedAt, &o.UpdatedAt, &o.UpdatedBy); err != nil {
+		o, err := scanOrder(rows)
+		if err != nil {
 			return nil, err
 		}
-		orders = append(orders, o)
+		orders = append(orders, *o)
 	}
 	return orders, rows.Err()
 }
