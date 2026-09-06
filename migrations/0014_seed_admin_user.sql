@@ -1,4 +1,7 @@
--- Seed admin user (password: changeme)
--- bcrypt hash of "changeme": $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
-INSERT OR IGNORE INTO admin_users (email, password_hash, name, role, auth_provider)
-VALUES ('admin@aclsons.com', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Admin', 'super_admin', 'local');
+-- Seeding the first admin user now happens in Go code (AuthService.SeedAdmin,
+-- called from cmd/server/main.go after migrations run), driven by the
+-- ADMIN_SEED_EMAIL/ADMIN_SEED_PASSWORD env vars — this migration used to
+-- hardcode admin@aclsons.com/changeme directly in SQL, silently ignoring
+-- those env vars entirely. Left as a no-op (not deleted) since environments
+-- that already applied it are tracked by filename in _migrations and won't
+-- re-run it regardless of this file's content.

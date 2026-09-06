@@ -63,6 +63,9 @@ func main() {
 	contactSvc := services.NewContactService(db)
 	dashboardSvc := services.NewDashboardService(db)
 	authSvc := services.NewAuthService(db, cfg.JWTSecret)
+	if err := authSvc.SeedAdmin(cfg.AdminSeedEmail, cfg.AdminSeedPassword); err != nil {
+		log.Fatalf("failed to seed admin user: %v", err)
+	}
 	customerAuthSvc := services.NewCustomerAuthService(db, cfg.JWTSecret)
 	customerOTPSvc := services.NewCustomerOTPService(db)
 	emailSvc := services.NewEmailService(cfg.ResendAPIKey, cfg.AdminURL)

@@ -45,6 +45,30 @@ func ValidRole(role string) bool {
 	return validRoles[role]
 }
 
+// SeedAdmin creates the first super_admin from ADMIN_SEED_EMAIL/PASSWORD
+// (see config.Config) if admin_users is completely empty — safe to call on
+// every startup. Never touches an existing table, so it can't clobber a
+// real admin's credentials or re-seed after the account's been changed.
+func (s *AuthService) SeedAdmin(email, password string) error {
+	var count int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM admin_users`).Scan(&count); err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	hash, err := s.HashPassword(password)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`
+		INSERT INTO admin_users (email, password_hash, name, role, auth_provider)
+		VALUES (?, ?, ?, ?, ?)
+	`, email, hash, "Admin", RoleSuperAdmin, "local")
+	return err
+}
+
 // --- Password Auth ---
 
 func (s *AuthService) HashPassword(password string) (string, error) {
