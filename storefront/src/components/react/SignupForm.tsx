@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { signupRequestOtp, signupVerify } from '@/lib/api';
 import { setCustomer } from '@/stores/customerStore';
+import { syncCartNow } from '@/stores/cartStore';
 
 const SignupForm: React.FC = () => {
   const [step, setStep] = useState<'email' | 'verify'>('email');
@@ -56,6 +57,7 @@ const SignupForm: React.FC = () => {
     try {
       const { customer } = await signupVerify(email, code, password);
       setCustomer(customer);
+      syncCartNow();
       window.location.href = '/account';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to verify code');

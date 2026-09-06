@@ -508,3 +508,81 @@ func FromAddresses(addresses []models.Address) []Address {
 	}
 	return out
 }
+
+// AdminCustomer is the admin-facing customer view — unlike the
+// storefront-facing Customer DTO, it deliberately includes internal state
+// (status, lastLoginAt, isActive) since admin is exactly who needs to see it.
+type AdminCustomer struct {
+	ID          int64   `json:"id"`
+	Name        *string `json:"name"`
+	Email       string  `json:"email"`
+	Phone       *string `json:"phone"`
+	Status      string  `json:"status"`
+	MemberSince string  `json:"memberSince"`
+	LastLoginAt *string `json:"lastLoginAt"`
+	IsActive    bool    `json:"isActive"`
+	OrderCount  int     `json:"orderCount"`
+	TotalSpent  int     `json:"totalSpent"`
+}
+
+func FromAdminCustomer(c services.CustomerListItem) AdminCustomer {
+	return AdminCustomer{
+		ID:          c.ID,
+		Name:        utils.NullStr(c.Name),
+		Email:       c.Email,
+		Phone:       utils.NullStr(c.Phone),
+		Status:      c.Status,
+		MemberSince: c.CreatedAt,
+		LastLoginAt: utils.NullStr(c.LastLoginAt),
+		IsActive:    c.IsActive,
+		OrderCount:  c.OrderCount,
+		TotalSpent:  c.TotalSpent,
+	}
+}
+
+func FromAdminCustomers(customers []services.CustomerListItem) []AdminCustomer {
+	out := make([]AdminCustomer, 0, len(customers))
+	for _, c := range customers {
+		out = append(out, FromAdminCustomer(c))
+	}
+	return out
+}
+
+func FromAdminCustomerList(r *services.CustomerListResult) Paginated[AdminCustomer] {
+	return Paginated[AdminCustomer]{
+		Items:      FromAdminCustomers(r.Customers),
+		Total:      r.Total,
+		Page:       r.Page,
+		Limit:      r.Limit,
+		TotalPages: r.TotalPages,
+	}
+}
+
+type CartItem struct {
+	ProductID  int64   `json:"productId"`
+	Title      string  `json:"title"`
+	PacketSize *string `json:"packetSize"`
+	ImageURL   *string `json:"imageUrl"`
+	Price      int     `json:"price"`
+	Quantity   int     `json:"quantity"`
+}
+
+type Cart struct {
+	UpdatedAt *string    `json:"updatedAt"`
+	Items     []CartItem `json:"items"`
+}
+
+func FromCart(c models.CustomerCart) Cart {
+	items := make([]CartItem, 0, len(c.Items))
+	for _, it := range c.Items {
+		items = append(items, CartItem{
+			ProductID:  it.ProductID,
+			Title:      it.Title,
+			PacketSize: utils.NullStr(it.PacketSize),
+			ImageURL:   utils.NullStr(it.ImageURL),
+			Price:      it.Price,
+			Quantity:   it.Quantity,
+		})
+	}
+	return Cart{UpdatedAt: utils.NullStr(c.UpdatedAt), Items: items}
+}

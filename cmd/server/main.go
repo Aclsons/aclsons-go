@@ -57,6 +57,7 @@ func main() {
 	categorySvc := services.NewCategoryService(db)
 	customerSvc := services.NewCustomerService(db)
 	addressSvc := services.NewAddressService(db)
+	cartSvc := services.NewCartService(db)
 	orderSvc := services.NewOrderService(db, customerSvc, addressSvc)
 	cmsSvc := services.NewCMSService(db)
 	contactSvc := services.NewContactService(db)
@@ -81,12 +82,14 @@ func main() {
 	customerAuthH := apiCustomer.NewAuthHandler(customerAuthSvc, customerSvc, customerOTPSvc, emailSvc)
 	customerAddressH := apiCustomer.NewAddressHandler(addressSvc)
 	customerOrdersH := apiCustomer.NewOrdersHandler(orderSvc)
+	customerCartH := apiCustomer.NewCartHandler(cartSvc)
 
 	// Admin API handlers
 	authH := apiAdmin.NewAuthHandler(authSvc)
 	dashboardH := apiAdmin.NewDashboardHandler(dashboardSvc)
 	adminProductsH := apiAdmin.NewProductsHandler(productSvc, categorySvc, auditSvc)
 	adminOrdersH := apiAdmin.NewOrdersHandler(orderSvc, auditSvc)
+	adminCustomersH := apiAdmin.NewCustomersHandler(customerSvc, orderSvc, cartSvc)
 	adminCategoriesH := apiAdmin.NewCategoriesHandler(categorySvc, auditSvc)
 	adminCMSH := apiAdmin.NewCMSHandler(cmsSvc, auditSvc)
 	adminContactH := apiAdmin.NewContactHandler(contactSvc)
@@ -163,6 +166,8 @@ func main() {
 
 				r.Get("/orders", customerOrdersH.List)
 				r.Get("/orders/{orderNumber}", customerOrdersH.Get)
+
+				r.Put("/cart", customerCartH.Sync)
 			})
 		})
 
@@ -213,6 +218,11 @@ func main() {
 						r.Post("/orders/{id}/status", adminOrdersH.UpdateStatus)
 						r.Put("/orders/{id}/notes", adminOrdersH.UpdateNotes)
 						r.Delete("/orders/{id}", adminOrdersH.Delete)
+
+						r.Get("/customers", adminCustomersH.List)
+						r.Get("/customers/{id}", adminCustomersH.Get)
+						r.Get("/customers/{id}/orders", adminCustomersH.Orders)
+						r.Get("/customers/{id}/cart", adminCustomersH.Cart)
 
 						r.Get("/contact-submissions", adminContactH.List)
 						r.Put("/contact-submissions/{id}/read", adminContactH.MarkRead)

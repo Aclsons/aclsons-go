@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { customerLogin } from '@/lib/api';
 import { setCustomer } from '@/stores/customerStore';
+import { syncCartNow } from '@/stores/cartStore';
 
 const LoginForm: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -16,6 +17,7 @@ const LoginForm: React.FC = () => {
     try {
       const { customer } = await customerLogin(email, password);
       setCustomer(customer);
+      syncCartNow();
       window.location.href = '/account';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to log in');

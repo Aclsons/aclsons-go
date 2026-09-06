@@ -96,6 +96,7 @@ function OrderDetailPage() {
             <CardContent className="space-y-1 text-sm">
               <p className="font-medium">{order.shopperName}</p>
               <p className="text-muted-foreground">{order.phoneNumber}</p>
+              {order.email && <p className="text-muted-foreground">{order.email}</p>}
               {order.orderType === 'delivery' && (
                 <p className="text-muted-foreground">
                   {order.address}, {order.city}, {order.state} — {order.pincode}

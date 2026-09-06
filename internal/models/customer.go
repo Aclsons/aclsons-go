@@ -61,3 +61,19 @@ type CustomerOTPCode struct {
 	ExpiresAt    string
 	CreatedAt    string
 }
+
+// CartItemRow is a cart line resolved live against the products table — a
+// cart reflects current price/title, unlike order_items which snapshot them.
+type CartItemRow struct {
+	ProductID  int64
+	Title      string
+	PacketSize sql.NullString
+	ImageURL   sql.NullString
+	Price      int // paise, current
+	Quantity   int
+}
+
+type CustomerCart struct {
+	UpdatedAt sql.NullString // NULL means never synced, distinct from an empty cart
+	Items     []CartItemRow
+}

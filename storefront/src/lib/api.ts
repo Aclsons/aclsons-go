@@ -403,6 +403,13 @@ export const getMyOrder = (orderNumber: string) =>
     history: Array<{ toStatus: string; notes: string | null; createdAt: string }>;
   }>;
 
+// One-way, best-effort snapshot of the local cart pushed to the backend so
+// admin can see what's currently in a logged-in customer's cart — never
+// authoritative for checkout, and never called at all while logged out
+// (see cartStore.ts, which gates this on customerStore's login state).
+export const syncCart = (items: Array<{ productId: number; quantity: number }>) =>
+  customerFetch('/cart', { method: 'PUT', body: JSON.stringify({ items }) });
+
 export async function submitContact(data: {
   name: string;
   email: string;

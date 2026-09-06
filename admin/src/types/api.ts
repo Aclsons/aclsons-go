@@ -90,6 +90,7 @@ export interface Order {
   orderStatus: string
   shopperName: string
   phoneNumber: string
+  email: string | null
   address: string | null
   city: string | null
   state: string | null
@@ -159,6 +160,36 @@ export interface Paginated<T> {
   page: number
   limit: number
   totalPages: number
+}
+
+export type CustomerStatus = 'shadow' | 'active'
+export type CustomerSort = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'orders-desc' | 'spent-desc'
+
+export interface AdminCustomer {
+  id: number
+  name: string | null
+  email: string
+  phone: string | null
+  status: CustomerStatus
+  memberSince: string
+  lastLoginAt: string | null
+  isActive: boolean
+  orderCount: number
+  totalSpent: number // paise
+}
+
+export interface CartItem {
+  productId: number
+  title: string
+  packetSize: string | null
+  imageUrl: string | null
+  price: number // paise
+  quantity: number
+}
+
+export interface Cart {
+  updatedAt: string | null
+  items: CartItem[]
 }
 
 export type AuditEntityType = 'product' | 'category' | 'hero_slide' | 'faq' | 'testimonial' | 'order' | 'admin_user'

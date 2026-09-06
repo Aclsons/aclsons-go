@@ -195,3 +195,126 @@ func (s *CustomerService) TouchLastLogin(customerID int64) error {
 }
 
 var ErrCustomerNotFound = fmt.Errorf("customer not found")
+
+// --- Admin list/detail ---
+
+type CustomerListItem struct {
+	ID          int64
+	Name        sql.NullString
+	Email       string
+	Phone       sql.NullString
+	Status      string
+	CreatedAt   string
+	LastLoginAt sql.NullString
+	IsActive    bool
+	OrderCount  int
+	TotalSpent  int // paise
+}
+
+type CustomerListParams struct {
+	Page   int
+	Limit  int
+	Search string
+	Sort   string // newest (default), oldest, name-asc, name-desc, orders-desc, spent-desc
+}
+
+type CustomerListResult struct {
+	Customers  []CustomerListItem
+	Total      int
+	Page       int
+	Limit      int
+	TotalPages int
+}
+
+const customerListFrom = `
+	FROM customers c
+	JOIN contact_info ci ON ci.customer_id = c.id
+	LEFT JOIN (
+		SELECT customer_id, COUNT(*) AS order_count, SUM(total) AS total_spent
+		FROM orders WHERE active = 1
+		GROUP BY customer_id
+	) stats ON stats.customer_id = c.id
+`
+
+func customerSortClause(sort string) string {
+	switch sort {
+	case "oldest":
+		return "c.created_at ASC"
+	case "name-asc":
+		return "COALESCE(c.name, '') ASC"
+	case "name-desc":
+		return "COALESCE(c.name, '') DESC"
+	case "orders-desc":
+		return "order_count DESC"
+	case "spent-desc":
+		return "total_spent DESC"
+	default: // "newest"
+		return "c.created_at DESC"
+	}
+}
+
+func (s *CustomerService) List(params CustomerListParams) (*CustomerListResult, error) {
+	if params.Page < 1 {
+		params.Page = 1
+	}
+	if params.Limit < 1 || params.Limit > 100 {
+		params.Limit = 25
+	}
+
+	var where string
+	var args []any
+	if params.Search != "" {
+		where = "WHERE (c.name LIKE ? OR ci.email LIKE ? OR ci.phone LIKE ?)"
+		q := "%" + params.Search + "%"
+		args = append(args, q, q, q)
+	}
+
+	var total int
+	countQuery := "SELECT COUNT(*) " + customerListFrom + where
+	if err := s.db.QueryRow(countQuery, args...).Scan(&total); err != nil {
+		return nil, err
+	}
+
+	offset := (params.Page - 1) * params.Limit
+	query := `SELECT c.id, c.name, ci.email, ci.phone, c.status, c.created_at, c.last_login_at, c.is_active,
+		       COALESCE(stats.order_count, 0) AS order_count, COALESCE(stats.total_spent, 0) AS total_spent ` +
+		customerListFrom + where + " ORDER BY " + customerSortClause(params.Sort) + " LIMIT ? OFFSET ?"
+
+	rows, err := s.db.Query(query, append(args, params.Limit, offset)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var customers []CustomerListItem
+	for rows.Next() {
+		var item CustomerListItem
+		if err := rows.Scan(&item.ID, &item.Name, &item.Email, &item.Phone, &item.Status,
+			&item.CreatedAt, &item.LastLoginAt, &item.IsActive, &item.OrderCount, &item.TotalSpent); err != nil {
+			return nil, err
+		}
+		customers = append(customers, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	totalPages := total / params.Limit
+	if total%params.Limit > 0 {
+		totalPages++
+	}
+
+	return &CustomerListResult{
+		Customers: customers, Total: total, Page: params.Page, Limit: params.Limit, TotalPages: totalPages,
+	}, nil
+}
+
+// GetStats returns the order count and lifetime spend (paise, active orders
+// only) for one customer — the same aggregate List computes per row, used
+// on the detail page header.
+func (s *CustomerService) GetStats(customerID int64) (orderCount int, totalSpent int, err error) {
+	err = s.db.QueryRow(`
+		SELECT COUNT(*), COALESCE(SUM(total), 0) FROM orders WHERE customer_id = ? AND active = 1
+	`, customerID).Scan(&orderCount, &totalSpent)
+	return orderCount, totalSpent, err
+}

@@ -4,6 +4,7 @@ import { Link, Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/
 import {
   ArrowUpRight,
   FileQuestion,
+  IdCard,
   Image,
   LayoutDashboard,
   LogOut,
@@ -49,6 +50,7 @@ const navItems: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin'] },
   { to: '/products', label: 'Products', icon: Package, roles: ['super_admin', 'admin'] },
   { to: '/orders', label: 'Orders', icon: ShoppingCart, roles: ['super_admin', 'admin'] },
+  { to: '/customers', label: 'Customers', icon: IdCard, roles: ['super_admin', 'admin'] },
   { to: '/categories', label: 'Categories', icon: Tag, roles: ['super_admin', 'admin'] },
   { to: '/contact', label: 'Contact', icon: Mail, roles: ['super_admin', 'admin'] },
 ]

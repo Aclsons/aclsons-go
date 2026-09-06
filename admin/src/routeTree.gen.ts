@@ -19,6 +19,8 @@ import { Route as AuthenticatedCategoriesIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedCategoriesCategoryIdRouteImport } from './routes/_authenticated/categories/$categoryId'
 import { Route as AuthenticatedCategoriesHistoryRouteImport } from './routes/_authenticated/categories/history'
 import { Route as AuthenticatedCategoriesNewRouteImport } from './routes/_authenticated/categories/new'
+import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers/index'
+import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_authenticated/customers/$customerId'
 import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated/orders/index'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders/$orderId'
 import { Route as AuthenticatedOrdersHistoryRouteImport } from './routes/_authenticated/orders/history'
@@ -93,6 +95,18 @@ const AuthenticatedCategoriesNewRoute =
   AuthenticatedCategoriesNewRouteImport.update({
     id: '/categories/new',
     path: '/categories/new',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCustomersIndexRoute =
+  AuthenticatedCustomersIndexRouteImport.update({
+    id: '/customers/',
+    path: '/customers/',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedCustomersCustomerIdRoute =
+  AuthenticatedCustomersCustomerIdRouteImport.update({
+    id: '/customers/$customerId',
+    path: '/customers/$customerId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedOrdersIndexRoute =
@@ -233,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
   '/categories/history': typeof AuthenticatedCategoriesHistoryRoute
   '/categories/new': typeof AuthenticatedCategoriesNewRoute
+  '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/history': typeof AuthenticatedOrdersHistoryRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
@@ -241,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/users/history': typeof AuthenticatedUsersHistoryRoute
   '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories/': typeof AuthenticatedCategoriesIndexRoute
+  '/customers/': typeof AuthenticatedCustomersIndexRoute
   '/orders/': typeof AuthenticatedOrdersIndexRoute
   '/products/': typeof AuthenticatedProductsIndexRoute
   '/users/': typeof AuthenticatedUsersIndexRoute
@@ -266,6 +282,7 @@ export interface FileRoutesByTo {
   '/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
   '/categories/history': typeof AuthenticatedCategoriesHistoryRoute
   '/categories/new': typeof AuthenticatedCategoriesNewRoute
+  '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/orders/history': typeof AuthenticatedOrdersHistoryRoute
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
@@ -274,6 +291,7 @@ export interface FileRoutesByTo {
   '/users/history': typeof AuthenticatedUsersHistoryRoute
   '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories': typeof AuthenticatedCategoriesIndexRoute
+  '/customers': typeof AuthenticatedCustomersIndexRoute
   '/orders': typeof AuthenticatedOrdersIndexRoute
   '/products': typeof AuthenticatedProductsIndexRoute
   '/users': typeof AuthenticatedUsersIndexRoute
@@ -301,6 +319,7 @@ export interface FileRoutesById {
   '/_authenticated/categories/$categoryId': typeof AuthenticatedCategoriesCategoryIdRoute
   '/_authenticated/categories/history': typeof AuthenticatedCategoriesHistoryRoute
   '/_authenticated/categories/new': typeof AuthenticatedCategoriesNewRoute
+  '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
   '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/_authenticated/orders/history': typeof AuthenticatedOrdersHistoryRoute
   '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
@@ -309,6 +328,7 @@ export interface FileRoutesById {
   '/_authenticated/users/history': typeof AuthenticatedUsersHistoryRoute
   '/_authenticated/users/new': typeof AuthenticatedUsersNewRoute
   '/_authenticated/categories/': typeof AuthenticatedCategoriesIndexRoute
+  '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
   '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
   '/_authenticated/products/': typeof AuthenticatedProductsIndexRoute
   '/_authenticated/users/': typeof AuthenticatedUsersIndexRoute
@@ -336,6 +356,7 @@ export interface FileRouteTypes {
     | '/categories/$categoryId'
     | '/categories/history'
     | '/categories/new'
+    | '/customers/$customerId'
     | '/orders/$orderId'
     | '/orders/history'
     | '/products/$productId'
@@ -344,6 +365,7 @@ export interface FileRouteTypes {
     | '/users/history'
     | '/users/new'
     | '/categories/'
+    | '/customers/'
     | '/orders/'
     | '/products/'
     | '/users/'
@@ -369,6 +391,7 @@ export interface FileRouteTypes {
     | '/categories/$categoryId'
     | '/categories/history'
     | '/categories/new'
+    | '/customers/$customerId'
     | '/orders/$orderId'
     | '/orders/history'
     | '/products/$productId'
@@ -377,6 +400,7 @@ export interface FileRouteTypes {
     | '/users/history'
     | '/users/new'
     | '/categories'
+    | '/customers'
     | '/orders'
     | '/products'
     | '/users'
@@ -403,6 +427,7 @@ export interface FileRouteTypes {
     | '/_authenticated/categories/$categoryId'
     | '/_authenticated/categories/history'
     | '/_authenticated/categories/new'
+    | '/_authenticated/customers/$customerId'
     | '/_authenticated/orders/$orderId'
     | '/_authenticated/orders/history'
     | '/_authenticated/products/$productId'
@@ -411,6 +436,7 @@ export interface FileRouteTypes {
     | '/_authenticated/users/history'
     | '/_authenticated/users/new'
     | '/_authenticated/categories/'
+    | '/_authenticated/customers/'
     | '/_authenticated/orders/'
     | '/_authenticated/products/'
     | '/_authenticated/users/'
@@ -504,6 +530,20 @@ declare module '@tanstack/react-router' {
       path: '/categories/new'
       fullPath: '/categories/new'
       preLoaderRoute: typeof AuthenticatedCategoriesNewRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/customers/': {
+      id: '/_authenticated/customers/'
+      path: '/customers'
+      fullPath: '/customers/'
+      preLoaderRoute: typeof AuthenticatedCustomersIndexRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/customers/$customerId': {
+      id: '/_authenticated/customers/$customerId'
+      path: '/customers/$customerId'
+      fullPath: '/customers/$customerId'
+      preLoaderRoute: typeof AuthenticatedCustomersCustomerIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/orders/': {
@@ -670,6 +710,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedCategoriesCategoryIdRoute: typeof AuthenticatedCategoriesCategoryIdRoute
   AuthenticatedCategoriesHistoryRoute: typeof AuthenticatedCategoriesHistoryRoute
   AuthenticatedCategoriesNewRoute: typeof AuthenticatedCategoriesNewRoute
+  AuthenticatedCustomersCustomerIdRoute: typeof AuthenticatedCustomersCustomerIdRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedOrdersHistoryRoute: typeof AuthenticatedOrdersHistoryRoute
   AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
@@ -678,6 +719,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedUsersHistoryRoute: typeof AuthenticatedUsersHistoryRoute
   AuthenticatedUsersNewRoute: typeof AuthenticatedUsersNewRoute
   AuthenticatedCategoriesIndexRoute: typeof AuthenticatedCategoriesIndexRoute
+  AuthenticatedCustomersIndexRoute: typeof AuthenticatedCustomersIndexRoute
   AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
   AuthenticatedProductsIndexRoute: typeof AuthenticatedProductsIndexRoute
   AuthenticatedUsersIndexRoute: typeof AuthenticatedUsersIndexRoute
@@ -703,6 +745,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
     AuthenticatedCategoriesCategoryIdRoute,
   AuthenticatedCategoriesHistoryRoute: AuthenticatedCategoriesHistoryRoute,
   AuthenticatedCategoriesNewRoute: AuthenticatedCategoriesNewRoute,
+  AuthenticatedCustomersCustomerIdRoute: AuthenticatedCustomersCustomerIdRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedOrdersHistoryRoute: AuthenticatedOrdersHistoryRoute,
   AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
@@ -711,6 +754,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedUsersHistoryRoute: AuthenticatedUsersHistoryRoute,
   AuthenticatedUsersNewRoute: AuthenticatedUsersNewRoute,
   AuthenticatedCategoriesIndexRoute: AuthenticatedCategoriesIndexRoute,
+  AuthenticatedCustomersIndexRoute: AuthenticatedCustomersIndexRoute,
   AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
   AuthenticatedProductsIndexRoute: AuthenticatedProductsIndexRoute,
   AuthenticatedUsersIndexRoute: AuthenticatedUsersIndexRoute,

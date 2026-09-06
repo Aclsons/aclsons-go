@@ -27,6 +27,11 @@ export function ActiveBadge({ active }: { active: boolean }) {
   return <Badge variant={active ? 'green' : 'gray'}>{active ? 'Active' : 'Inactive'}</Badge>
 }
 
+export function CustomerStatusBadge({ status }: { status: string }) {
+  const active = status === 'active'
+  return <Badge variant={active ? 'green' : 'gray'}>{active ? 'Active' : 'Not signed up'}</Badge>
+}
+
 const ROLE_VARIANTS: Record<string, 'indigo' | 'blue' | 'gray'> = {
   super_admin: 'indigo',
   admin: 'blue',

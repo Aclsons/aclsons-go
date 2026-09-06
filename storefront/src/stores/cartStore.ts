@@ -1,4 +1,5 @@
-import type { FrontendProduct } from '@/lib/api';
+import { syncCart, type FrontendProduct } from '@/lib/api';
+import { getCustomer } from './customerStore';
 
 export type Product = FrontendProduct;
 
@@ -20,11 +21,34 @@ export const getCart = (): CartItem[] => {
   }
 };
 
+// Best-effort push of the current cart to the backend, purely so admin can
+// see what's in a logged-in customer's cart — see lib/api.ts's syncCart.
+// Never called while logged out (guests have no customer_id to attach a
+// cart to), and never blocks or surfaces errors to the shopper.
+let cartSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+const scheduleCartSync = (cart: CartItem[]) => {
+  if (typeof window === 'undefined' || !getCustomer()) return;
+  if (cartSyncTimer) clearTimeout(cartSyncTimer);
+  cartSyncTimer = setTimeout(() => {
+    syncCart(cart.map((item) => ({ productId: item.id, quantity: item.cartQuantity }))).catch(() => {});
+  }, 800);
+};
+
+// Push immediately (no debounce) — used right after login/signup so a cart
+// built up while browsing as a guest is visible to admin right away.
+export const syncCartNow = () => {
+  if (typeof window === 'undefined' || !getCustomer()) return;
+  if (cartSyncTimer) clearTimeout(cartSyncTimer);
+  syncCart(getCart().map((item) => ({ productId: item.id, quantity: item.cartQuantity }))).catch(() => {});
+};
+
 // Save cart to localStorage and dispatch event
 const saveCart = (cart: CartItem[]) => {
   if (typeof window === 'undefined') return;
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
   window.dispatchEvent(new CustomEvent(CART_EVENT, { detail: cart }));
+  scheduleCartSync(cart);
 };
 
 // Add product to cart
