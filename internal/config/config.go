@@ -14,6 +14,14 @@ type Config struct {
 	BaseURL      string
 	AdminURL     string // admin panel frontend origin, used in invite/notification email links
 
+	// CookieDomain, when set, is written as the Domain attribute on the
+	// CSRF cookie so it's readable by JS across sibling subdomains (e.g.
+	// the admin SPA on admin.example.com reading a cookie set by the API
+	// on example.com). Empty in local dev, where the frontends and API
+	// share the bare "localhost" hostname and a host-only cookie already
+	// works. Must start with a leading dot (e.g. ".aclsons.com").
+	CookieDomain string
+
 	// CORS — comma-separated list of allowed frontend origins
 	CORSAllowedOrigins []string
 
@@ -40,6 +48,7 @@ func Load() *Config {
 		UploadDir:    getEnv("UPLOAD_DIR", "./uploads"),
 		BaseURL:      getEnv("BASE_URL", "http://localhost:8080"),
 		AdminURL:     getEnv("ADMIN_URL", "http://localhost:5173"),
+		CookieDomain: getEnv("COOKIE_DOMAIN", ""),
 
 		JWTSecret: getEnv("JWT_SECRET", "dev-secret-change-me"),
 

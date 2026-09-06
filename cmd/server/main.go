@@ -150,7 +150,7 @@ func main() {
 
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireCustomerAuth(customerAuthSvc))
-				r.Use(middleware.CSRF)
+				r.Use(middleware.NewCSRF(cfg.CookieDomain))
 
 				r.Post("/auth/logout", customerAuthH.Logout)
 				r.Get("/auth/me", customerAuthH.Me)
@@ -178,7 +178,7 @@ func main() {
 
 			r.Group(func(r chi.Router) {
 				r.Use(middleware.RequireAuth(authSvc))
-				r.Use(middleware.CSRF)
+				r.Use(middleware.NewCSRF(cfg.CookieDomain))
 
 				// Always available once logged in, even mid password-reset
 				r.Post("/auth/logout", authH.Logout)
