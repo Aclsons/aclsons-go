@@ -1,0 +1,32 @@
+name: Deploy dev
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, dev]
+    steps:
+      - name: Pull latest
+        run: cd /opt/aclsons && git fetch origin main && git reset --hard origin/main
+
+      - name: Build API
+        run: cd /opt/aclsons && /usr/local/go/bin/go build -o aclsons-go ./cmd/server
+
+      - name: Build storefront
+        run: cd /opt/aclsons/storefront && npm ci && npm run build
+
+      - name: Build admin
+        run: cd /opt/aclsons/admin && npm ci && npm run build
+
+      - name: Restart services
+        run: |
+          sudo systemctl restart aclsons-dev.service
+          sudo systemctl restart aclsons-dev-storefront.service
+
+      - name: Health check
+        run: |
+          sleep 3
+          echo "api: $(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/admin/auth/me)"
+          echo "storefront: $(curl -s -o /dev/null -w '%{http_code}' http://localhost:4321/)"
