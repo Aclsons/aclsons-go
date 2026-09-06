@@ -6,7 +6,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, dev]
+    runs-on: self-hosted
     steps:
       - name: Pull latest
         run: cd /opt/aclsons && git fetch origin main && git reset --hard origin/main
