@@ -169,6 +169,13 @@ func (s *CustomerService) UpdatePhone(customerID int64, phone string) error {
 	return err
 }
 
+// UpdateName updates a customer's display name — not a verified identity
+// field like email/phone, so no OTP gating.
+func (s *CustomerService) UpdateName(customerID int64, name string) error {
+	_, err := s.db.Exec(`UPDATE customers SET name = ? WHERE id = ?`, nullString(name), customerID)
+	return err
+}
+
 // UpdateEmail changes a customer's login email and marks it verified.
 // Callers must have already verified the new email via OTP.
 func (s *CustomerService) UpdateEmail(customerID int64, newEmail string) error {

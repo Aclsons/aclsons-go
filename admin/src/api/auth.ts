@@ -20,3 +20,7 @@ export function setInitialPassword(newPassword: string) {
 export function changePassword(currentPassword: string, newPassword: string) {
   return api.post<{ success: boolean }>('/auth/change-password', { currentPassword, newPassword })
 }
+
+export function updateName(name: string) {
+  return api.put<{ user: AdminUser }>('/auth/update-name', { name })
+}

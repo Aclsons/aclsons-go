@@ -157,6 +157,7 @@ func main() {
 				r.Post("/email-change/request", customerAuthH.RequestEmailChange)
 				r.Post("/email-change/confirm", customerAuthH.ConfirmEmailChange)
 				r.Put("/phone", customerAuthH.UpdatePhone)
+				r.Put("/name", customerAuthH.UpdateName)
 
 				r.Get("/addresses", customerAddressH.List)
 				r.Post("/addresses", customerAddressH.Create)
@@ -184,6 +185,7 @@ func main() {
 				r.Get("/auth/me", authH.Me)
 				r.Post("/auth/set-initial-password", authH.SetInitialPassword)
 				r.Post("/auth/change-password", authH.ChangePassword)
+				r.Put("/auth/update-name", authH.UpdateName)
 
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.RequirePasswordSet)

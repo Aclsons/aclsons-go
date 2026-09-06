@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { listAuditLog } from '@/api/audit'
 import { AuditActionBadge } from '@/components/badges'
+import { Avatar } from '@/components/avatar'
 import { ListShell } from '@/components/list-shell'
 import { formatDate } from '@/lib/format'
 import { DEFAULT_PAGE_SIZE, type PageSize } from '@/lib/pagination'
@@ -49,26 +50,43 @@ export function AuditHistory({ entityType, entityId }: { entityType: AuditEntity
         <p className="p-6 text-center text-sm text-muted-foreground">No history yet</p>
       ) : (
         data.items.map((entry) => (
-          <div key={entry.id} className="p-4">
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              <AuditActionBadge action={entry.action} />
-              <span className="font-medium text-foreground">{entry.entityLabel}</span>
+          <div key={entry.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 sm:flex-nowrap">
+            {/* Who — fixed width */}
+            <div className="flex w-full items-center gap-2.5 sm:w-44 sm:shrink-0">
+              <Avatar name={entry.actorName} email={entry.actorEmail ?? entry.actorName} size="sm" />
+              <span className="truncate text-sm font-medium text-foreground">{entry.actorName}</span>
             </div>
-            <p className="mb-2 text-xs text-muted-foreground">
-              {entry.actorName} · {formatDate(entry.createdAt)}
-            </p>
-            {entry.changes && Object.keys(entry.changes).length > 0 && (
-              <ul className="space-y-1 rounded-md bg-muted/40 p-3">
-                {Object.entries(entry.changes).map(([field, change]: [string, AuditFieldChange]) => (
-                  <li key={field} className="text-xs">
-                    <span className="text-muted-foreground">{field}: </span>
-                    <span className="font-mono">{formatValue(change.from)}</span>
-                    <span className="text-muted-foreground"> → </span>
-                    <span className="font-mono font-medium text-foreground">{formatValue(change.to)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+
+            {/* What — fixed width */}
+            <div className="flex w-full items-center gap-2 sm:w-64 sm:shrink-0">
+              <AuditActionBadge action={entry.action} />
+              <span className="truncate font-medium text-foreground" title={entry.entityLabel}>
+                {entry.entityLabel}
+              </span>
+            </div>
+
+            {/* Changes — flexes to fill whatever width is left, wraps as needed */}
+            <div className="order-last min-w-0 flex-1 sm:order-none">
+              {entry.changes && Object.keys(entry.changes).length > 0 ? (
+                <div className="flex flex-wrap gap-x-5 gap-y-1">
+                  {Object.entries(entry.changes).map(([field, change]: [string, AuditFieldChange]) => (
+                    <span key={field} className="text-xs">
+                      <span className="text-muted-foreground">{field}: </span>
+                      <span className="font-mono">{formatValue(change.from)}</span>
+                      <span className="text-muted-foreground"> → </span>
+                      <span className="font-mono font-medium text-foreground">{formatValue(change.to)}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground">—</span>
+              )}
+            </div>
+
+            {/* When — anchored to the far right */}
+            <div className="w-full shrink-0 text-xs text-muted-foreground sm:w-auto sm:text-right">
+              {formatDate(entry.createdAt)}
+            </div>
           </div>
         ))
       )}

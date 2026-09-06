@@ -11,5 +11,6 @@ type AuditLog struct {
 	Changes     sql.NullString
 	ActorID     sql.NullInt64
 	ActorName   string
+	ActorEmail  sql.NullString // NULL if the actor's account was later deleted (actor_id set NULL)
 	CreatedAt   string
 }

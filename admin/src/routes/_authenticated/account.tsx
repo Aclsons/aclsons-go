@@ -1,10 +1,11 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-import { changePassword, me } from '@/api/auth'
+import { changePassword, me, updateName } from '@/api/auth'
 import { ApiError } from '@/api/client'
+import { Avatar } from '@/components/avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -16,10 +17,18 @@ export const Route = createFileRoute('/_authenticated/account')({
 })
 
 function AccountPage() {
+  const queryClient = useQueryClient()
   const { data } = useQuery({ queryKey: ['me'], queryFn: me })
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+
+  const [nameEditing, setNameEditing] = useState(false)
+  const [nameValue, setNameValue] = useState('')
+
+  useEffect(() => {
+    if (data?.user.name) setNameValue(data.user.name)
+  }, [data?.user.name])
 
   const mutation = useMutation({
     mutationFn: () => changePassword(currentPassword, newPassword),
@@ -30,6 +39,16 @@ function AccountPage() {
       setConfirmPassword('')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to change password'),
+  })
+
+  const nameMutation = useMutation({
+    mutationFn: () => updateName(nameValue.trim()),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      toast.success('Name updated')
+      setNameEditing(false)
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update name'),
   })
 
   return (
@@ -43,10 +62,64 @@ function AccountPage() {
         <CardHeader className="border-b">
           <CardTitle className="text-sm font-semibold">Profile</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2 pt-4 text-sm">
-          <div className="flex justify-between">
+        <CardContent className="space-y-3 pt-4 text-sm">
+          {data && (
+            <div className="flex items-center gap-3 pb-1">
+              <Avatar name={data.user.name} email={data.user.email} size="lg" />
+              <div>
+                <p className="font-medium">{data.user.name}</p>
+                <p className="text-xs text-muted-foreground">{ROLE_LABELS[data.user.role as Role] ?? data.user.role}</p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">Name</span>
-            <span>{data?.user.name}</span>
+            {nameEditing ? (
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!nameValue.trim()) {
+                    toast.error('Name is required')
+                    return
+                  }
+                  nameMutation.mutate()
+                }}
+              >
+                <Input
+                  autoFocus
+                  className="h-8 w-48"
+                  value={nameValue}
+                  onChange={(e) => setNameValue(e.target.value)}
+                />
+                <Button type="submit" size="sm" disabled={nameMutation.isPending}>
+                  Save
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setNameEditing(false)
+                    setNameValue(data?.user.name ?? '')
+                  }}
+                >
+                  Cancel
+                </Button>
+              </form>
+            ) : (
+              <div className="flex items-center gap-3">
+                <span>{data?.user.name}</span>
+                <button
+                  type="button"
+                  className="text-xs font-medium text-primary hover:underline"
+                  onClick={() => setNameEditing(true)}
+                >
+                  Change
+                </button>
+              </div>
+            )}
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Email</span>

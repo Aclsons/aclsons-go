@@ -149,3 +149,30 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
+
+type updateNameRequest struct {
+	Name string `json:"name"`
+}
+
+// UpdateName handles PUT /api/admin/auth/update-name — self-service display
+// name change (previously only settable by a super_admin at invite time).
+func (h *AuthHandler) UpdateName(w http.ResponseWriter, r *http.Request) {
+	var req updateNameRequest
+	if err := utils.DecodeJSON(r.Body, &req); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	userID := middleware.GetUserID(r.Context())
+	if err := h.auth.UpdateName(userID, req.Name); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	user, err := h.auth.GetUserByID(userID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load user")
+		return
+	}
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
+}

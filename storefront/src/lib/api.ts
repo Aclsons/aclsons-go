@@ -347,6 +347,9 @@ export const confirmEmailChange = (code: string) =>
 export const updatePhone = (phone: string) =>
   customerFetch('/phone', { method: 'PUT', body: JSON.stringify({ phone }) }) as Promise<{ customer: Customer }>;
 
+export const updateName = (name: string) =>
+  customerFetch('/name', { method: 'PUT', body: JSON.stringify({ name }) }) as Promise<{ customer: Customer }>;
+
 export const listAddresses = () => customerFetch('/addresses') as Promise<Address[]>;
 
 export interface AddressInput {

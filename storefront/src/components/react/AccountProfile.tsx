@@ -4,6 +4,7 @@ import {
   requestEmailChange,
   confirmEmailChange,
   updatePhone,
+  updateName,
   listAddresses,
   listMyOrders,
   type Customer,
@@ -36,6 +37,10 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
   const [primaryAddress, setPrimaryAddress] = useState<Address | null>(null);
   const [latestOrder, setLatestOrder] = useState<CustomerOrderSummary | null>(null);
 
+  const [nameEditing, setNameEditing] = useState(false);
+  const [nameValue, setNameValue] = useState(initialCustomer.name || '');
+  const [nameError, setNameError] = useState('');
+
   const [emailStep, setEmailStep] = useState<'idle' | 'editing' | 'verify'>('idle');
   const [newEmail, setNewEmail] = useState('');
   const [emailCode, setEmailCode] = useState('');
@@ -54,6 +59,19 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
       .then((result) => setLatestOrder(result.items?.[0] || null))
       .catch(() => {});
   }, []);
+
+  const handleUpdateName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setNameError('');
+    try {
+      const { customer: updated } = await updateName(nameValue.trim());
+      setCustomer(updated);
+      setLocalCustomer(updated);
+      setNameEditing(false);
+    } catch (err) {
+      setNameError(err instanceof Error ? err.message : 'Failed to update name');
+    }
+  };
 
   const handleRequestEmailChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,6 +124,49 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Ledger card */}
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:col-span-2">
+          <LedgerRow
+            label="Name"
+            value={!nameEditing ? customer.name || <span className="text-gray-400 font-normal">Not set</span> : null}
+            action={
+              !nameEditing && (
+                <button onClick={() => setNameEditing(true)} className="text-sm font-semibold text-green-700 hover:text-green-800 shrink-0">
+                  Change
+                </button>
+              )
+            }
+          />
+          {nameEditing && (
+            <div className="pb-4 -mt-2">
+              <form onSubmit={handleUpdateName} className="flex gap-2">
+                <input
+                  type="text"
+                  value={nameValue}
+                  onChange={(e) => setNameValue(e.target.value)}
+                  required
+                  autoFocus
+                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                  placeholder="Your full name"
+                />
+                <button type="submit" className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNameEditing(false)}
+                  className="px-3 py-2 text-gray-500 hover:text-gray-700 text-sm"
+                >
+                  Cancel
+                </button>
+              </form>
+            </div>
+          )}
+          {nameError && (
+            <div className="flex items-center gap-1 -mt-2 pb-3 text-red-600 text-sm">
+              <AlertCircle className="w-4 h-4" />
+              <span>{nameError}</span>
+            </div>
+          )}
+
           <LedgerRow
             label="Email"
             value={emailStep === 'idle' ? customer.email : null}

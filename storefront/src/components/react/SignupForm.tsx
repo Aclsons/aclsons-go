@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import { signupRequestOtp, signupVerify } from '@/lib/api';
+import { signupRequestOtp, signupVerify, updateName } from '@/lib/api';
 import { setCustomer } from '@/stores/customerStore';
 import { syncCartNow } from '@/stores/cartStore';
 
 const SignupForm: React.FC = () => {
   const [step, setStep] = useState<'email' | 'verify'>('email');
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -56,7 +57,17 @@ const SignupForm: React.FC = () => {
     setSubmitting(true);
     try {
       const { customer } = await signupVerify(email, code, password);
-      setCustomer(customer);
+      if (name.trim()) {
+        try {
+          const { customer: renamed } = await updateName(name.trim());
+          setCustomer(renamed);
+        } catch {
+          // Non-critical — account is already created either way.
+          setCustomer(customer);
+        }
+      } else {
+        setCustomer(customer);
+      }
       syncCartNow();
       window.location.href = '/account';
     } catch (err) {
@@ -139,6 +150,19 @@ const SignupForm: React.FC = () => {
               >
                 Resend code
               </button>
+            </div>
+            <div>
+              <label htmlFor="name" className="block text-sm font-semibold text-gray-700 mb-2">
+                Full name <span className="font-normal text-gray-400">(optional)</span>
+              </label>
+              <input
+                type="text"
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all"
+                placeholder="Your name"
+              />
             </div>
             <div>
               <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">

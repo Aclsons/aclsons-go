@@ -387,3 +387,30 @@ func (h *AuthHandler) UpdatePhone(w http.ResponseWriter, r *http.Request) {
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]any{"customer": profile})
 }
+
+type updateNameRequest struct {
+	Name string `json:"name"`
+}
+
+// UpdateName handles PUT /api/customer/name. Not a verified identity field
+// like email/phone, so no OTP gating — same reasoning as UpdatePhone.
+func (h *AuthHandler) UpdateName(w http.ResponseWriter, r *http.Request) {
+	var req updateNameRequest
+	if err := utils.DecodeJSON(r.Body, &req); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	customerID := middleware.GetCustomerID(r.Context())
+	if err := h.customers.UpdateName(customerID, req.Name); err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to update name")
+		return
+	}
+
+	profile, err := h.loadProfile(customerID)
+	if err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to load profile")
+		return
+	}
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"customer": profile})
+}

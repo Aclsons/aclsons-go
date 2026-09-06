@@ -110,6 +110,16 @@ func (s *AuthService) ChangePassword(userID int64, currentPassword, newPassword 
 	return s.SetPassword(userID, newPassword)
 }
 
+// UpdateName lets an admin user change their own display name — set once
+// at invite time (see InviteUser) with no self-service edit path until now.
+func (s *AuthService) UpdateName(userID int64, name string) error {
+	if strings.TrimSpace(name) == "" {
+		return fmt.Errorf("name is required")
+	}
+	_, err := s.db.Exec("UPDATE admin_users SET name = ? WHERE id = ?", name, userID)
+	return err
+}
+
 // --- Invites ---
 
 const tempPasswordChars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"

@@ -208,6 +208,7 @@ export interface AuditLogEntry {
   action: AuditAction
   changes: Record<string, AuditFieldChange> | null
   actorName: string
+  actorEmail: string | null
   createdAt: string
 }
 

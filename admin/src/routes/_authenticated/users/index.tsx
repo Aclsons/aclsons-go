@@ -7,6 +7,7 @@ import { me } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { deactivateUser, listUsers, reactivateUser, updateUserRole } from '@/api/users'
 import { ActiveBadge, RoleBadge } from '@/components/badges'
+import { Avatar } from '@/components/avatar'
 import { HistoryButton } from '@/components/audit/HistoryButton'
 import {
   AlertDialog,
@@ -116,7 +117,13 @@ function UsersListPage() {
                 const isSelf = u.id === currentUser?.user.id
                 return (
                   <TableRow key={u.id}>
-                    <TableCell className="font-medium">{u.name}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={u.name} email={u.email} size="sm" />
+                        {u.name}
+                        <RoleBadge role={u.role} />
+                      </div>
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{u.email}</TableCell>
                     <TableCell>
                       {isSelf ? (

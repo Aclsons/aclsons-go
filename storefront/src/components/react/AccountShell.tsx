@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, Package, User as UserIcon, LogOut } from 'lucide-react';
 import { listMyOrders, type Customer } from '@/lib/api';
-import { ensureCustomerLoaded, logout as doLogout } from '@/stores/customerStore';
+import { ensureCustomerLoaded, logout as doLogout, subscribeToCustomer } from '@/stores/customerStore';
 import { memberNumber, formatMemberSince, rupees } from '@/lib/accountFormat';
 import Perforation from './Perforation';
+import Avatar from './Avatar';
 
 type Tab = 'profile' | 'addresses' | 'orders';
 
@@ -43,6 +44,14 @@ const AccountShell: React.FC<Props> = ({ active, children }) => {
       }
       setCustomerState(c);
       setLoading(false);
+    });
+
+    // Profile edits (name/email/phone) update the shared customerStore from
+    // wherever the edit happened (e.g. AccountProfile) — subscribe so the
+    // passbook card reflects them immediately instead of showing stale data
+    // until the next full page load.
+    return subscribeToCustomer((c) => {
+      if (c) setCustomerState(c);
     });
   }, []);
 
@@ -84,13 +93,12 @@ const AccountShell: React.FC<Props> = ({ active, children }) => {
                 }}
               />
               <div className="relative p-5 sm:p-6">
+                <p className="absolute top-4 right-5 sm:right-6 text-[9px] uppercase tracking-wide text-[#a9762f]/70 font-semibold">
+                  Est. 1935
+                </p>
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 rounded-full border-2 border-double border-[#a9762f] flex items-center justify-center shrink-0 bg-white/70">
-                    <span className="font-bold text-[#a9762f] text-[9px] leading-tight text-center" style={display}>
-                      ACL
-                      <br />
-                      1935
-                    </span>
+                  <div className="rounded-full border-2 border-double border-[#a9762f] p-0.5 shrink-0">
+                    <Avatar name={customer.name} email={customer.email} size="md" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-[10px] uppercase tracking-widest text-[#6b6350] font-semibold">Member Passbook</p>

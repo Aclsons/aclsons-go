@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { listCustomers } from '@/api/customers'
 import type { CustomerSort } from '@/types/api'
+import { Avatar } from '@/components/avatar'
 import { CustomerStatusBadge } from '@/components/badges'
 import { DetailLink } from '@/components/detail-link'
 import { ListPageHeader } from '@/components/list-page-header'
@@ -106,7 +107,12 @@ function CustomersListPage() {
                 data.items.map((customer) => (
                   <TableRow key={customer.id}>
                     <TableCell>
-                      <Link to="/customers/$customerId" params={{ customerId: String(customer.id) }} className="hover:underline">
+                      <Link
+                        to="/customers/$customerId"
+                        params={{ customerId: String(customer.id) }}
+                        className="flex items-center gap-2.5 hover:underline"
+                      >
+                        <Avatar name={customer.name} email={customer.email} size="sm" />
                         {customer.name ?? <span className="text-muted-foreground">—</span>}
                       </Link>
                     </TableCell>

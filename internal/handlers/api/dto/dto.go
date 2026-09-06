@@ -421,6 +421,7 @@ type AuditLogEntry struct {
 	Action      string                          `json:"action"`
 	Changes     map[string]services.FieldChange `json:"changes"`
 	ActorName   string                          `json:"actorName"`
+	ActorEmail  *string                         `json:"actorEmail"`
 	CreatedAt   string                          `json:"createdAt"`
 }
 
@@ -437,6 +438,7 @@ func FromAuditLog(a models.AuditLog) AuditLogEntry {
 		Action:      a.Action,
 		Changes:     changes,
 		ActorName:   a.ActorName,
+		ActorEmail:  utils.NullStr(a.ActorEmail),
 		CreatedAt:   a.CreatedAt,
 	}
 }

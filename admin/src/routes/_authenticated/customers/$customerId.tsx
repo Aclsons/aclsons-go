@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, PackageOpen } from 'lucide-react'
 import { useState } from 'react'
 
 import { getCustomer, getCustomerCart, listCustomerOrders } from '@/api/customers'
+import { Avatar } from '@/components/avatar'
 import { BackButton } from '@/components/back-button'
 import { CustomerStatusBadge, OrderStatusBadge, OrderTypeBadge } from '@/components/badges'
 import { resolveAssetUrl } from '@/api/client'
@@ -34,6 +35,7 @@ function CustomerDetailPage() {
     <div className="space-y-6">
       <BackButton />
       <div className="flex flex-wrap items-center gap-3">
+        <Avatar name={customer.name} email={customer.email} size="lg" />
         <h1 className="text-xl font-semibold">{customer.name ?? 'Unnamed customer'}</h1>
         <CustomerStatusBadge status={customer.status} />
       </div>

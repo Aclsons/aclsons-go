@@ -20,6 +20,7 @@ import {
 import type { ComponentType } from 'react'
 import { useState } from 'react'
 import { logout, me } from '@/api/auth'
+import { Avatar } from '@/components/avatar'
 import { PageHeader } from '@/components/breadcrumbs'
 import { cn } from '@/lib/utils'
 import type { Role } from '@/types/api'
@@ -124,7 +125,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     },
   })
 
-  const initial = data?.user.name?.charAt(0).toUpperCase() ?? '?'
   const visibleNav = visibleTo(navItems, role)
   const visibleSystem = visibleTo(systemItems, role)
 
@@ -185,9 +185,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className="group flex min-w-0 flex-1 items-center gap-2.5 rounded-md transition-opacity duration-150 hover:opacity-80"
           >
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-xs font-semibold text-accent-foreground transition-transform duration-150 ease-out group-hover:scale-105">
-              {initial}
-            </div>
+            {data?.user.email && (
+              <Avatar
+                name={data.user.name}
+                email={data.user.email}
+                size="sm"
+                className="transition-transform duration-150 ease-out group-hover:scale-105"
+              />
+            )}
             <div className="min-w-0 flex-1 text-left">
               <p className="truncate text-sm font-medium leading-tight text-foreground">{data?.user.name}</p>
               <p className="truncate text-xs leading-tight text-muted-foreground">{data?.user.role}</p>

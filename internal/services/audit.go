@@ -168,10 +168,10 @@ func (s *AuditService) List(params AuditLogListParams) (*AuditLogListResult, err
 		params.Limit = 25
 	}
 
-	where := "WHERE entity_type = ?"
+	where := "WHERE audit_log.entity_type = ?"
 	args := []any{params.EntityType}
 	if params.EntityID != nil {
-		where += " AND entity_id = ?"
+		where += " AND audit_log.entity_id = ?"
 		args = append(args, *params.EntityID)
 	}
 
@@ -181,11 +181,20 @@ func (s *AuditService) List(params AuditLogListParams) (*AuditLogListResult, err
 		return nil, err
 	}
 
+	// actor_email is resolved live via admin_users, not denormalized like
+	// actor_name — it's only used to color an avatar, so it's fine if it
+	// goes NULL once the actor's account is deleted (actor_id ON DELETE
+	// SET NULL); the label already falls back to the name-only display in
+	// that case, and the frontend hashes the name instead for the avatar.
 	offset := (params.Page - 1) * params.Limit
 	query := fmt.Sprintf(`
-		SELECT id, entity_type, entity_id, entity_label, action, changes, actor_id, actor_name, created_at
-		FROM audit_log %s
-		ORDER BY created_at DESC, id DESC
+		SELECT audit_log.id, audit_log.entity_type, audit_log.entity_id, audit_log.entity_label,
+		       audit_log.action, audit_log.changes, audit_log.actor_id, audit_log.actor_name,
+		       admin_users.email, audit_log.created_at
+		FROM audit_log
+		LEFT JOIN admin_users ON admin_users.id = audit_log.actor_id
+		%s
+		ORDER BY audit_log.created_at DESC, audit_log.id DESC
 		LIMIT ? OFFSET ?
 	`, where)
 	args = append(args, params.Limit, offset)
@@ -200,7 +209,7 @@ func (s *AuditService) List(params AuditLogListParams) (*AuditLogListResult, err
 	for rows.Next() {
 		var e models.AuditLog
 		if err := rows.Scan(&e.ID, &e.EntityType, &e.EntityID, &e.EntityLabel, &e.Action,
-			&e.Changes, &e.ActorID, &e.ActorName, &e.CreatedAt); err != nil {
+			&e.Changes, &e.ActorID, &e.ActorName, &e.ActorEmail, &e.CreatedAt); err != nil {
 			return nil, err
 		}
 		entries = append(entries, e)
