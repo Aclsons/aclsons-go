@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/daisonth/aclsons-go/internal/handlers/api/dto"
 	"github.com/daisonth/aclsons-go/internal/middleware"
+	"github.com/daisonth/aclsons-go/internal/models"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
 	"github.com/go-chi/chi/v5"
@@ -21,6 +23,13 @@ type UsersHandler struct {
 
 func NewUsersHandler(auth *services.AuthService, email *services.EmailService, audit *services.AuditService) *UsersHandler {
 	return &UsersHandler{auth: auth, email: email, audit: audit}
+}
+
+// userLabel is the audit-log entity label — there's no name-edit feature
+// today, but the email is the account's true immutable identifier, so it's
+// included to keep history entries unambiguous.
+func userLabel(u models.AdminUser) string {
+	return fmt.Sprintf("%s (%s)", u.Name, u.Email)
 }
 
 // List handles GET /api/admin/users. Super admin only.
@@ -67,7 +76,7 @@ func (h *UsersHandler) Invite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	inviterName := middleware.GetUserName(r.Context())
-	h.audit.Log("admin_user", user.ID, user.Name, "create", actorID, inviterName, nil)
+	h.audit.Log("admin_user", user.ID, userLabel(*user), "create", actorID, inviterName, nil)
 
 	if h.email != nil {
 		go func() {
@@ -107,7 +116,7 @@ func (h *UsersHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 	}
 	if before != nil && before.Role != user.Role {
 		actorID := middleware.GetUserID(r.Context())
-		h.audit.Log("admin_user", id, user.Name, "update", actorID, middleware.GetUserName(r.Context()),
+		h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()),
 			map[string]services.FieldChange{"Role": {From: before.Role, To: user.Role}})
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
@@ -133,7 +142,7 @@ func (h *UsersHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actorID := middleware.GetUserID(r.Context())
-	h.audit.Log("admin_user", id, user.Name, "update", actorID, middleware.GetUserName(r.Context()),
+	h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()),
 		map[string]services.FieldChange{"Status": {From: "Active", To: "Inactive"}})
 	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
 }
@@ -153,7 +162,7 @@ func (h *UsersHandler) Reactivate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	actorID := middleware.GetUserID(r.Context())
-	h.audit.Log("admin_user", id, user.Name, "update", actorID, middleware.GetUserName(r.Context()),
+	h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()),
 		map[string]services.FieldChange{"Status": {From: "Inactive", To: "Active"}})
 	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
 }

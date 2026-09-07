@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -21,11 +22,24 @@ func NewCMSHandler(cms *services.CMSService, audit *services.AuditService) *CMSH
 	return &CMSHandler{cms: cms, audit: audit}
 }
 
+// Audit-log entity labels for CMS content — none of these have an
+// immutable "code" the way products do, so the numeric id stands in as the
+// stable identifier, keeping history entries traceable after a rename.
+
 func heroSlideLabel(s models.HeroSlide) string {
+	title := "Untitled slide"
 	if s.Title.Valid && s.Title.String != "" {
-		return s.Title.String
+		title = s.Title.String
 	}
-	return "Untitled slide"
+	return fmt.Sprintf("%s (#%d)", title, s.ID)
+}
+
+func faqLabel(f models.FAQ) string {
+	return fmt.Sprintf("%s (#%d)", f.Question, f.ID)
+}
+
+func testimonialLabel(t models.Testimonial) string {
+	return fmt.Sprintf("%s (#%d)", t.Name, t.ID)
 }
 
 // --- Hero Slides ---
@@ -187,7 +201,7 @@ func (h *CMSHandler) FAQCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	faq, _ := h.cms.GetFAQByID(id)
-	h.audit.Log("faq", id, faq.Question, "create", actorID, middleware.GetUserName(r.Context()), nil)
+	h.audit.Log("faq", id, faqLabel(*faq), "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromFAQ(*faq))
 }
 
@@ -211,7 +225,7 @@ func (h *CMSHandler) FAQUpdate(w http.ResponseWriter, r *http.Request) {
 	faq, _ := h.cms.GetFAQByID(id)
 	if before != nil && faq != nil {
 		changes := h.audit.Diff(*before, *faq)
-		h.audit.Log("faq", id, faq.Question, "update", actorID, middleware.GetUserName(r.Context()), changes)
+		h.audit.Log("faq", id, faqLabel(*faq), "update", actorID, middleware.GetUserName(r.Context()), changes)
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromFAQ(*faq))
 }
@@ -226,7 +240,7 @@ func (h *CMSHandler) FAQDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if before != nil {
-		h.audit.Log("faq", id, before.Question, "delete", actorID, middleware.GetUserName(r.Context()), nil)
+		h.audit.Log("faq", id, faqLabel(*before), "delete", actorID, middleware.GetUserName(r.Context()), nil)
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
@@ -307,7 +321,7 @@ func (h *CMSHandler) TestimonialCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	testimonial, _ := h.cms.GetTestimonialByID(id)
-	h.audit.Log("testimonial", id, testimonial.Name, "create", actorID, middleware.GetUserName(r.Context()), nil)
+	h.audit.Log("testimonial", id, testimonialLabel(*testimonial), "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromTestimonial(*testimonial))
 }
 
@@ -332,7 +346,7 @@ func (h *CMSHandler) TestimonialUpdate(w http.ResponseWriter, r *http.Request) {
 	testimonial, _ := h.cms.GetTestimonialByID(id)
 	if before != nil && testimonial != nil {
 		changes := h.audit.Diff(*before, *testimonial)
-		h.audit.Log("testimonial", id, testimonial.Name, "update", actorID, middleware.GetUserName(r.Context()), changes)
+		h.audit.Log("testimonial", id, testimonialLabel(*testimonial), "update", actorID, middleware.GetUserName(r.Context()), changes)
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromTestimonial(*testimonial))
 }
@@ -347,7 +361,7 @@ func (h *CMSHandler) TestimonialDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if before != nil {
-		h.audit.Log("testimonial", id, before.Name, "delete", actorID, middleware.GetUserName(r.Context()), nil)
+		h.audit.Log("testimonial", id, testimonialLabel(*before), "delete", actorID, middleware.GetUserName(r.Context()), nil)
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }

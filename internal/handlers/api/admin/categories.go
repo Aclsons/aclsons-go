@@ -1,15 +1,24 @@
 package admin
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
 	"github.com/daisonth/aclsons-go/internal/handlers/api/dto"
 	"github.com/daisonth/aclsons-go/internal/middleware"
+	"github.com/daisonth/aclsons-go/internal/models"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
 	"github.com/go-chi/chi/v5"
 )
+
+// categoryLabel is the audit-log entity label — the name (and the slug
+// derived from it) can change, so the immutable id is included to keep
+// history entries identifiable even after a rename.
+func categoryLabel(c models.Category) string {
+	return fmt.Sprintf("%s (#%d)", c.Name, c.ID)
+}
 
 type CategoriesHandler struct {
 	categories *services.CategoryService
@@ -69,7 +78,7 @@ func (h *CategoriesHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	category, _ := h.categories.GetByID(id)
-	h.audit.Log("category", id, category.Name, "create", actorID, middleware.GetUserName(r.Context()), nil)
+	h.audit.Log("category", id, categoryLabel(*category), "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromCategory(*category))
 }
 
@@ -97,7 +106,7 @@ func (h *CategoriesHandler) Update(w http.ResponseWriter, r *http.Request) {
 	category, _ := h.categories.GetByID(id)
 	if before != nil && category != nil {
 		changes := h.audit.Diff(*before, *category)
-		h.audit.Log("category", id, category.Name, "update", actorID, middleware.GetUserName(r.Context()), changes)
+		h.audit.Log("category", id, categoryLabel(*category), "update", actorID, middleware.GetUserName(r.Context()), changes)
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromCategory(*category))
 }
@@ -113,7 +122,7 @@ func (h *CategoriesHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if before != nil {
-		h.audit.Log("category", id, before.Name, "delete", actorID, middleware.GetUserName(r.Context()), nil)
+		h.audit.Log("category", id, categoryLabel(*before), "delete", actorID, middleware.GetUserName(r.Context()), nil)
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
