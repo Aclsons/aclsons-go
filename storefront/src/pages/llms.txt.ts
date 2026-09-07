@@ -23,6 +23,11 @@ ACL Sons is a local grocery and spice shop in Nandikara, Thrissur, Kerala, India
 ## Products
 Categories: Rice, Spices, Flours & Powders, Legumes & Pulses, Dry Fruits & Nuts, Kitchen Staples, Snacks & Sweets
 
+## Product Data API
+- Full catalog (JSON): ${siteUrl}/api/catalog
+- Returns every product currently for sale — title, description, packet size, price (in paise; divide by 100 for rupees), category, and image URLs. No pagination, no authentication required.
+- Rate limit: 1 request per 3 seconds per client. Fetch once and cache — repeated calls faster than that return HTTP 429.
+
 ## Ordering
 - Payment: Cash on delivery only
 - Delivery fee: Rs.50 (Kochi area)
