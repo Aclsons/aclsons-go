@@ -65,8 +65,17 @@ docs {
   { "error": "product 1 not found or inactive" }
   ```
 
-  On success, this also fires an async email/WhatsApp notification to every
-  active row in `notification_recipients` (see
-  `internal/services/notification.go`) — failures there don't affect the
-  response.
+  On success, this also fires two independent async notification paths,
+  neither of which affects the response if they fail:
+  - **Shop-side alert** — every active row in `notification_recipients`
+    (`NotificationService.NotifyNewOrder`), plus any admin user opted into
+    "New orders" (see Admin/Users/Update Notifications).
+  - **Customer confirmation** — the order's own `email` gets a receipt
+    (`NotificationService.NotifyCustomerOrderConfirmation` →
+    `EmailService.SendCustomerOrderConfirmation`) listing every item, its
+    quantity, its unit price, and its line total, plus subtotal/delivery
+    fee/total. For a logged-in checkout this goes to the **session
+    customer's own email** (whatever `order.email` resolved to), not
+    necessarily whatever was submitted in the request body — see the `email`
+    field note above.
 }
