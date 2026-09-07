@@ -5,16 +5,25 @@ import (
 
 	"github.com/daisonth/aclsons-go/internal/handlers/api/dto"
 	"github.com/daisonth/aclsons-go/internal/middleware"
+	"github.com/daisonth/aclsons-go/internal/models"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
 )
 
 type AuthHandler struct {
-	auth *services.AuthService
+	auth  *services.AuthService
+	perms *services.PermissionService
 }
 
-func NewAuthHandler(auth *services.AuthService) *AuthHandler {
-	return &AuthHandler{auth: auth}
+func NewAuthHandler(auth *services.AuthService, perms *services.PermissionService) *AuthHandler {
+	return &AuthHandler{auth: auth, perms: perms}
+}
+
+// toDTO loads the user's effective permissions and builds the AdminUser
+// response shape — every handler in this file returns the same shape.
+func (h *AuthHandler) toDTO(user *models.AdminUser) dto.AdminUser {
+	perms, _ := h.perms.GetEffective(user.ID, user.Role)
+	return dto.FromAdminUser(*user, perms)
 }
 
 type loginRequest struct {
@@ -47,7 +56,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	h.auth.CreateSession(user.ID, token, r.UserAgent(), r.RemoteAddr)
 
-	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": h.toDTO(user)})
 }
 
 // Logout handles POST /api/admin/auth/logout.
@@ -75,7 +84,7 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": h.toDTO(user)})
 }
 
 type setPasswordRequest struct {
@@ -124,7 +133,7 @@ func (h *AuthHandler) SetInitialPassword(w http.ResponseWriter, r *http.Request)
 	})
 	h.auth.CreateSession(user.ID, token, r.UserAgent(), r.RemoteAddr)
 
-	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": h.toDTO(user)})
 }
 
 type changePasswordRequest struct {
@@ -174,5 +183,5 @@ func (h *AuthHandler) UpdateName(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": dto.FromAdminUser(*user)})
+	utils.WriteJSON(w, http.StatusOK, map[string]any{"user": h.toDTO(user)})
 }

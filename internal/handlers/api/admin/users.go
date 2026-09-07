@@ -19,10 +19,13 @@ type UsersHandler struct {
 	auth  *services.AuthService
 	email *services.EmailService
 	audit *services.AuditService
+	perms *services.PermissionService
+	notif *services.AdminNotificationService
 }
 
-func NewUsersHandler(auth *services.AuthService, email *services.EmailService, audit *services.AuditService) *UsersHandler {
-	return &UsersHandler{auth: auth, email: email, audit: audit}
+func NewUsersHandler(auth *services.AuthService, email *services.EmailService, audit *services.AuditService,
+	perms *services.PermissionService, notif *services.AdminNotificationService) *UsersHandler {
+	return &UsersHandler{auth: auth, email: email, audit: audit, perms: perms, notif: notif}
 }
 
 // userLabel is the audit-log entity label — there's no name-edit feature
@@ -32,6 +35,16 @@ func userLabel(u models.AdminUser) string {
 	return fmt.Sprintf("%s (%s)", u.Name, u.Email)
 }
 
+// toSummary loads a user's effective permissions and notification prefs and
+// builds the AdminUserSummary response shape — every handler in this file
+// returns the same shape, so the Users list always reflects whatever was
+// last set from the detail page, per-row, with no separate fetch needed.
+func (h *UsersHandler) toSummary(user *models.AdminUser) dto.AdminUserSummary {
+	perms, _ := h.perms.GetEffective(user.ID, user.Role)
+	notifPrefs, _ := h.notif.Get(user.ID)
+	return dto.FromAdminUserSummary(*user, perms, notifPrefs)
+}
+
 // List handles GET /api/admin/users. Super admin only.
 func (h *UsersHandler) List(w http.ResponseWriter, r *http.Request) {
 	users, err := h.auth.ListUsers()
@@ -39,7 +52,23 @@ func (h *UsersHandler) List(w http.ResponseWriter, r *http.Request) {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to load users")
 		return
 	}
-	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummaries(users))
+	summaries := make([]dto.AdminUserSummary, 0, len(users))
+	for _, u := range users {
+		summaries = append(summaries, h.toSummary(&u))
+	}
+	utils.WriteJSON(w, http.StatusOK, summaries)
+}
+
+// Get handles GET /api/admin/users/{id} — the detail page this user's
+// permissions and notification prefs are edited from. Super admin only.
+func (h *UsersHandler) Get(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	user, err := h.auth.GetUserByID(id)
+	if err != nil {
+		utils.WriteError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	utils.WriteJSON(w, http.StatusOK, h.toSummary(user))
 }
 
 type inviteRequest struct {
@@ -86,7 +115,7 @@ func (h *UsersHandler) Invite(w http.ResponseWriter, r *http.Request) {
 		}()
 	}
 
-	utils.WriteJSON(w, http.StatusCreated, dto.FromAdminUserSummary(*user))
+	utils.WriteJSON(w, http.StatusCreated, h.toSummary(user))
 }
 
 type updateRoleRequest struct {
@@ -119,7 +148,7 @@ func (h *UsersHandler) UpdateRole(w http.ResponseWriter, r *http.Request) {
 		h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()),
 			map[string]services.FieldChange{"Role": {From: before.Role, To: user.Role}})
 	}
-	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
+	utils.WriteJSON(w, http.StatusOK, h.toSummary(user))
 }
 
 // Deactivate handles POST /api/admin/users/{id}/deactivate. Super admin only.
@@ -144,7 +173,7 @@ func (h *UsersHandler) Deactivate(w http.ResponseWriter, r *http.Request) {
 	actorID := middleware.GetUserID(r.Context())
 	h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()),
 		map[string]services.FieldChange{"Status": {From: "Active", To: "Inactive"}})
-	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
+	utils.WriteJSON(w, http.StatusOK, h.toSummary(user))
 }
 
 // Reactivate handles POST /api/admin/users/{id}/reactivate. Super admin only.
@@ -164,5 +193,95 @@ func (h *UsersHandler) Reactivate(w http.ResponseWriter, r *http.Request) {
 	actorID := middleware.GetUserID(r.Context())
 	h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()),
 		map[string]services.FieldChange{"Status": {From: "Inactive", To: "Active"}})
-	utils.WriteJSON(w, http.StatusOK, dto.FromAdminUserSummary(*user))
+	utils.WriteJSON(w, http.StatusOK, h.toSummary(user))
+}
+
+type permissionsRequest struct {
+	Dashboard  bool `json:"dashboard"`
+	Products   bool `json:"products"`
+	Categories bool `json:"categories"`
+	Orders     bool `json:"orders"`
+	Customers  bool `json:"customers"`
+	Contact    bool `json:"contact"`
+	CMS        bool `json:"cms"`
+}
+
+// UpdatePermissions handles PUT /api/admin/users/{id}/permissions. Super
+// admin only. A super admin's own effective access is never actually
+// restricted by this (see PermissionService.GetEffective) — the write still
+// succeeds so the toggle state round-trips consistently, it just has no effect.
+func (h *UsersHandler) UpdatePermissions(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	var req permissionsRequest
+	if err := utils.DecodeJSON(r.Body, &req); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	user, err := h.auth.GetUserByID(id)
+	if err != nil {
+		utils.WriteError(w, http.StatusNotFound, "user not found")
+		return
+	}
+
+	before, _ := h.perms.GetEffective(id, user.Role)
+	perms := services.UserPermissions{
+		services.FeatureDashboard: req.Dashboard, services.FeatureProducts: req.Products,
+		services.FeatureCategories: req.Categories, services.FeatureOrders: req.Orders,
+		services.FeatureCustomers: req.Customers, services.FeatureContact: req.Contact, services.FeatureCMS: req.CMS,
+	}
+	actorID := middleware.GetUserID(r.Context())
+	if err := h.perms.Set(id, perms, actorID); err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to update permissions")
+		return
+	}
+
+	after, _ := h.perms.GetEffective(id, user.Role)
+	changes := map[string]services.FieldChange{}
+	for _, f := range services.AllFeatures {
+		if before[f] != after[f] {
+			changes[f] = services.FieldChange{From: before[f], To: after[f]}
+		}
+	}
+	if len(changes) > 0 {
+		h.audit.Log("admin_user", id, userLabel(*user), "update", actorID, middleware.GetUserName(r.Context()), changes)
+	}
+	utils.WriteJSON(w, http.StatusOK, h.toSummary(user))
+}
+
+type notificationsRequest struct {
+	NotifyNewOrder          bool `json:"notifyNewOrder"`
+	NotifyContactSubmission bool `json:"notifyContactSubmission"`
+	ChannelEmail            bool `json:"channelEmail"`
+	ChannelPhone            bool `json:"channelPhone"`
+	ChannelWhatsApp         bool `json:"channelWhatsapp"`
+}
+
+// UpdateNotifications handles PUT /api/admin/users/{id}/notifications. Super
+// admin only. Phone/WhatsApp are accepted and stored even though the admin
+// UI currently keeps those toggles disabled — see AdminNotificationService.
+func (h *UsersHandler) UpdateNotifications(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	var req notificationsRequest
+	if err := utils.DecodeJSON(r.Body, &req); err != nil {
+		utils.WriteError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	user, err := h.auth.GetUserByID(id)
+	if err != nil {
+		utils.WriteError(w, http.StatusNotFound, "user not found")
+		return
+	}
+
+	actorID := middleware.GetUserID(r.Context())
+	prefs := services.NotificationPrefs{
+		NotifyNewOrder: req.NotifyNewOrder, NotifyContactSubmission: req.NotifyContactSubmission,
+		ChannelEmail: req.ChannelEmail, ChannelPhone: req.ChannelPhone, ChannelWhatsApp: req.ChannelWhatsApp,
+	}
+	if err := h.notif.Set(id, prefs, actorID); err != nil {
+		utils.WriteError(w, http.StatusInternalServerError, "failed to update notification settings")
+		return
+	}
+	utils.WriteJSON(w, http.StatusOK, h.toSummary(user))
 }

@@ -1,5 +1,5 @@
 import { api } from '@/api/client'
-import type { AdminUserSummary, Role } from '@/types/api'
+import type { AdminUserSummary, NotificationPrefs, Role, UserPermissions } from '@/types/api'
 
 export interface InviteUserInput {
   email: string
@@ -9,6 +9,10 @@ export interface InviteUserInput {
 
 export function listUsers() {
   return api.get<AdminUserSummary[]>('/users')
+}
+
+export function getUser(id: number) {
+  return api.get<AdminUserSummary>(`/users/${id}`)
 }
 
 export function inviteUser(input: InviteUserInput) {
@@ -25,4 +29,12 @@ export function deactivateUser(id: number) {
 
 export function reactivateUser(id: number) {
   return api.post<AdminUserSummary>(`/users/${id}/reactivate`)
+}
+
+export function updateUserPermissions(id: number, permissions: UserPermissions) {
+  return api.put<AdminUserSummary>(`/users/${id}/permissions`, permissions)
+}
+
+export function updateUserNotifications(id: number, notifications: NotificationPrefs) {
+  return api.put<AdminUserSummary>(`/users/${id}/notifications`, notifications)
 }

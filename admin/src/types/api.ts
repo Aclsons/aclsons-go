@@ -162,6 +162,38 @@ export const ROLE_DETAILS: Record<Role, RoleDetail> = {
   },
 }
 
+export const FEATURES = ['dashboard', 'products', 'categories', 'orders', 'customers', 'contact', 'cms'] as const
+export type Feature = (typeof FEATURES)[number]
+
+export const FEATURE_LABELS: Record<Feature, string> = {
+  dashboard: 'Dashboard',
+  products: 'Products',
+  categories: 'Categories',
+  orders: 'Orders',
+  customers: 'Customers',
+  contact: 'Contact inbox',
+  cms: 'CMS content',
+}
+
+export type UserPermissions = Record<Feature, boolean>
+
+// Mirrors the backend's roleCeiling (internal/services/permissions.go) — the
+// features a role can ever be granted, regardless of per-user overrides.
+// Used to decide which toggles the permission editor even shows.
+export const ROLE_FEATURE_CEILING: Record<Role, Feature[]> = {
+  super_admin: [...FEATURES],
+  admin: [...FEATURES],
+  editor: ['cms'],
+}
+
+export interface NotificationPrefs {
+  notifyNewOrder: boolean
+  notifyContactSubmission: boolean
+  channelEmail: boolean
+  channelPhone: boolean
+  channelWhatsapp: boolean
+}
+
 export interface AdminUser {
   id: number
   email: string
@@ -169,6 +201,7 @@ export interface AdminUser {
   role: string
   avatarUrl: string | null
   mustResetPassword: boolean
+  permissions: UserPermissions
 }
 
 export interface AdminUserSummary {
@@ -180,6 +213,8 @@ export interface AdminUserSummary {
   lastLoginAt: string | null
   invitedAt: string | null
   createdAt: string
+  permissions: UserPermissions
+  notifications: NotificationPrefs
 }
 
 export interface ContactSubmission {

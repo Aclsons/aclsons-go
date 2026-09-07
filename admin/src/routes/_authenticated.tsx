@@ -23,7 +23,7 @@ import { logout, me } from '@/api/auth'
 import { Avatar } from '@/components/avatar'
 import { PageHeader } from '@/components/breadcrumbs'
 import { cn } from '@/lib/utils'
-import type { Role } from '@/types/api'
+import type { Feature, Role, UserPermissions } from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context }) => {
@@ -45,27 +45,35 @@ interface NavItem {
   label: string
   icon: ComponentType<{ className?: string }>
   roles?: Role[] // omit to show for every role
+  feature?: Feature // omit if this item has no per-user permission gate
 }
 
 const navItems: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin'] },
-  { to: '/products', label: 'Products', icon: Package, roles: ['super_admin', 'admin'] },
-  { to: '/orders', label: 'Orders', icon: ShoppingCart, roles: ['super_admin', 'admin'] },
-  { to: '/customers', label: 'Customers', icon: IdCard, roles: ['super_admin', 'admin'] },
-  { to: '/categories', label: 'Categories', icon: Tag, roles: ['super_admin', 'admin'] },
-  { to: '/contact', label: 'Contact', icon: Mail, roles: ['super_admin', 'admin'] },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin'], feature: 'dashboard' },
+  { to: '/products', label: 'Products', icon: Package, roles: ['super_admin', 'admin'], feature: 'products' },
+  { to: '/orders', label: 'Orders', icon: ShoppingCart, roles: ['super_admin', 'admin'], feature: 'orders' },
+  { to: '/customers', label: 'Customers', icon: IdCard, roles: ['super_admin', 'admin'], feature: 'customers' },
+  { to: '/categories', label: 'Categories', icon: Tag, roles: ['super_admin', 'admin'], feature: 'categories' },
+  { to: '/contact', label: 'Contact', icon: Mail, roles: ['super_admin', 'admin'], feature: 'contact' },
 ]
 
 const cmsItems: NavItem[] = [
-  { to: '/cms/hero', label: 'Hero Slides', icon: Image },
-  { to: '/cms/faq', label: 'FAQ', icon: FileQuestion },
-  { to: '/cms/testimonials', label: 'Testimonials', icon: MessageSquareQuote },
+  { to: '/cms/hero', label: 'Hero Slides', icon: Image, feature: 'cms' },
+  { to: '/cms/faq', label: 'FAQ', icon: FileQuestion, feature: 'cms' },
+  { to: '/cms/testimonials', label: 'Testimonials', icon: MessageSquareQuote, feature: 'cms' },
 ]
 
 const systemItems: NavItem[] = [{ to: '/users', label: 'Users', icon: Users, roles: ['super_admin'] }]
 
-function visibleTo(items: NavItem[], role: string | undefined) {
-  return items.filter((item) => !item.roles || item.roles.includes(role as Role))
+// Dashboard modules render based on both the logged-in user's role (the
+// broad tier check, unchanged) and their per-user feature permissions (a
+// narrower, admin-configurable override — see PermissionsSummary/the
+// user detail page) — an item needs both to show up.
+function visibleTo(items: NavItem[], role: string | undefined, permissions: UserPermissions | undefined) {
+  return items.filter(
+    (item) =>
+      (!item.roles || item.roles.includes(role as Role)) && (!item.feature || !permissions || permissions[item.feature]),
+  )
 }
 
 function AuthenticatedLayout() {
@@ -116,6 +124,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const role = data?.user.role
+  const permissions = data?.user.permissions
 
   const logoutMutation = useMutation({
     mutationFn: logout,
@@ -125,8 +134,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     },
   })
 
-  const visibleNav = visibleTo(navItems, role)
-  const visibleSystem = visibleTo(systemItems, role)
+  const visibleNav = visibleTo(navItems, role, permissions)
+  const visibleCms = visibleTo(cmsItems, role, permissions)
+  const visibleSystem = visibleTo(systemItems, role, permissions)
 
   return (
     <>
@@ -143,16 +153,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         )}
 
-        <div>
-          <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Content
+        {visibleCms.length > 0 && (
+          <div>
+            <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Content
+            </div>
+            <div className="space-y-0.5">
+              {visibleCms.map((item) => (
+                <SidebarLink key={item.to} {...item} onClick={onNavigate} />
+              ))}
+            </div>
           </div>
-          <div className="space-y-0.5">
-            {cmsItems.map((item) => (
-              <SidebarLink key={item.to} {...item} onClick={onNavigate} />
-            ))}
-          </div>
-        </div>
+        )}
 
         {visibleSystem.length > 0 && (
           <div>

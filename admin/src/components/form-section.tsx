@@ -34,12 +34,14 @@ export function ToggleRow({
   description,
   checked,
   onCheckedChange,
+  disabled,
   className,
 }: {
   label: string
   description?: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
+  disabled?: boolean
   className?: string
 }) {
   return (
@@ -48,7 +50,7 @@ export function ToggleRow({
         <p className="text-sm font-medium text-foreground">{label}</p>
         {description && <p className="text-xs text-muted-foreground">{description}</p>}
       </div>
-      <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
   )
 }

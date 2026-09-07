@@ -1,5 +1,16 @@
+import { Mail } from 'lucide-react'
+
 import { Badge } from '@/components/ui/badge'
-import { ROLE_LABELS, type AuditAction, type OrderType, type Role } from '@/types/api'
+import {
+  FEATURE_LABELS,
+  FEATURES,
+  ROLE_LABELS,
+  type AuditAction,
+  type NotificationPrefs,
+  type OrderType,
+  type Role,
+  type UserPermissions,
+} from '@/types/api'
 
 export function OrderTypeBadge({ type }: { type: OrderType }) {
   return (
@@ -56,4 +67,48 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
 
 export function AuditActionBadge({ action }: { action: AuditAction }) {
   return <Badge variant={AUDIT_ACTION_VARIANTS[action]}>{AUDIT_ACTION_LABELS[action]}</Badge>
+}
+
+/** Compact "what can this user reach" summary — used on the Users list so
+ * per-user access set from the detail page is visible without opening it. */
+export function PermissionsSummary({ role, permissions }: { role: string; permissions: UserPermissions }) {
+  if (role === 'super_admin') {
+    return <span className="text-xs text-muted-foreground">Full access</span>
+  }
+  const enabled = FEATURES.filter((f) => permissions[f])
+  if (enabled.length === 0) {
+    return <span className="text-xs text-muted-foreground">No access</span>
+  }
+  return (
+    <div className="flex flex-wrap gap-1">
+      {enabled.map((f) => (
+        <Badge key={f} variant="gray" className="font-normal">
+          {FEATURE_LABELS[f]}
+        </Badge>
+      ))}
+    </div>
+  )
+}
+
+/** Compact "what does this user get alerted about" summary, mirroring
+ * PermissionsSummary — the mail icon is a placeholder for a future
+ * multi-channel indicator once phone/WhatsApp delivery ships. */
+export function NotificationsSummary({ notifications }: { notifications: NotificationPrefs }) {
+  const events: string[] = []
+  if (notifications.notifyNewOrder) events.push('New orders')
+  if (notifications.notifyContactSubmission) events.push('Contact submissions')
+
+  if (events.length === 0) {
+    return <span className="text-xs text-muted-foreground">Off</span>
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {notifications.channelEmail && <Mail className="h-3.5 w-3.5 text-muted-foreground" />}
+      {events.map((e) => (
+        <Badge key={e} variant="blue" className="font-normal">
+          {e}
+        </Badge>
+      ))}
+    </div>
+  )
 }

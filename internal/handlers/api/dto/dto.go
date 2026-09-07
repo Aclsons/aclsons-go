@@ -304,16 +304,60 @@ func FromOrderStatusHistories(history []models.OrderStatusHistory) []OrderStatus
 	return out
 }
 
-type AdminUser struct {
-	ID                int64   `json:"id"`
-	Email             string  `json:"email"`
-	Name              string  `json:"name"`
-	Role              string  `json:"role"`
-	AvatarURL         *string `json:"avatarUrl"`
-	MustResetPassword bool    `json:"mustResetPassword"`
+// UserPermissions mirrors services.AllFeatures as fixed, always-present
+// fields — a plain map would serialize fine too, but a struct keeps the
+// JSON shape self-documenting and typo-proof on the frontend.
+type UserPermissions struct {
+	Dashboard  bool `json:"dashboard"`
+	Products   bool `json:"products"`
+	Categories bool `json:"categories"`
+	Orders     bool `json:"orders"`
+	Customers  bool `json:"customers"`
+	Contact    bool `json:"contact"`
+	CMS        bool `json:"cms"`
 }
 
-func FromAdminUser(u models.AdminUser) AdminUser {
+func FromUserPermissions(p services.UserPermissions) UserPermissions {
+	return UserPermissions{
+		Dashboard:  p[services.FeatureDashboard],
+		Products:   p[services.FeatureProducts],
+		Categories: p[services.FeatureCategories],
+		Orders:     p[services.FeatureOrders],
+		Customers:  p[services.FeatureCustomers],
+		Contact:    p[services.FeatureContact],
+		CMS:        p[services.FeatureCMS],
+	}
+}
+
+type NotificationPrefs struct {
+	NotifyNewOrder          bool `json:"notifyNewOrder"`
+	NotifyContactSubmission bool `json:"notifyContactSubmission"`
+	ChannelEmail            bool `json:"channelEmail"`
+	ChannelPhone            bool `json:"channelPhone"`
+	ChannelWhatsApp         bool `json:"channelWhatsapp"`
+}
+
+func FromNotificationPrefs(p services.NotificationPrefs) NotificationPrefs {
+	return NotificationPrefs{
+		NotifyNewOrder:          p.NotifyNewOrder,
+		NotifyContactSubmission: p.NotifyContactSubmission,
+		ChannelEmail:            p.ChannelEmail,
+		ChannelPhone:            p.ChannelPhone,
+		ChannelWhatsApp:         p.ChannelWhatsApp,
+	}
+}
+
+type AdminUser struct {
+	ID                int64           `json:"id"`
+	Email             string          `json:"email"`
+	Name              string          `json:"name"`
+	Role              string          `json:"role"`
+	AvatarURL         *string         `json:"avatarUrl"`
+	MustResetPassword bool            `json:"mustResetPassword"`
+	Permissions       UserPermissions `json:"permissions"`
+}
+
+func FromAdminUser(u models.AdminUser, perms services.UserPermissions) AdminUser {
 	return AdminUser{
 		ID:                u.ID,
 		Email:             u.Email,
@@ -321,41 +365,40 @@ func FromAdminUser(u models.AdminUser) AdminUser {
 		Role:              u.Role,
 		AvatarURL:         utils.NullStr(u.AvatarURL),
 		MustResetPassword: u.MustResetPassword,
+		Permissions:       FromUserPermissions(perms),
 	}
 }
 
 // AdminUserSummary is the richer shape for the user-management list — includes
-// status/audit fields that /auth/me and /auth/login don't need to expose.
+// status/audit fields that /auth/me and /auth/login don't need to expose,
+// plus the effective permissions and notification prefs so the list page
+// can render both without a per-row detail fetch.
 type AdminUserSummary struct {
-	ID          int64   `json:"id"`
-	Email       string  `json:"email"`
-	Name        string  `json:"name"`
-	Role        string  `json:"role"`
-	IsActive    bool    `json:"isActive"`
-	LastLoginAt *string `json:"lastLoginAt"`
-	InvitedAt   *string `json:"invitedAt"`
-	CreatedAt   string  `json:"createdAt"`
+	ID            int64             `json:"id"`
+	Email         string            `json:"email"`
+	Name          string            `json:"name"`
+	Role          string            `json:"role"`
+	IsActive      bool              `json:"isActive"`
+	LastLoginAt   *string           `json:"lastLoginAt"`
+	InvitedAt     *string           `json:"invitedAt"`
+	CreatedAt     string            `json:"createdAt"`
+	Permissions   UserPermissions   `json:"permissions"`
+	Notifications NotificationPrefs `json:"notifications"`
 }
 
-func FromAdminUserSummary(u models.AdminUser) AdminUserSummary {
+func FromAdminUserSummary(u models.AdminUser, perms services.UserPermissions, notif services.NotificationPrefs) AdminUserSummary {
 	return AdminUserSummary{
-		ID:          u.ID,
-		Email:       u.Email,
-		Name:        u.Name,
-		Role:        u.Role,
-		IsActive:    u.IsActive,
-		LastLoginAt: utils.NullStr(u.LastLoginAt),
-		InvitedAt:   utils.NullStr(u.InvitedAt),
-		CreatedAt:   u.CreatedAt,
+		ID:            u.ID,
+		Email:         u.Email,
+		Name:          u.Name,
+		Role:          u.Role,
+		IsActive:      u.IsActive,
+		LastLoginAt:   utils.NullStr(u.LastLoginAt),
+		InvitedAt:     utils.NullStr(u.InvitedAt),
+		CreatedAt:     u.CreatedAt,
+		Permissions:   FromUserPermissions(perms),
+		Notifications: FromNotificationPrefs(notif),
 	}
-}
-
-func FromAdminUserSummaries(users []models.AdminUser) []AdminUserSummary {
-	out := make([]AdminUserSummary, 0, len(users))
-	for _, u := range users {
-		out = append(out, FromAdminUserSummary(u))
-	}
-	return out
 }
 
 type ContactSubmission struct {

@@ -29,6 +29,7 @@ import { Route as AuthenticatedProductsProductIdRouteImport } from './routes/_au
 import { Route as AuthenticatedProductsHistoryRouteImport } from './routes/_authenticated/products/history'
 import { Route as AuthenticatedProductsNewRouteImport } from './routes/_authenticated/products/new'
 import { Route as AuthenticatedUsersIndexRouteImport } from './routes/_authenticated/users/index'
+import { Route as AuthenticatedUsersUserIdRouteImport } from './routes/_authenticated/users/$userId'
 import { Route as AuthenticatedUsersHistoryRouteImport } from './routes/_authenticated/users/history'
 import { Route as AuthenticatedUsersNewRouteImport } from './routes/_authenticated/users/new'
 import { Route as AuthenticatedCmsFaqIndexRouteImport } from './routes/_authenticated/cms/faq/index'
@@ -156,6 +157,12 @@ const AuthenticatedUsersIndexRoute = AuthenticatedUsersIndexRouteImport.update({
   path: '/users/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedUsersUserIdRoute =
+  AuthenticatedUsersUserIdRouteImport.update({
+    id: '/users/$userId',
+    path: '/users/$userId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedUsersHistoryRoute =
   AuthenticatedUsersHistoryRouteImport.update({
     id: '/users/history',
@@ -253,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/products/history': typeof AuthenticatedProductsHistoryRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
+  '/users/$userId': typeof AuthenticatedUsersUserIdRoute
   '/users/history': typeof AuthenticatedUsersHistoryRoute
   '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories/': typeof AuthenticatedCategoriesIndexRoute
@@ -288,6 +296,7 @@ export interface FileRoutesByTo {
   '/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/products/history': typeof AuthenticatedProductsHistoryRoute
   '/products/new': typeof AuthenticatedProductsNewRoute
+  '/users/$userId': typeof AuthenticatedUsersUserIdRoute
   '/users/history': typeof AuthenticatedUsersHistoryRoute
   '/users/new': typeof AuthenticatedUsersNewRoute
   '/categories': typeof AuthenticatedCategoriesIndexRoute
@@ -325,6 +334,7 @@ export interface FileRoutesById {
   '/_authenticated/products/$productId': typeof AuthenticatedProductsProductIdRoute
   '/_authenticated/products/history': typeof AuthenticatedProductsHistoryRoute
   '/_authenticated/products/new': typeof AuthenticatedProductsNewRoute
+  '/_authenticated/users/$userId': typeof AuthenticatedUsersUserIdRoute
   '/_authenticated/users/history': typeof AuthenticatedUsersHistoryRoute
   '/_authenticated/users/new': typeof AuthenticatedUsersNewRoute
   '/_authenticated/categories/': typeof AuthenticatedCategoriesIndexRoute
@@ -362,6 +372,7 @@ export interface FileRouteTypes {
     | '/products/$productId'
     | '/products/history'
     | '/products/new'
+    | '/users/$userId'
     | '/users/history'
     | '/users/new'
     | '/categories/'
@@ -397,6 +408,7 @@ export interface FileRouteTypes {
     | '/products/$productId'
     | '/products/history'
     | '/products/new'
+    | '/users/$userId'
     | '/users/history'
     | '/users/new'
     | '/categories'
@@ -433,6 +445,7 @@ export interface FileRouteTypes {
     | '/_authenticated/products/$productId'
     | '/_authenticated/products/history'
     | '/_authenticated/products/new'
+    | '/_authenticated/users/$userId'
     | '/_authenticated/users/history'
     | '/_authenticated/users/new'
     | '/_authenticated/categories/'
@@ -602,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsersIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/users/$userId': {
+      id: '/_authenticated/users/$userId'
+      path: '/users/$userId'
+      fullPath: '/users/$userId'
+      preLoaderRoute: typeof AuthenticatedUsersUserIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/users/history': {
       id: '/_authenticated/users/history'
       path: '/users/history'
@@ -716,6 +736,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedProductsProductIdRoute: typeof AuthenticatedProductsProductIdRoute
   AuthenticatedProductsHistoryRoute: typeof AuthenticatedProductsHistoryRoute
   AuthenticatedProductsNewRoute: typeof AuthenticatedProductsNewRoute
+  AuthenticatedUsersUserIdRoute: typeof AuthenticatedUsersUserIdRoute
   AuthenticatedUsersHistoryRoute: typeof AuthenticatedUsersHistoryRoute
   AuthenticatedUsersNewRoute: typeof AuthenticatedUsersNewRoute
   AuthenticatedCategoriesIndexRoute: typeof AuthenticatedCategoriesIndexRoute
@@ -751,6 +772,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedProductsProductIdRoute: AuthenticatedProductsProductIdRoute,
   AuthenticatedProductsHistoryRoute: AuthenticatedProductsHistoryRoute,
   AuthenticatedProductsNewRoute: AuthenticatedProductsNewRoute,
+  AuthenticatedUsersUserIdRoute: AuthenticatedUsersUserIdRoute,
   AuthenticatedUsersHistoryRoute: AuthenticatedUsersHistoryRoute,
   AuthenticatedUsersNewRoute: AuthenticatedUsersNewRoute,
   AuthenticatedCategoriesIndexRoute: AuthenticatedCategoriesIndexRoute,

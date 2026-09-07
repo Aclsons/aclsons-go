@@ -6,9 +6,10 @@ import { toast } from 'sonner'
 import { me } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { deactivateUser, listUsers, reactivateUser, updateUserRole } from '@/api/users'
-import { ActiveBadge, RoleBadge } from '@/components/badges'
+import { ActiveBadge, NotificationsSummary, PermissionsSummary, RoleBadge } from '@/components/badges'
 import { Avatar } from '@/components/avatar'
 import { HistoryButton } from '@/components/audit/HistoryButton'
+import { DetailLink } from '@/components/detail-link'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -114,6 +115,8 @@ function UsersListPage() {
                       </HelpDialog>
                     </div>
                   </TableHead>
+                  <TableHead>Access</TableHead>
+                  <TableHead>Alerts</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Last sign-in</TableHead>
                   <TableHead />
@@ -121,21 +124,21 @@ function UsersListPage() {
               </TableHeader>
               <TableBody>
                 {pageItems.length === 0 ? (
-                  <EmptyTableRow colSpan={6}>No users yet</EmptyTableRow>
+                  <EmptyTableRow colSpan={8}>No users yet</EmptyTableRow>
                 ) : (
                   pageItems.map((u) => {
                 const isSelf = u.id === currentUser?.user.id
                 return (
                   <TableRow key={u.id}>
-                    <TableCell className="font-medium">
+                    <TableCell className="py-4 font-medium">
                       <div className="flex items-center gap-2.5">
                         <Avatar name={u.name} email={u.email} size="sm" />
                         {u.name}
                         <RoleBadge role={u.role} />
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{u.email}</TableCell>
-                    <TableCell>
+                    <TableCell className="py-4 font-mono text-xs">{u.email}</TableCell>
+                    <TableCell className="py-4">
                       {isSelf ? (
                         <RoleBadge role={u.role} />
                       ) : (
@@ -156,27 +159,36 @@ function UsersListPage() {
                         </Select>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="max-w-[220px] py-4">
+                      <PermissionsSummary role={u.role} permissions={u.permissions} />
+                    </TableCell>
+                    <TableCell className="max-w-[180px] py-4">
+                      <NotificationsSummary notifications={u.notifications} />
+                    </TableCell>
+                    <TableCell className="py-4">
                       <ActiveBadge active={u.isActive} />
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
+                    <TableCell className="py-4 font-mono text-xs text-muted-foreground">
                       {u.lastLoginAt ? formatDate(u.lastLoginAt) : 'Never'}
                     </TableCell>
-                    <TableCell className="text-right">
-                      {isSelf ? null : u.isActive ? (
-                        <Button variant="outline" size="sm" onClick={() => setDeactivateTarget(u)}>
-                          Deactivate
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={reactivateMutation.isPending}
-                          onClick={() => reactivateMutation.mutate(u.id)}
-                        >
-                          Reactivate
-                        </Button>
-                      )}
+                    <TableCell className="py-4 text-right">
+                      <div className="flex items-center justify-end gap-3">
+                        <DetailLink to="/users/$userId" params={{ userId: String(u.id) }} />
+                        {isSelf ? null : u.isActive ? (
+                          <Button variant="outline" size="sm" onClick={() => setDeactivateTarget(u)}>
+                            Deactivate
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={reactivateMutation.isPending}
+                            onClick={() => reactivateMutation.mutate(u.id)}
+                          >
+                            Reactivate
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 )

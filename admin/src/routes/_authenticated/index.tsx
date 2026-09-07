@@ -9,13 +9,29 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { formatRupees, paiseToRupeesString } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+// First landing page for a user who can't see the dashboard — either an
+// editor (role never includes it) or an admin whose dashboard permission
+// was explicitly turned off from the Users detail page.
+const FEATURE_FALLBACK_PATH: Record<string, string> = {
+  products: '/products',
+  orders: '/orders',
+  customers: '/customers',
+  categories: '/categories',
+  contact: '/contact',
+  cms: '/cms/hero',
+}
+
 export const Route = createFileRoute('/_authenticated/')({
   beforeLoad: async ({ context }) => {
-    // Editors can't see the dashboard (orders/sales data) — send them
-    // straight to the one section they actually have access to.
     const { user } = await context.queryClient.ensureQueryData({ queryKey: ['me'], queryFn: me })
     if (user.role === 'editor') {
       throw redirect({ to: '/cms/hero' })
+    }
+    if (!user.permissions.dashboard) {
+      const fallback = Object.entries(FEATURE_FALLBACK_PATH).find(
+        ([feature]) => user.permissions[feature as keyof typeof user.permissions],
+      )
+      throw redirect({ to: fallback ? fallback[1] : '/cms/hero' })
     }
   },
   component: DashboardPage,

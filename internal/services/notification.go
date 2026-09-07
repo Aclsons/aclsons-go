@@ -6,21 +6,22 @@ import (
 )
 
 type NotificationService struct {
-	db       *sql.DB
-	email    *EmailService
-	whatsapp *WhatsAppService
+	db         *sql.DB
+	email      *EmailService
+	whatsapp   *WhatsAppService
+	adminNotif *AdminNotificationService
 }
 
-func NewNotificationService(db *sql.DB, email *EmailService, whatsapp *WhatsAppService) *NotificationService {
-	return &NotificationService{db: db, email: email, whatsapp: whatsapp}
+func NewNotificationService(db *sql.DB, email *EmailService, whatsapp *WhatsAppService, adminNotif *AdminNotificationService) *NotificationService {
+	return &NotificationService{db: db, email: email, whatsapp: whatsapp, adminNotif: adminNotif}
 }
 
 type notificationRecipient struct {
-	Name         string
-	Email        sql.NullString
-	Phone        sql.NullString
-	NotifyEmail  bool
-	NotifyWA     bool
+	Name        string
+	Email       sql.NullString
+	Phone       sql.NullString
+	NotifyEmail bool
+	NotifyWA    bool
 }
 
 func (s *NotificationService) getRecipients() []notificationRecipient {
@@ -59,6 +60,14 @@ func (s *NotificationService) NotifyNewOrder(orderNumber, shopperName, total, or
 				}
 			}
 		}
+
+		if s.email.Enabled() {
+			for _, adminEmail := range s.adminNotif.recipientsFor("new_order") {
+				if err := s.email.SendOrderConfirmation(adminEmail, orderNumber, shopperName, total, orderType); err != nil {
+					log.Printf("admin order notification failed for %s: %v", adminEmail, err)
+				}
+			}
+		}
 	}()
 }
 
@@ -70,6 +79,14 @@ func (s *NotificationService) NotifyContactForm(name, email, message string) {
 			if r.NotifyEmail && r.Email.Valid && s.email.Enabled() {
 				if err := s.email.SendContactAlert(r.Email.String, name, email, message); err != nil {
 					log.Printf("contact email notification failed for %s: %v", r.Email.String, err)
+				}
+			}
+		}
+
+		if s.email.Enabled() {
+			for _, adminEmail := range s.adminNotif.recipientsFor("contact_submission") {
+				if err := s.email.SendContactAlert(adminEmail, name, email, message); err != nil {
+					log.Printf("admin contact notification failed for %s: %v", adminEmail, err)
 				}
 			}
 		}

@@ -70,9 +70,11 @@ func main() {
 	customerOTPSvc := services.NewCustomerOTPService(db)
 	emailSvc := services.NewEmailService(cfg.ResendAPIKey, cfg.AdminURL)
 	whatsappSvc := services.NewWhatsAppService(cfg.TwilioAccountSID, cfg.TwilioAuthToken, cfg.TwilioWhatsAppFrom)
-	notificationSvc := services.NewNotificationService(db, emailSvc, whatsappSvc)
+	adminNotifSvc := services.NewAdminNotificationService(db)
+	notificationSvc := services.NewNotificationService(db, emailSvc, whatsappSvc, adminNotifSvc)
 	uploadSvc := services.NewUploadService(cfg.UploadDir)
 	auditSvc := services.NewAuditService(db)
+	permSvc := services.NewPermissionService(db)
 
 	// Public API handlers
 	homeH := apiPublic.NewHomeHandler(productSvc, categorySvc, cmsSvc)
@@ -88,7 +90,7 @@ func main() {
 	customerCartH := apiCustomer.NewCartHandler(cartSvc)
 
 	// Admin API handlers
-	authH := apiAdmin.NewAuthHandler(authSvc)
+	authH := apiAdmin.NewAuthHandler(authSvc, permSvc)
 	dashboardH := apiAdmin.NewDashboardHandler(dashboardSvc)
 	adminProductsH := apiAdmin.NewProductsHandler(productSvc, categorySvc, auditSvc)
 	adminOrdersH := apiAdmin.NewOrdersHandler(orderSvc, auditSvc)
@@ -97,7 +99,7 @@ func main() {
 	adminCMSH := apiAdmin.NewCMSHandler(cmsSvc, auditSvc)
 	adminContactH := apiAdmin.NewContactHandler(contactSvc)
 	uploadH := apiAdmin.NewUploadHandler(uploadSvc)
-	usersH := apiAdmin.NewUsersHandler(authSvc, emailSvc, auditSvc)
+	usersH := apiAdmin.NewUsersHandler(authSvc, emailSvc, auditSvc, permSvc, adminNotifSvc)
 	auditH := apiAdmin.NewAuditHandler(auditSvc)
 
 	// Router
@@ -193,50 +195,73 @@ func main() {
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.RequirePasswordSet)
 
-					// Operational admin: dashboard, catalog, orders, contact inbox
+					// Operational admin: dashboard, catalog, orders, contact inbox.
+					// Each resource gets its own RequirePermission wrap on top of
+					// the shared role check, so a per-user permission override
+					// (see services.PermissionService) can narrow within it —
+					// e.g. an admin who shouldn't see Orders.
 					r.Group(func(r chi.Router) {
 						r.Use(middleware.RequireRole(services.RoleSuperAdmin, services.RoleAdmin))
 
-						r.Get("/dashboard", dashboardH.Get)
+						r.Group(func(r chi.Router) {
+							r.Use(middleware.RequirePermission(permSvc, services.FeatureDashboard))
+							r.Get("/dashboard", dashboardH.Get)
+						})
 
-						r.Get("/products", adminProductsH.List)
-						r.Get("/products/export", adminProductsH.Export)
-						r.Post("/products", adminProductsH.Create)
-						r.Get("/products/{id}", adminProductsH.Get)
-						r.Put("/products/{id}", adminProductsH.Update)
-						r.Delete("/products/{id}", adminProductsH.Delete)
-						r.Post("/products/{id}/toggle-featured", adminProductsH.ToggleFeatured)
-						r.Post("/products/{id}/images", adminProductsH.AddImage)
-						r.Delete("/products/{id}/images/{imageId}", adminProductsH.DeleteImage)
-						r.Put("/products/{id}/images/reorder", adminProductsH.ReorderImages)
+						r.Group(func(r chi.Router) {
+							r.Use(middleware.RequirePermission(permSvc, services.FeatureProducts))
+							r.Get("/products", adminProductsH.List)
+							r.Get("/products/export", adminProductsH.Export)
+							r.Post("/products", adminProductsH.Create)
+							r.Get("/products/{id}", adminProductsH.Get)
+							r.Put("/products/{id}", adminProductsH.Update)
+							r.Delete("/products/{id}", adminProductsH.Delete)
+							r.Post("/products/{id}/toggle-featured", adminProductsH.ToggleFeatured)
+							r.Post("/products/{id}/images", adminProductsH.AddImage)
+							r.Delete("/products/{id}/images/{imageId}", adminProductsH.DeleteImage)
+							r.Put("/products/{id}/images/reorder", adminProductsH.ReorderImages)
+						})
 
-						r.Get("/categories", adminCategoriesH.List)
-						r.Post("/categories", adminCategoriesH.Create)
-						r.Get("/categories/{id}", adminCategoriesH.Get)
-						r.Put("/categories/{id}", adminCategoriesH.Update)
-						r.Delete("/categories/{id}", adminCategoriesH.Delete)
-						r.Put("/categories/{id}/order", adminCategoriesH.UpdateOrder)
+						r.Group(func(r chi.Router) {
+							r.Use(middleware.RequirePermission(permSvc, services.FeatureCategories))
+							r.Get("/categories", adminCategoriesH.List)
+							r.Post("/categories", adminCategoriesH.Create)
+							r.Get("/categories/{id}", adminCategoriesH.Get)
+							r.Put("/categories/{id}", adminCategoriesH.Update)
+							r.Delete("/categories/{id}", adminCategoriesH.Delete)
+							r.Put("/categories/{id}/order", adminCategoriesH.UpdateOrder)
+						})
 
-						r.Get("/orders", adminOrdersH.List)
-						r.Get("/orders/export", adminOrdersH.Export)
-						r.Get("/orders/{id}", adminOrdersH.Get)
-						r.Post("/orders/{id}/status", adminOrdersH.UpdateStatus)
-						r.Put("/orders/{id}/notes", adminOrdersH.UpdateNotes)
-						r.Delete("/orders/{id}", adminOrdersH.Delete)
+						r.Group(func(r chi.Router) {
+							r.Use(middleware.RequirePermission(permSvc, services.FeatureOrders))
+							r.Get("/orders", adminOrdersH.List)
+							r.Get("/orders/export", adminOrdersH.Export)
+							r.Get("/orders/{id}", adminOrdersH.Get)
+							r.Post("/orders/{id}/status", adminOrdersH.UpdateStatus)
+							r.Put("/orders/{id}/notes", adminOrdersH.UpdateNotes)
+							r.Delete("/orders/{id}", adminOrdersH.Delete)
+						})
 
-						r.Get("/customers", adminCustomersH.List)
-						r.Get("/customers/{id}", adminCustomersH.Get)
-						r.Get("/customers/{id}/orders", adminCustomersH.Orders)
-						r.Get("/customers/{id}/cart", adminCustomersH.Cart)
-						r.Get("/customers/{id}/addresses", adminCustomersH.Addresses)
+						r.Group(func(r chi.Router) {
+							r.Use(middleware.RequirePermission(permSvc, services.FeatureCustomers))
+							r.Get("/customers", adminCustomersH.List)
+							r.Get("/customers/{id}", adminCustomersH.Get)
+							r.Get("/customers/{id}/orders", adminCustomersH.Orders)
+							r.Get("/customers/{id}/cart", adminCustomersH.Cart)
+							r.Get("/customers/{id}/addresses", adminCustomersH.Addresses)
+						})
 
-						r.Get("/contact-submissions", adminContactH.List)
-						r.Put("/contact-submissions/{id}/read", adminContactH.MarkRead)
+						r.Group(func(r chi.Router) {
+							r.Use(middleware.RequirePermission(permSvc, services.FeatureContact))
+							r.Get("/contact-submissions", adminContactH.List)
+							r.Put("/contact-submissions/{id}/read", adminContactH.MarkRead)
+						})
 					})
 
 					// CMS content: super admin, admin, and CMS-only editors
 					r.Group(func(r chi.Router) {
 						r.Use(middleware.RequireRole(services.RoleSuperAdmin, services.RoleAdmin, services.RoleEditor))
+						r.Use(middleware.RequirePermission(permSvc, services.FeatureCMS))
 
 						r.Get("/cms/hero", adminCMSH.HeroList)
 						r.Post("/cms/hero", adminCMSH.HeroCreate)
@@ -264,15 +289,22 @@ func main() {
 						r.Delete("/uploads", uploadH.Delete)
 					})
 
-					// User & role management: super admin only
+					// User & role management, incl. per-user feature/notification
+					// settings: super admin only. Not itself a togglable feature —
+					// only a super admin can ever reach this group, and letting
+					// permissions gate access to the permission editor would be
+					// a lockout risk.
 					r.Group(func(r chi.Router) {
 						r.Use(middleware.RequireRole(services.RoleSuperAdmin))
 
 						r.Get("/users", usersH.List)
 						r.Post("/users/invite", usersH.Invite)
+						r.Get("/users/{id}", usersH.Get)
 						r.Put("/users/{id}/role", usersH.UpdateRole)
 						r.Post("/users/{id}/deactivate", usersH.Deactivate)
 						r.Post("/users/{id}/reactivate", usersH.Reactivate)
+						r.Put("/users/{id}/permissions", usersH.UpdatePermissions)
+						r.Put("/users/{id}/notifications", usersH.UpdateNotifications)
 					})
 
 					// Edit history — read access follows the broadest existing
