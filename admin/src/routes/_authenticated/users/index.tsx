@@ -1,25 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { me } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { deactivateUser, listUsers, reactivateUser, updateUserRole } from '@/api/users'
+import { listUsers, updateUserRole } from '@/api/users'
 import { ActiveBadge, NotificationsSummary, PermissionsSummary, RoleBadge } from '@/components/badges'
 import { Avatar } from '@/components/avatar'
 import { HistoryButton } from '@/components/audit/HistoryButton'
 import { DetailLink } from '@/components/detail-link'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { HelpDialog, HelpSection } from '@/components/help-dialog'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
@@ -28,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate } from '@/lib/format'
 import { usePagination } from '@/lib/pagination'
-import { ROLES, ROLE_DETAILS, ROLE_LABELS, type AdminUserSummary, type Role } from '@/types/api'
+import { ROLES, ROLE_DETAILS, ROLE_LABELS, type Role } from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated/users/')({
   beforeLoad: async ({ context }) => {
@@ -43,7 +32,6 @@ export const Route = createFileRoute('/_authenticated/users/')({
 function UsersListPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [deactivateTarget, setDeactivateTarget] = useState<AdminUserSummary | null>(null)
 
   const { data: currentUser } = useQuery({ queryKey: ['me'], queryFn: me })
   const { data: users, isLoading } = useQuery({ queryKey: ['users'], queryFn: listUsers })
@@ -57,30 +45,6 @@ function UsersListPage() {
       toast.success('Role updated')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update role'),
-  })
-
-  const deactivateMutation = useMutation({
-    mutationFn: (id: number) => deactivateUser(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-      queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
-      toast.success('User deactivated')
-      setDeactivateTarget(null)
-    },
-    onError: (err) => {
-      toast.error(err instanceof ApiError ? err.message : 'Failed to deactivate user')
-      setDeactivateTarget(null)
-    },
-  })
-
-  const reactivateMutation = useMutation({
-    mutationFn: (id: number) => reactivateUser(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] })
-      queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
-      toast.success('User reactivated')
-    },
-    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to reactivate user'),
   })
 
   return (
@@ -104,7 +68,6 @@ function UsersListPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
                   <TableHead>
                     <div className="flex items-center gap-1.5">
                       Role
@@ -124,7 +87,7 @@ function UsersListPage() {
               </TableHeader>
               <TableBody>
                 {pageItems.length === 0 ? (
-                  <EmptyTableRow colSpan={8}>No users yet</EmptyTableRow>
+                  <EmptyTableRow colSpan={7}>No users yet</EmptyTableRow>
                 ) : (
                   pageItems.map((u) => {
                 const isSelf = u.id === currentUser?.user.id
@@ -133,11 +96,12 @@ function UsersListPage() {
                     <TableCell className="py-4 font-medium">
                       <div className="flex items-center gap-2.5">
                         <Avatar name={u.name} email={u.email} size="sm" />
-                        {u.name}
-                        <RoleBadge role={u.role} />
+                        <div className="min-w-0">
+                          <p>{u.name}</p>
+                          <p className="font-mono text-xs font-normal text-muted-foreground">{u.email}</p>
+                        </div>
                       </div>
                     </TableCell>
-                    <TableCell className="py-4 font-mono text-xs">{u.email}</TableCell>
                     <TableCell className="py-4">
                       {isSelf ? (
                         <RoleBadge role={u.role} />
@@ -172,23 +136,7 @@ function UsersListPage() {
                       {u.lastLoginAt ? formatDate(u.lastLoginAt) : 'Never'}
                     </TableCell>
                     <TableCell className="py-4 text-right">
-                      <div className="flex items-center justify-end gap-3">
-                        <DetailLink to="/users/$userId" params={{ userId: String(u.id) }} />
-                        {isSelf ? null : u.isActive ? (
-                          <Button variant="outline" size="sm" onClick={() => setDeactivateTarget(u)}>
-                            Deactivate
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={reactivateMutation.isPending}
-                            onClick={() => reactivateMutation.mutate(u.id)}
-                          >
-                            Reactivate
-                          </Button>
-                        )}
-                      </div>
+                      <DetailLink to="/users/$userId" params={{ userId: String(u.id) }} />
                     </TableCell>
                   </TableRow>
                 )
@@ -198,25 +146,6 @@ function UsersListPage() {
             </Table>
         </ListShell>
       )}
-
-      <AlertDialog open={deactivateTarget !== null} onOpenChange={(open) => !open && setDeactivateTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Deactivate {deactivateTarget?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              They'll immediately lose access to the admin panel. You can reactivate them at any time.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deactivateTarget && deactivateMutation.mutate(deactivateTarget.id)}
-            >
-              Deactivate
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }

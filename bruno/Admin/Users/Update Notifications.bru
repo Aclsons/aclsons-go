@@ -20,26 +20,27 @@ body:json {
     "notifyContactSubmission": false,
     "channelEmail": true,
     "channelPhone": false,
-    "channelWhatsapp": false
+    "channelWhatsapp": false,
+    "channelTelegram": false
   }
 }
 
 docs {
   Role: **super_admin only**. Sets this user's alert subscriptions — full
-  replace of all five booleans every time, same convention as Update
+  replace of all six booleans every time, same convention as Update
   Permissions.
 
   `notifyNewOrder`/`notifyContactSubmission` are the events; `channelEmail`/
-  `channelPhone`/`channelWhatsapp` are the delivery channels. A user only
-  actually gets an email for an event when **both** that event and
-  `channelEmail` are true — `services.AdminNotificationService.recipientsFor`
-  requires both.
+  `channelPhone`/`channelWhatsapp`/`channelTelegram` are the delivery
+  channels. A user only actually gets an email for an event when **both**
+  that event and `channelEmail` are true —
+  `services.AdminNotificationService.recipientsFor` requires both.
 
-  `channelPhone`/`channelWhatsapp` are accepted and stored (the columns
-  exist, no future migration needed) but delivery isn't implemented yet —
-  the admin UI keeps those two toggles disabled with a "Coming soon" label,
-  so in practice they're always `false` today. Sending `true` for either
-  doesn't error, it just has no effect.
+  `channelPhone`/`channelWhatsapp`/`channelTelegram` are accepted and stored
+  (the columns exist, no future migration needed) but delivery isn't
+  implemented yet — the admin UI keeps those three toggles disabled with a
+  "Coming soon" label, so in practice they're always `false` today. Sending
+  `true` for any of them doesn't error, it just has no effect.
 
   This is additive to the older `notification_recipients` table (a flat,
   admin-panel-invisible list unrelated to admin accounts) — new-order and

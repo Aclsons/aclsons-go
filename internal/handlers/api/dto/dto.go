@@ -335,6 +335,7 @@ type NotificationPrefs struct {
 	ChannelEmail            bool `json:"channelEmail"`
 	ChannelPhone            bool `json:"channelPhone"`
 	ChannelWhatsApp         bool `json:"channelWhatsapp"`
+	ChannelTelegram         bool `json:"channelTelegram"`
 }
 
 func FromNotificationPrefs(p services.NotificationPrefs) NotificationPrefs {
@@ -344,6 +345,7 @@ func FromNotificationPrefs(p services.NotificationPrefs) NotificationPrefs {
 		ChannelEmail:            p.ChannelEmail,
 		ChannelPhone:            p.ChannelPhone,
 		ChannelWhatsApp:         p.ChannelWhatsApp,
+		ChannelTelegram:         p.ChannelTelegram,
 	}
 }
 

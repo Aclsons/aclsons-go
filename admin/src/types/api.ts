@@ -192,6 +192,7 @@ export interface NotificationPrefs {
   channelEmail: boolean
   channelPhone: boolean
   channelWhatsapp: boolean
+  channelTelegram: boolean
 }
 
 export interface AdminUser {

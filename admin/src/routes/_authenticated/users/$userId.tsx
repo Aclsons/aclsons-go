@@ -1,12 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { MessageCircle, Phone } from 'lucide-react'
+import { Mail, MessageCircle, Phone, Send } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { me } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { getUser, updateUserNotifications, updateUserPermissions } from '@/api/users'
+import {
+  deactivateUser,
+  getUser,
+  reactivateUser,
+  updateUserNotifications,
+  updateUserPermissions,
+  updateUserRole,
+} from '@/api/users'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { AuditHistory } from '@/components/audit/AuditHistory'
 import { Avatar } from '@/components/avatar'
 import { ActiveBadge, RoleBadge } from '@/components/badges'
@@ -14,9 +31,19 @@ import { BackButton } from '@/components/back-button'
 import { Button } from '@/components/ui/button'
 import { FormSection, ToggleRow } from '@/components/form-section'
 import { Card, CardContent } from '@/components/ui/card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDate } from '@/lib/format'
-import { FEATURES, FEATURE_LABELS, ROLE_FEATURE_CEILING, type NotificationPrefs, type UserPermissions } from '@/types/api'
+import {
+  FEATURES,
+  FEATURE_LABELS,
+  ROLES,
+  ROLE_FEATURE_CEILING,
+  ROLE_LABELS,
+  type NotificationPrefs,
+  type Role,
+  type UserPermissions,
+} from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated/users/$userId')({
   beforeLoad: async ({ context }) => {
@@ -32,7 +59,9 @@ function UserDetailPage() {
   const { userId } = Route.useParams()
   const id = Number(userId)
   const queryClient = useQueryClient()
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false)
 
+  const { data: currentUser } = useQuery({ queryKey: ['me'], queryFn: me })
   const { data: user, isLoading } = useQuery({ queryKey: ['users', id], queryFn: () => getUser(id) })
 
   const [permissions, setPermissions] = useState<UserPermissions | null>(null)
@@ -50,6 +79,37 @@ function UserDetailPage() {
     queryClient.invalidateQueries({ queryKey: ['users', id] })
     queryClient.invalidateQueries({ queryKey: ['audit', 'admin_user'] })
   }
+
+  const roleMutation = useMutation({
+    mutationFn: (role: Role) => updateUserRole(id, role),
+    onSuccess: () => {
+      invalidate()
+      toast.success('Role updated')
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to update role'),
+  })
+
+  const deactivateMutation = useMutation({
+    mutationFn: () => deactivateUser(id),
+    onSuccess: () => {
+      invalidate()
+      toast.success('User deactivated')
+      setConfirmDeactivate(false)
+    },
+    onError: (err) => {
+      toast.error(err instanceof ApiError ? err.message : 'Failed to deactivate user')
+      setConfirmDeactivate(false)
+    },
+  })
+
+  const reactivateMutation = useMutation({
+    mutationFn: () => reactivateUser(id),
+    onSuccess: () => {
+      invalidate()
+      toast.success('User reactivated')
+    },
+    onError: (err) => toast.error(err instanceof ApiError ? err.message : 'Failed to reactivate user'),
+  })
 
   const permissionsMutation = useMutation({
     mutationFn: (p: UserPermissions) => updateUserPermissions(id, p),
@@ -73,17 +133,51 @@ function UserDetailPage() {
     return <p className="text-sm text-muted-foreground">Loading…</p>
   }
 
+  const isSelf = user.id === currentUser?.user.id
   const isSuperAdmin = user.role === 'super_admin'
   const availableFeatures = ROLE_FEATURE_CEILING[user.role as keyof typeof ROLE_FEATURE_CEILING] ?? FEATURES
 
   return (
     <div className="space-y-6">
       <BackButton />
-      <div className="flex flex-wrap items-center gap-3">
-        <Avatar name={user.name} email={user.email} size="lg" />
-        <h1 className="text-xl font-semibold">{user.name}</h1>
-        <RoleBadge role={user.role} />
-        <ActiveBadge active={user.isActive} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Avatar name={user.name} email={user.email} size="lg" />
+          <h1 className="text-xl font-semibold">{user.name}</h1>
+          {isSelf ? (
+            <RoleBadge role={user.role} />
+          ) : (
+            <Select value={user.role} onValueChange={(role) => roleMutation.mutate(role as Role)}>
+              <SelectTrigger className="h-8 w-40 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ROLES.map((role) => (
+                  <SelectItem key={role} value={role}>
+                    {ROLE_LABELS[role]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <ActiveBadge active={user.isActive} />
+        </div>
+
+        {!isSelf &&
+          (user.isActive ? (
+            <Button variant="outline" size="sm" onClick={() => setConfirmDeactivate(true)}>
+              Deactivate
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={reactivateMutation.isPending}
+              onClick={() => reactivateMutation.mutate()}
+            >
+              Reactivate
+            </Button>
+          ))}
       </div>
 
       <Card>
@@ -174,20 +268,38 @@ function UserDetailPage() {
             />
 
             <div className="border-t pt-5">
-              <p className="mb-1 text-sm font-medium text-foreground">Channels</p>
-              <p className="mb-3 flex items-center gap-1 text-xs text-muted-foreground">
-                <Phone className="h-3 w-3" />
-                <MessageCircle className="h-3 w-3" />
-                Phone and WhatsApp delivery aren't wired up yet — email is the only active channel.
-              </p>
+              <p className="mb-3 text-sm font-medium text-foreground">Channels</p>
               <div className="space-y-4">
                 <ToggleRow
                   label="Email"
+                  icon={Mail}
                   checked={notifications.channelEmail}
                   onCheckedChange={(checked) => setNotifications({ ...notifications, channelEmail: checked })}
                 />
-                <ToggleRow label="Phone (SMS)" description="Coming soon" disabled checked={false} onCheckedChange={() => {}} />
-                <ToggleRow label="WhatsApp" description="Coming soon" disabled checked={false} onCheckedChange={() => {}} />
+                <ToggleRow
+                  label="Phone (SMS)"
+                  description="Coming soon"
+                  icon={Phone}
+                  disabled
+                  checked={false}
+                  onCheckedChange={() => {}}
+                />
+                <ToggleRow
+                  label="WhatsApp"
+                  description="Coming soon"
+                  icon={MessageCircle}
+                  disabled
+                  checked={false}
+                  onCheckedChange={() => {}}
+                />
+                <ToggleRow
+                  label="Telegram"
+                  description="Coming soon"
+                  icon={Send}
+                  disabled
+                  checked={false}
+                  onCheckedChange={() => {}}
+                />
               </div>
             </div>
           </FormSection>
@@ -197,6 +309,21 @@ function UserDetailPage() {
           <AuditHistory entityType="admin_user" entityId={id} />
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={confirmDeactivate} onOpenChange={setConfirmDeactivate}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Deactivate {user.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They'll immediately lose access to the admin panel. You can reactivate them at any time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => deactivateMutation.mutate()}>Deactivate</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

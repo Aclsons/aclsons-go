@@ -255,11 +255,12 @@ type notificationsRequest struct {
 	ChannelEmail            bool `json:"channelEmail"`
 	ChannelPhone            bool `json:"channelPhone"`
 	ChannelWhatsApp         bool `json:"channelWhatsapp"`
+	ChannelTelegram         bool `json:"channelTelegram"`
 }
 
 // UpdateNotifications handles PUT /api/admin/users/{id}/notifications. Super
-// admin only. Phone/WhatsApp are accepted and stored even though the admin
-// UI currently keeps those toggles disabled — see AdminNotificationService.
+// admin only. Phone/WhatsApp/Telegram are accepted and stored even though
+// the admin UI currently keeps those toggles disabled — see AdminNotificationService.
 func (h *UsersHandler) UpdateNotifications(w http.ResponseWriter, r *http.Request) {
 	id, _ := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	var req notificationsRequest
@@ -278,6 +279,7 @@ func (h *UsersHandler) UpdateNotifications(w http.ResponseWriter, r *http.Reques
 	prefs := services.NotificationPrefs{
 		NotifyNewOrder: req.NotifyNewOrder, NotifyContactSubmission: req.NotifyContactSubmission,
 		ChannelEmail: req.ChannelEmail, ChannelPhone: req.ChannelPhone, ChannelWhatsApp: req.ChannelWhatsApp,
+		ChannelTelegram: req.ChannelTelegram,
 	}
 	if err := h.notif.Set(id, prefs, actorID); err != nil {
 		utils.WriteError(w, http.StatusInternalServerError, "failed to update notification settings")

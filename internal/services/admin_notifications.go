@@ -3,15 +3,17 @@ package services
 import "database/sql"
 
 // NotificationPrefs is one admin user's alert subscription: which events
-// they want to hear about, and through which channels. Phone/WhatsApp exist
-// as columns already (no schema change needed later) but the admin UI keeps
-// them disabled until those delivery paths are actually wired up.
+// they want to hear about, and through which channels. Phone/WhatsApp/
+// Telegram exist as columns already (no schema change needed later) but the
+// admin UI keeps them disabled until those delivery paths are actually
+// wired up.
 type NotificationPrefs struct {
 	NotifyNewOrder          bool
 	NotifyContactSubmission bool
 	ChannelEmail            bool
 	ChannelPhone            bool
 	ChannelWhatsApp         bool
+	ChannelTelegram         bool
 }
 
 type AdminNotificationService struct {
@@ -27,9 +29,9 @@ func NewAdminNotificationService(db *sql.DB) *AdminNotificationService {
 func (s *AdminNotificationService) Get(userID int64) (NotificationPrefs, error) {
 	var p NotificationPrefs
 	err := s.db.QueryRow(`
-		SELECT notify_new_order, notify_contact_submission, channel_email, channel_phone, channel_whatsapp
+		SELECT notify_new_order, notify_contact_submission, channel_email, channel_phone, channel_whatsapp, channel_telegram
 		FROM admin_user_notification_prefs WHERE admin_user_id = ?
-	`, userID).Scan(&p.NotifyNewOrder, &p.NotifyContactSubmission, &p.ChannelEmail, &p.ChannelPhone, &p.ChannelWhatsApp)
+	`, userID).Scan(&p.NotifyNewOrder, &p.NotifyContactSubmission, &p.ChannelEmail, &p.ChannelPhone, &p.ChannelWhatsApp, &p.ChannelTelegram)
 	if err == sql.ErrNoRows {
 		return NotificationPrefs{ChannelEmail: true}, nil
 	}
@@ -39,23 +41,24 @@ func (s *AdminNotificationService) Get(userID int64) (NotificationPrefs, error) 
 	return p, nil
 }
 
-// Set upserts a user's notification prefs. Phone/WhatsApp are persisted as
-// sent even though the admin UI currently keeps those toggles disabled —
-// they'll just never be true until that UI restriction is lifted.
+// Set upserts a user's notification prefs. Phone/WhatsApp/Telegram are
+// persisted as sent even though the admin UI currently keeps those toggles
+// disabled — they'll just never be true until that UI restriction is lifted.
 func (s *AdminNotificationService) Set(userID int64, p NotificationPrefs, actorID int64) error {
 	_, err := s.db.Exec(`
 		INSERT INTO admin_user_notification_prefs
-			(admin_user_id, notify_new_order, notify_contact_submission, channel_email, channel_phone, channel_whatsapp, updated_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
+			(admin_user_id, notify_new_order, notify_contact_submission, channel_email, channel_phone, channel_whatsapp, channel_telegram, updated_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(admin_user_id) DO UPDATE SET
 			notify_new_order = excluded.notify_new_order,
 			notify_contact_submission = excluded.notify_contact_submission,
 			channel_email = excluded.channel_email,
 			channel_phone = excluded.channel_phone,
 			channel_whatsapp = excluded.channel_whatsapp,
+			channel_telegram = excluded.channel_telegram,
 			updated_at = datetime('now'),
 			updated_by = excluded.updated_by
-	`, userID, p.NotifyNewOrder, p.NotifyContactSubmission, p.ChannelEmail, p.ChannelPhone, p.ChannelWhatsApp, actorID)
+	`, userID, p.NotifyNewOrder, p.NotifyContactSubmission, p.ChannelEmail, p.ChannelPhone, p.ChannelWhatsApp, p.ChannelTelegram, actorID)
 	return err
 }
 
