@@ -1,0 +1,25 @@
+meta {
+  name: Logout
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/customer/auth/logout
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+docs {
+  Deletes the current session server-side and clears the `customer_token`
+  cookie.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

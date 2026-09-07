@@ -1,0 +1,36 @@
+meta {
+  name: Signup Request OTP
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/customer/auth/signup/request-otp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{customerEmail}}"
+  }
+}
+
+docs {
+  Starts signup: finds or creates a shadow customer for this email (the
+  same find-or-create checkout itself uses, so an email that already
+  ordered as a guest is recognized here) and emails a 6-digit code.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "a valid email is required" }
+  { "error": "an account with this email already exists — please log in instead" }
+  ```
+  The second one fires when the customer has already claimed this account
+  (has a password set) — signup isn't for existing accounts.
+}

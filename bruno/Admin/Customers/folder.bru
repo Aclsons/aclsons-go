@@ -1,0 +1,20 @@
+meta {
+  name: Customers
+}
+
+docs {
+  # Customers
+
+  Read-only visibility into storefront accounts — `/api/admin/customers/...`.
+  Role: **super_admin, admin** (same tier as Orders).
+
+  A customer row exists from the moment they place their first guest order
+  (a "shadow" account, keyed by email) — signing up just attaches a password
+  to the same row rather than creating a new one, so guest order history is
+  never lost. `status` on List/Get distinguishes `shadow` (guest only, no
+  password set) from `active` (has signed up).
+
+  Orders and Addresses here reuse the exact same service methods and
+  response shapes as their storefront-facing and top-level admin
+  counterparts — no separate "admin view" of an order or address exists.
+}

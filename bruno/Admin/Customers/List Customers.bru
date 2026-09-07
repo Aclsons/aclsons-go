@@ -1,0 +1,48 @@
+meta {
+  name: List Customers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/admin/customers?search=&sort=&page=1&limit=25
+  body: none
+  auth: none
+  params:query {
+    search:
+    sort:
+    page: 1
+    limit: 25
+  }
+}
+
+docs {
+  Role: **super_admin, admin**.
+
+  ### Query params (all optional)
+  - `search` — matches name/email/phone (`LIKE`)
+  - `sort` — one of `newest` (default), `oldest`, `name-asc`, `name-desc`,
+    `orders-desc`, `spent-desc`. The last two sort by aggregate order
+    count/total spent across that customer's **active** (non-canceled)
+    orders.
+  - `page` — 1-indexed, defaults to 1
+  - `limit` — page size, defaults to 25, capped at 100
+
+  ### 200 response
+  `Paginated<AdminCustomer>`:
+  ```json
+  {
+    "items": [
+      {
+        "id": 1, "name": "Jane Doe", "email": "jane@example.com",
+        "phone": "9876543210", "status": "active",
+        "memberSince": "2026-01-15T10:00:00Z", "lastLoginAt": "2026-03-01T08:00:00Z",
+        "isActive": true, "orderCount": 4, "totalSpent": 154000
+      }
+    ],
+    "total": 1, "page": 1, "limit": 25, "totalPages": 1
+  }
+  ```
+  `totalSpent` is paise. `status: "shadow"` means a guest-order-only
+  account — no password ever set, so they can't log in.
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Signup Verify
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/customer/auth/signup/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{customerEmail}}",
+    "code": "123456",
+    "password": "{{customerPassword}}"
+  }
+}
+
+docs {
+  Completes signup: verifies the OTP from Signup Request OTP, then and only
+  then sets the password and marks the email verified. On success, logs the
+  customer in immediately — sets the `customer_token` cookie, same as Login.
+
+  `password` must be at least 8 characters.
+
+  ### 200 response
+  ```json
+  { "customer": { "id": 1, "name": null, "email": "jane@example.com", "phone": null, "memberSince": "2026-01-15T10:00:00Z" } }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "password must be at least 8 characters" }
+  { "error": "invalid or expired code" }
+  { "error": "too many attempts, request a new code" }
+  ```
+  A code is valid for 10 minutes and dies after 5 wrong attempts regardless
+  of expiry — request a fresh one (Signup Request OTP) in either case.
+}

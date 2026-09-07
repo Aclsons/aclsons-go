@@ -1,0 +1,39 @@
+meta {
+  name: Update Address
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/customer/addresses/1
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+body:json {
+  {
+    "label": "Home",
+    "addressLine": "12 MG Road, near the bakery",
+    "city": "Kochi",
+    "state": "Kerala",
+    "pincode": "682030"
+  }
+}
+
+docs {
+  Full replace of the editable fields (same shape as Create Address).
+  Scoped to the logged-in customer — another customer's address id 404s,
+  never a 403.
+
+  ### 200 response
+  The updated `Address`.
+
+  ### 404 response
+  ```json
+  { "error": "address not found" }
+  ```
+}

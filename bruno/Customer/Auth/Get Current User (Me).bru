@@ -1,0 +1,27 @@
+meta {
+  name: Get Current User (Me)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/customer/auth/me
+  body: none
+  auth: none
+}
+
+docs {
+  Returns whoever the `customer_token` session cookie belongs to. Run this
+  right after Login or Signup Verify — it's the first request that passes
+  through the CSRF middleware, which sets the `csrf_token` cookie if
+  missing. This folder's post-response script (see the `Customer` folder's
+  docs) captures it into `{{customerCsrfToken}}` automatically.
+
+  ### 200 response
+  Same `{"customer": {...}}` shape as Login's response.
+
+  ### 401 response
+  ```json
+  { "error": "unauthorized" }
+  ```
+}

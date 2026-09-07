@@ -22,7 +22,8 @@ body:json {
     "price": 8500,
     "categoryId": 1,
     "active": true,
-    "isFeatured": false
+    "isFeatured": false,
+    "searchTags": "Manjal, Haldi"
   }
 }
 
@@ -32,6 +33,11 @@ docs {
   `price` is **paise**, not rupees — multiply the rupee amount by 100 before
   sending (₹85.00 → `8500`). `productCode` is auto-assigned server-side
   (max existing code + 1, starting at 100) — don't send it.
+
+  `searchTags` is optional, free-text, comma-separated alternate names
+  (regional-language terms, common misspellings) — matched by both the
+  admin and public `search` query param (see List Products) but never
+  displayed anywhere.
 
   ### 201 response
   The full created `Product` (see dto.go), with an empty `images: []` —

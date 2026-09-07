@@ -1,0 +1,30 @@
+meta {
+  name: Set Default Address
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/customer/addresses/1/default
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+docs {
+  Marks this address as the customer's default (unsets any previous
+  default) — used to pre-fill the delivery address at checkout.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+
+  ### 404 response
+  ```json
+  { "error": "address not found" }
+  ```
+}

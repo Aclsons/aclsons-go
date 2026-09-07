@@ -2,7 +2,7 @@
 
 Complete, working documentation for every route the Go API serves — open
 this folder in [Bruno](https://www.usebruno.com/) (File → Open Collection).
-Every one of the 61 routes registered in `cmd/server/main.go` has its own
+Every one of the 89 routes registered in `cmd/server/main.go` has its own
 request here, with a filled-in example body and a `docs` block covering
 required role, exact field semantics, and real response/error shapes —
 cross-checked against the actual handler/service code and, in several
@@ -12,10 +12,13 @@ from reading Go source.
 ## Structure
 
 - **Public/** — `/api/...`, no auth (storefront-facing)
+- **Customer/** — `/api/customer/...`, a separate storefront-account system
+  (signup/login/profile, own session cookie, no roles)
+  - **Auth/**, **Addresses/**, **Orders/**, **Cart/**
 - **Admin/** — `/api/admin/...`, session + CSRF required
   - **Auth/**, **Dashboard/**, **Products/**, **Categories/**, **Orders/**,
-    **CMS/** (Hero Slides, FAQ, Testimonials), **Contact Submissions/**,
-    **Uploads/**, **Users/**
+    **Customers/**, **CMS/** (Hero Slides, FAQ, Testimonials), **Contact
+    Submissions/**, **Uploads/**, **Users/**, **Audit/**
 - **System/** — health check + the static `/uploads/*` file server (not a
   JSON endpoint, documented for completeness)
 
@@ -31,6 +34,15 @@ from reading Go source.
    CSRF cookie (see the `Admin` folder's own docs for why). A collection
    script auto-captures it into `{{csrfToken}}` from here on.
 4. Everything else under `Admin/` now works, including every mutation.
+
+`Customer/` is a separate, independent account system with its own cookie
+(`customer_token`) and its own CSRF variable (`{{customerCsrfToken}}`), so
+logging into `Admin/` has no effect on it and vice versa — set
+`customerEmail`/`customerPassword` in the environment (or just edit a
+request's body directly) and run **Customer/Auth/Signup Request OTP** →
+**Signup Verify** once to create a test account, then **Customer/Auth/Get
+Current User (Me)** the same way as Admin's step 3. See the `Customer`
+folder's own docs for the full flow.
 
 Public routes and System/Health Check need none of the above — they work
 standalone.

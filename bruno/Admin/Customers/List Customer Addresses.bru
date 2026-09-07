@@ -1,0 +1,28 @@
+meta {
+  name: List Customer Addresses
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/admin/customers/1/addresses
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin, admin**. This customer's saved addresses — same
+  `Address[]` shape the storefront's own address book uses.
+
+  ### 200 response
+  ```json
+  [
+    {
+      "id": 1, "label": "Home", "addressLine": "12 MG Road",
+      "city": "Kochi", "state": "Kerala", "pincode": "682030",
+      "isDefault": true
+    }
+  ]
+  ```
+  Empty array if the customer has never saved one.
+}

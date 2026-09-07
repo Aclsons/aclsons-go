@@ -1,0 +1,38 @@
+meta {
+  name: Login
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/customer/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{customerEmail}}",
+    "password": "{{customerPassword}}"
+  }
+}
+
+docs {
+  Email/password login for a **claimed** account. Sets the `customer_token`
+  cookie (httpOnly, 30-day `MaxAge`) via Bruno's cookie jar on success. Does
+  **not** set `csrf_token` yet — run Get Current User (Me) next.
+
+  ### 200 response
+  ```json
+  { "customer": { "id": 1, "name": "Jane Doe", "email": "jane@example.com", "phone": "9876543210", "memberSince": "2026-01-15T10:00:00Z" } }
+  ```
+
+  ### 401 response
+  ```json
+  { "error": "no account yet — please sign up first" }
+  { "error": "invalid email or password" }
+  ```
+  The first is returned for a shadow account (guest orders only, never
+  signed up) — distinct so the storefront can prompt "sign up" instead of
+  "forgot password."
+}

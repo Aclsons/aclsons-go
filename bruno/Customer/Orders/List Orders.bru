@@ -1,0 +1,29 @@
+meta {
+  name: List Orders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/customer/orders?page=1&limit=20
+  body: none
+  auth: none
+  params:query {
+    page: 1
+    limit: 20
+  }
+}
+
+docs {
+  The logged-in customer's own order history — including any orders placed
+  as a guest under the same email before they signed up.
+
+  ### Query params (all optional)
+  - `page` — 1-indexed, defaults to 1
+  - `limit` — page size, defaults to 20, capped at 100
+
+  ### 200 response
+  `Paginated<Order>` — see Admin/Orders/List Orders for the full `Order`
+  field list. Scoped to the caller — never includes another customer's
+  orders.
+}

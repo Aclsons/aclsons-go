@@ -1,0 +1,38 @@
+meta {
+  name: Request Email Change
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/customer/email-change/request
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+body:json {
+  {
+    "newEmail": "jane-new@example.com"
+  }
+}
+
+docs {
+  Sends the verification code to the **new** email, not the current one —
+  Confirm Email Change reads the pending address straight off the OTP row,
+  it's never trusted from the client.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "a valid email is required" }
+  { "error": "this email is already in use" }
+  ```
+}

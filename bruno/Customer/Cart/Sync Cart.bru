@@ -1,0 +1,44 @@
+meta {
+  name: Sync Cart
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/api/customer/cart
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+body:json {
+  {
+    "items": [
+      { "productId": 1, "quantity": 2 }
+    ]
+  }
+}
+
+docs {
+  One-way, best-effort snapshot the storefront pushes whenever the local
+  cart changes, purely so admin can see what's currently in a logged-in
+  customer's cart (see Admin/Customers/Get Customer Cart). **Not
+  authoritative for checkout** — the cart itself always stays client-side
+  in the browser's `localStorage`; this is a read-only mirror for admin.
+
+  Full replace, not a diff — always send the complete current cart. Items
+  with `quantity <= 0` are dropped. A `productId` that no longer exists is
+  silently skipped rather than failing the whole sync (e.g. a stale product
+  still sitting in a browser's local cart after it was deleted).
+
+  Guests (no session) never call this — the storefront only syncs once a
+  customer is logged in.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+}

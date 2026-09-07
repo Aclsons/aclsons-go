@@ -1,0 +1,26 @@
+meta {
+  name: List Addresses
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/customer/addresses
+  body: none
+  auth: none
+}
+
+docs {
+  The logged-in customer's saved addresses, for reuse at checkout.
+
+  ### 200 response
+  ```json
+  [
+    {
+      "id": 1, "label": "Home", "addressLine": "12 MG Road",
+      "city": "Kochi", "state": "Kerala", "pincode": "682030",
+      "isDefault": true
+    }
+  ]
+  ```
+}

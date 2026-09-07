@@ -94,11 +94,11 @@ required for order confirmation, contact, and admin-invite emails to
 actually send — see the Resend domain-verification note in
 [Security notes](#security-notes-first-login) below.
 
-`ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD` are read into config but not
-currently used by the seed migration — the real first admin account comes
-from `migrations/0014_seed_admin_user.sql` (`admin@aclsons.com` /
-`changeme`, hardcoded). Change that password immediately after first login
-— see [below](#security-notes-first-login).
+`ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD` set the credentials for the first
+admin account, seeded on server startup (`AuthService.SeedAdmin`) — it only
+acts when `admin_users` is completely empty, so it's a no-op on every
+restart after the first. Set these to real values before first deploy;
+there's no separate password-change step needed afterward.
 
 ### Storefront — `storefront/.env`
 
@@ -309,12 +309,12 @@ Common cause if the storefront loads but product search/images are broken:
 
 ## Security notes {#security-notes-first-login}
 
-- **Change the default admin password immediately.** The seed migration
-  (`migrations/0014_seed_admin_user.sql`) creates `admin@aclsons.com` with
-  password `changeme` — this is a real credential baked into a public
-  migration file in this repo. Log in once, then use the admin panel's
-  account page (or invite a proper super-admin and deactivate the seed
-  account) right after first deploy.
+- **Set real `ADMIN_SEED_EMAIL`/`ADMIN_SEED_PASSWORD` values before first
+  deploy.** These aren't baked into a migration file — they're only ever
+  used once, to seed the first `super_admin` row when `admin_users` is
+  empty. If you deploy with the `.env.example` defaults, log in once and
+  change the password immediately (or invite a proper super-admin and
+  deactivate the seed account).
 - **`JWT_SECRET` must be a real random value in production** — sessions are
   forgeable with the dev default.
 - **Resend requires domain verification** before `RESEND_API_KEY` will

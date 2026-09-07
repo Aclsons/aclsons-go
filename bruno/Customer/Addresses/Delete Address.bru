@@ -1,0 +1,29 @@
+meta {
+  name: Delete Address
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/customer/addresses/1
+  body: none
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+docs {
+  Scoped to the logged-in customer — another customer's address id 404s.
+
+  ### 200 response
+  ```json
+  { "success": true }
+  ```
+
+  ### 404 response
+  ```json
+  { "error": "address not found" }
+  ```
+}

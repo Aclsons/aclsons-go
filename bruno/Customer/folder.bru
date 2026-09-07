@@ -1,0 +1,67 @@
+meta {
+  name: Customer
+}
+
+script:post-response {
+  // Same double-submit-cookie CSRF pattern as the Admin folder (see its
+  // docs), captured into a *separate* {{customerCsrfToken}} variable — the
+  // API sets a `csrf_token` cookie for both the admin and customer session
+  // groups independently, and Bruno's cookie jar can only hold one value
+  // per cookie name/domain, so whichever flow ran last would otherwise
+  // silently overwrite the other's captured token.
+  const setCookie = res.headers['set-cookie'];
+  if (setCookie) {
+    const cookies = Array.isArray(setCookie) ? setCookie : [setCookie];
+    for (const c of cookies) {
+      const match = c.match(/csrf_token=([^;]+)/);
+      if (match) {
+        bru.setVar('customerCsrfToken', match[1]);
+      }
+    }
+  }
+}
+
+docs {
+  # Customer API
+
+  Everything under `/api/customer/...` — storefront account self-service
+  (signup, login, profile, addresses, order history, cart sync). This is a
+  **separate account system from Admin** — a different cookie
+  (`customer_token`, not `token`), different JWT secret usage, different
+  session table, no roles.
+
+  ## Auth flow to run any request in this folder
+  Pre-auth routes (Auth/Signup Request OTP, Auth/Signup Verify, Auth/Login,
+  Auth/Request Password Reset, Auth/Confirm Password Reset) work standalone
+  — no session needed, and deliberately **not** behind CSRF (a visitor's
+  very first request can't already hold a CSRF cookie).
+
+  Everything else requires a session:
+  1. Run **Auth/Login** (or **Auth/Signup Verify**) — sets the
+     `customer_token` cookie via Bruno's cookie jar.
+  2. Run **Auth/Get Current User (Me)** — the first request that passes
+     through the CSRF middleware, so it's what sets the `csrf_token` cookie.
+     This folder's post-response script captures it into
+     `{{customerCsrfToken}}` automatically.
+  3. Every other request below now works, including mutations.
+
+  ## Shadow accounts
+  A `customers` row is created the moment someone places a guest order at
+  checkout (`CustomerService.FindOrCreate`, keyed by email) — this is a
+  "shadow" account with no password. Signup (Auth/Signup Request OTP →
+  Auth/Signup Verify) attaches a password to that **same row** rather than
+  creating a new one, so a guest's order history is preserved once they
+  sign up. `Login` fails with a distinct error if the account has never
+  been claimed (no password set yet).
+
+  ## OTP codes
+  Signup, password reset, and email change all use a 6-digit code emailed
+  via `EmailService.SendOTP` — valid for 10 minutes, max 5 verify attempts
+  before it's dead regardless of expiry (`services.otpExpiry`/
+  `otpMaxAttempts`). In local dev without a working `RESEND_API_KEY`, check
+  `journalctl`/server logs for the code instead of the inbox.
+
+  ## Errors
+  Every error response is `{"error": "message"}`. `401` means no/expired
+  session; most validation failures are `400`.
+}

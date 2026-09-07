@@ -15,6 +15,7 @@ body:json {
     "orderType": "pickup",
     "shopperName": "Test User",
     "phoneNumber": "9876543210",
+    "email": "test@example.com",
     "address": "",
     "city": "",
     "state": "",
@@ -27,12 +28,19 @@ body:json {
 }
 
 docs {
-  Places an order. Cash on delivery only — there is no payment step.
+  Places an order. Cash on delivery only — there is no payment step. Works
+  for both guests and logged-in customers — if the request carries a valid
+  `customer_token` cookie, the order is attached to that customer
+  (`middleware.OptionalCustomerAuth`, the only route where customer auth is
+  optional rather than required); otherwise it's a guest order.
 
   ### Body
   - `orderType` — `pickup` or `delivery`
-  - `shopperName`, `phoneNumber` — required. Phone must match `^[6-9]\d{9}$`
-    (10-digit Indian mobile).
+  - `shopperName`, `phoneNumber`, `email` — all required. Phone must match
+    `^[6-9]\d{9}$` (10-digit Indian mobile). `email` is used to find-or-create
+    the underlying customer record (`CustomerService.FindOrCreateByEmail`) even for
+    a guest — this is what lets a later signup with the same email recover
+    this order's history (see Customer/Auth/Signup Request OTP).
   - `address`, `city`, `state`, `pincode` — required **only** when
     `orderType` is `delivery`. Delivery is limited to pincodes
     `682030`-`682033` (Kochi); anything else is rejected. Delivery adds a
@@ -51,6 +59,7 @@ docs {
   ### 400 response (examples)
   ```json
   { "error": "cart is empty" }
+  { "error": "a valid email is required" }
   { "error": "invalid phone number" }
   { "error": "delivery not available to this pincode" }
   { "error": "product 1 not found or inactive" }

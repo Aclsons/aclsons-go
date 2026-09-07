@@ -1,0 +1,30 @@
+meta {
+  name: List Customer Orders
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/admin/customers/1/orders?page=1&limit=20
+  body: none
+  auth: none
+  params:query {
+    page: 1
+    limit: 20
+  }
+}
+
+docs {
+  Role: **super_admin, admin**. This customer's order history — calls
+  `OrderService.ListForCustomer` directly, the same method backing the
+  storefront's own order-history page, so the response is byte-for-byte the
+  same `Paginated<Order>` shape as the main **Orders/List Orders** endpoint.
+  Includes orders placed as a guest before this account was claimed.
+
+  ### Query params (all optional)
+  - `page` — 1-indexed, defaults to 1
+  - `limit` — page size
+
+  ### 200 response
+  `Paginated<Order>` — see Orders/List Orders for the full `Order` shape.
+}

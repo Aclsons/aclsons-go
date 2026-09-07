@@ -1,0 +1,31 @@
+meta {
+  name: Update Name
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{baseUrl}}/api/customer/name
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+body:json {
+  {
+    "name": "Jane Doe"
+  }
+}
+
+docs {
+  Not a verified identity field like email/phone, so no OTP gating — same
+  reasoning as Update Phone.
+
+  ### 200 response
+  ```json
+  { "customer": { "id": 1, "name": "Jane Doe", "...": "..." } }
+  ```
+}

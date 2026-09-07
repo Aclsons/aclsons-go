@@ -1,0 +1,38 @@
+meta {
+  name: Confirm Email Change
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/customer/email-change/confirm
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+body:json {
+  {
+    "code": "123456"
+  }
+}
+
+docs {
+  Applies the pending email change — the new address itself was already
+  captured server-side by Request Email Change, so only the code is sent
+  here.
+
+  ### 200 response
+  ```json
+  { "customer": { "id": 1, "name": "Jane Doe", "email": "jane-new@example.com", "...": "..." } }
+  ```
+
+  ### 400 response
+  ```json
+  { "error": "invalid or expired code" }
+  { "error": "too many attempts, request a new code" }
+  ```
+}

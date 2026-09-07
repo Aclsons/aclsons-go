@@ -24,7 +24,9 @@ docs {
   pages are fetched client-side as the user scrolls.
 
   ### Query params (all optional)
-  - `search` — matches title/description/product code (`LIKE`)
+  - `search` — matches title/description/product code/search tags (`LIKE`).
+    Search tags are an admin-only field (alternate/regional names) — never
+    shown on the storefront, only matched against.
   - `category` — a category **slug** (not id), e.g. `spices`
   - `sort` — one of `name-asc` (default), `name-desc`, `price-asc`, `price-desc`
   - `page` — 1-indexed, defaults to 1

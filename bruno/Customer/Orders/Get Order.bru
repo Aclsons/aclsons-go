@@ -1,0 +1,33 @@
+meta {
+  name: Get Order
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/customer/orders/ORD-260827-482913
+  body: none
+  auth: none
+}
+
+docs {
+  Looked up by `orderNumber`, not numeric id. Scoped to the logged-in
+  customer — another customer's order number returns a plain `404`, never a
+  `403`, so an order number alone can't be used to confirm whose account it
+  belongs to.
+
+  ### 200 response
+  ```json
+  {
+    "order": { "id": 1, "orderNumber": "ORD-260827-482913", "...": "..." },
+    "history": [
+      { "id": 1, "fromStatus": null, "toStatus": "pending", "notes": null, "createdAt": "2026-08-27T10:00:00Z" }
+    ]
+  }
+  ```
+
+  ### 404 response
+  ```json
+  { "error": "order not found" }
+  ```
+}

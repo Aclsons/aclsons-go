@@ -1,0 +1,38 @@
+meta {
+  name: Create Address
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/customer/addresses
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{customerCsrfToken}}
+}
+
+body:json {
+  {
+    "label": "Home",
+    "addressLine": "12 MG Road",
+    "city": "Kochi",
+    "state": "Kerala",
+    "pincode": "682030"
+  }
+}
+
+docs {
+  `label` is optional (a free-text tag like "Home"/"Work"). `addressLine`,
+  `city`, `state`, and `pincode` are all required.
+
+  ### 201 response
+  The created `Address`, same shape as List Addresses' items.
+
+  ### 400 response
+  ```json
+  { "error": "address, city, state, and pincode are required" }
+  ```
+}
