@@ -2,7 +2,7 @@
 
 Complete, working documentation for every route the Go API serves — open
 this folder in [Bruno](https://www.usebruno.com/) (File → Open Collection).
-Every one of the 89 routes registered in `cmd/server/main.go` has its own
+Every one of the 92 routes registered in `cmd/server/main.go` has its own
 request here, with a filled-in example body and a `docs` block covering
 required role, exact field semantics, and real response/error shapes —
 cross-checked against the actual handler/service code and, in several

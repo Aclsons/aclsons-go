@@ -1,0 +1,56 @@
+meta {
+  name: Update Permissions
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/admin/users/2/permissions
+  body: json
+  auth: none
+}
+
+headers {
+  X-CSRF-Token: {{csrfToken}}
+}
+
+body:json {
+  {
+    "dashboard": true,
+    "products": true,
+    "categories": true,
+    "orders": false,
+    "customers": false,
+    "contact": true,
+    "cms": true
+  }
+}
+
+docs {
+  Role: **super_admin only**. Sets this user's per-feature access — full
+  replace of all seven booleans every time, same convention as Update
+  Product/Update Hero Slide (no partial-patch variant). Each field maps to
+  one of the sidebar's nav items (`admin/src/routes/_authenticated.tsx`):
+  Dashboard, Products, Categories, Orders, Customers, Contact inbox, and CMS
+  content (Hero Slides/FAQ/Testimonials bundled as one — they already share
+  a single backend route group).
+
+  **Role is still the ceiling.** Whatever you send here is intersected with
+  the target user's role at read time (`PermissionService.GetEffective`) —
+  you can send `"orders": true` for an editor and it'll just never take
+  effect, since editor's ceiling only ever includes `cms`. There's no error
+  for this; it's silently masked, by design (defense in depth against a
+  stale or hand-crafted request).
+
+  A **super_admin** target always has full access regardless of what's sent
+  — this call still succeeds and stores the values (so they round-trip
+  consistently if this user is later demoted), it just has no visible effect
+  while they're a super_admin.
+
+  Every change that actually altered the target's *effective* access is
+  logged to their audit trail (Activity tab on the detail page / `admin_user`
+  audit entries) as a field-level diff, e.g. `orders: true → false`.
+
+  ### 200 response
+  The updated `AdminUserSummary`, with the new effective `permissions`.
+}

@@ -19,16 +19,38 @@ docs {
     {
       "id": 1, "email": "admin@aclsons.com", "name": "Admin", "role": "super_admin",
       "isActive": true, "lastLoginAt": "2026-08-27 07:05:06", "invitedAt": null,
-      "createdAt": "2026-08-23 12:22:40"
+      "createdAt": "2026-08-23 12:22:40",
+      "permissions": {
+        "dashboard": true, "products": true, "categories": true, "orders": true,
+        "customers": true, "contact": true, "cms": true
+      },
+      "notifications": {
+        "notifyNewOrder": false, "notifyContactSubmission": false,
+        "channelEmail": true, "channelPhone": false, "channelWhatsapp": false
+      }
     },
     {
       "id": 2, "email": "editor@aclsons.com", "name": "Editor", "role": "editor",
       "isActive": true, "lastLoginAt": null, "invitedAt": "2026-08-27 07:04:26",
-      "createdAt": "2026-08-27 07:04:26"
+      "createdAt": "2026-08-27 07:04:26",
+      "permissions": {
+        "dashboard": false, "products": false, "categories": false, "orders": false,
+        "customers": false, "contact": false, "cms": true
+      },
+      "notifications": {
+        "notifyNewOrder": false, "notifyContactSubmission": false,
+        "channelEmail": true, "channelPhone": false, "channelWhatsapp": false
+      }
     }
   ]
   ```
   This is the `AdminUserSummary` shape (dto.go) — note it does **not**
   include `mustResetPassword` (that only appears on `/auth/me` and
   `/auth/login`'s response, for the logged-in user themself).
+
+  `permissions` is the user's **effective** access (see Update Permissions)
+  — always the role's full default set unless a super_admin has narrowed it
+  for this specific user. A `super_admin` row always shows every feature
+  `true`, since that role can't be restricted. `notifications` is what
+  they're subscribed to — see Update Notifications.
 }

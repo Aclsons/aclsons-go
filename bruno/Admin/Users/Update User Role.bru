@@ -1,7 +1,7 @@
 meta {
   name: Update User Role
   type: http
-  seq: 3
+  seq: 4
 }
 
 put {
@@ -27,6 +27,13 @@ docs {
   Safety guard: refuses to demote the **last active super_admin** to
   anything else, to prevent locking everyone out of user management. This
   applies even to a super_admin demoting themselves.
+
+  Doesn't touch this user's stored per-feature permissions or notification
+  prefs (see Update Permissions/Update Notifications) — a role change just
+  changes which of those stored values are actually reachable (the role's
+  ceiling). Demote someone from admin to editor and their old Products/Orders
+  toggle values are masked, not deleted; promote them back and those values
+  resurface exactly as they were.
 
   ### 200 response
   The updated `AdminUserSummary`.

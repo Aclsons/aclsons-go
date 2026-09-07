@@ -1,0 +1,25 @@
+meta {
+  name: Get User
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/admin/users/2
+  body: none
+  auth: none
+}
+
+docs {
+  Role: **super_admin only**. The detail page this user's permissions and
+  notification prefs are edited from.
+
+  ### 200 response
+  Same `AdminUserSummary` shape as List Users' items (single object, not
+  wrapped).
+
+  ### 404 response
+  ```json
+  { "error": "user not found" }
+  ```
+}
