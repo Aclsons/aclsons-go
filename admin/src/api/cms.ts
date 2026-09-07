@@ -8,6 +8,7 @@ export interface HeroSlideInput {
   subtitle: string
   imageUrl: string
   videoUrl: string
+  mobileVideoUrl: string
   linkUrl: string
   linkText: string
   isActive: boolean

@@ -41,6 +41,7 @@ export interface HeroSlide {
   subtitle: string | null
   imageUrl: string | null
   videoUrl: string | null
+  mobileVideoUrl: string | null
   linkUrl: string | null
   linkText: string | null
   displayOrder: number

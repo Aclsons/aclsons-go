@@ -108,6 +108,7 @@ interface HomeResponse {
     subtitle: string | null;
     imageUrl: string | null;
     videoUrl: string | null;
+    mobileVideoUrl: string | null;
     linkUrl: string | null;
     linkText: string | null;
   }>;
@@ -147,7 +148,7 @@ export async function fetchHome(): Promise<{
         title: s.title ?? '',
         subtitle: s.subtitle,
         background_video_desktop_url: s.videoUrl,
-        background_video_mobile_url: s.videoUrl,
+        background_video_mobile_url: s.mobileVideoUrl || s.videoUrl,
         cta_text: s.linkText,
         cta_link: s.linkUrl,
       })),

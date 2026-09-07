@@ -64,13 +64,14 @@ func (h *CMSHandler) HeroGet(w http.ResponseWriter, r *http.Request) {
 }
 
 type heroSlideRequest struct {
-	Title    string `json:"title"`
-	Subtitle string `json:"subtitle"`
-	ImageURL string `json:"imageUrl"`
-	VideoURL string `json:"videoUrl"`
-	LinkURL  string `json:"linkUrl"`
-	LinkText string `json:"linkText"`
-	IsActive bool   `json:"isActive"`
+	Title          string `json:"title"`
+	Subtitle       string `json:"subtitle"`
+	ImageURL       string `json:"imageUrl"`
+	VideoURL       string `json:"videoUrl"`
+	MobileVideoURL string `json:"mobileVideoUrl"`
+	LinkURL        string `json:"linkUrl"`
+	LinkText       string `json:"linkText"`
+	IsActive       bool   `json:"isActive"`
 }
 
 func (h *CMSHandler) HeroCreate(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +84,7 @@ func (h *CMSHandler) HeroCreate(w http.ResponseWriter, r *http.Request) {
 
 	id, err := h.cms.CreateHeroSlide(services.HeroSlideInput{
 		Title: req.Title, Subtitle: req.Subtitle, ImageURL: req.ImageURL,
-		VideoURL: req.VideoURL, LinkURL: req.LinkURL, LinkText: req.LinkText,
+		VideoURL: req.VideoURL, MobileVideoURL: req.MobileVideoURL, LinkURL: req.LinkURL, LinkText: req.LinkText,
 		IsActive: req.IsActive,
 	}, actorID)
 	if err != nil {
@@ -108,7 +109,7 @@ func (h *CMSHandler) HeroUpdate(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.cms.UpdateHeroSlide(id, services.HeroSlideInput{
 		Title: req.Title, Subtitle: req.Subtitle, ImageURL: req.ImageURL,
-		VideoURL: req.VideoURL, LinkURL: req.LinkURL, LinkText: req.LinkText,
+		VideoURL: req.VideoURL, MobileVideoURL: req.MobileVideoURL, LinkURL: req.LinkURL, LinkText: req.LinkText,
 		IsActive: req.IsActive,
 	}, actorID); err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err.Error())

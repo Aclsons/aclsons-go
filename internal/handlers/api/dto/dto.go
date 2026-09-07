@@ -109,28 +109,30 @@ func FromCategories(categories []models.Category) []Category {
 }
 
 type HeroSlide struct {
-	ID           int64   `json:"id"`
-	Title        *string `json:"title"`
-	Subtitle     *string `json:"subtitle"`
-	ImageURL     *string `json:"imageUrl"`
-	VideoURL     *string `json:"videoUrl"`
-	LinkURL      *string `json:"linkUrl"`
-	LinkText     *string `json:"linkText"`
-	DisplayOrder int     `json:"displayOrder"`
-	IsActive     bool    `json:"isActive"`
+	ID             int64   `json:"id"`
+	Title          *string `json:"title"`
+	Subtitle       *string `json:"subtitle"`
+	ImageURL       *string `json:"imageUrl"`
+	VideoURL       *string `json:"videoUrl"`
+	MobileVideoURL *string `json:"mobileVideoUrl"`
+	LinkURL        *string `json:"linkUrl"`
+	LinkText       *string `json:"linkText"`
+	DisplayOrder   int     `json:"displayOrder"`
+	IsActive       bool    `json:"isActive"`
 }
 
 func FromHeroSlide(h models.HeroSlide) HeroSlide {
 	return HeroSlide{
-		ID:           h.ID,
-		Title:        utils.NullStr(h.Title),
-		Subtitle:     utils.NullStr(h.Subtitle),
-		ImageURL:     utils.NullStr(h.ImageURL),
-		VideoURL:     utils.NullStr(h.VideoURL),
-		LinkURL:      utils.NullStr(h.LinkURL),
-		LinkText:     utils.NullStr(h.LinkText),
-		DisplayOrder: h.DisplayOrder,
-		IsActive:     h.IsActive,
+		ID:             h.ID,
+		Title:          utils.NullStr(h.Title),
+		Subtitle:       utils.NullStr(h.Subtitle),
+		ImageURL:       utils.NullStr(h.ImageURL),
+		VideoURL:       utils.NullStr(h.VideoURL),
+		MobileVideoURL: utils.NullStr(h.MobileVideoURL),
+		LinkURL:        utils.NullStr(h.LinkURL),
+		LinkText:       utils.NullStr(h.LinkText),
+		DisplayOrder:   h.DisplayOrder,
+		IsActive:       h.IsActive,
 	}
 }
 

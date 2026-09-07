@@ -18,7 +18,7 @@ func NewCMSService(db *sql.DB) *CMSService {
 
 func (s *CMSService) GetAllHeroSlides() ([]models.HeroSlide, error) {
 	rows, err := s.db.Query(`
-		SELECT id, title, subtitle, image_url, video_url, link_url, link_text,
+		SELECT id, title, subtitle, image_url, video_url, mobile_video_url, link_url, link_text,
 		       display_order, is_active, created_at, created_by, updated_at, updated_by
 		FROM cms_hero_slides
 		ORDER BY display_order ASC
@@ -31,7 +31,7 @@ func (s *CMSService) GetAllHeroSlides() ([]models.HeroSlide, error) {
 	var slides []models.HeroSlide
 	for rows.Next() {
 		var h models.HeroSlide
-		if err := rows.Scan(&h.ID, &h.Title, &h.Subtitle, &h.ImageURL, &h.VideoURL,
+		if err := rows.Scan(&h.ID, &h.Title, &h.Subtitle, &h.ImageURL, &h.VideoURL, &h.MobileVideoURL,
 			&h.LinkURL, &h.LinkText, &h.DisplayOrder, &h.IsActive,
 			&h.CreatedAt, &h.CreatedBy, &h.UpdatedAt, &h.UpdatedBy); err != nil {
 			return nil, err
@@ -43,7 +43,7 @@ func (s *CMSService) GetAllHeroSlides() ([]models.HeroSlide, error) {
 
 func (s *CMSService) GetActiveHeroSlides() ([]models.HeroSlide, error) {
 	rows, err := s.db.Query(`
-		SELECT id, title, subtitle, image_url, video_url, link_url, link_text,
+		SELECT id, title, subtitle, image_url, video_url, mobile_video_url, link_url, link_text,
 		       display_order, is_active, created_at, created_by, updated_at, updated_by
 		FROM cms_hero_slides
 		WHERE is_active = 1
@@ -57,7 +57,7 @@ func (s *CMSService) GetActiveHeroSlides() ([]models.HeroSlide, error) {
 	var slides []models.HeroSlide
 	for rows.Next() {
 		var h models.HeroSlide
-		if err := rows.Scan(&h.ID, &h.Title, &h.Subtitle, &h.ImageURL, &h.VideoURL,
+		if err := rows.Scan(&h.ID, &h.Title, &h.Subtitle, &h.ImageURL, &h.VideoURL, &h.MobileVideoURL,
 			&h.LinkURL, &h.LinkText, &h.DisplayOrder, &h.IsActive,
 			&h.CreatedAt, &h.CreatedBy, &h.UpdatedAt, &h.UpdatedBy); err != nil {
 			return nil, err
@@ -70,10 +70,10 @@ func (s *CMSService) GetActiveHeroSlides() ([]models.HeroSlide, error) {
 func (s *CMSService) GetHeroSlideByID(id int64) (*models.HeroSlide, error) {
 	var h models.HeroSlide
 	err := s.db.QueryRow(`
-		SELECT id, title, subtitle, image_url, video_url, link_url, link_text,
+		SELECT id, title, subtitle, image_url, video_url, mobile_video_url, link_url, link_text,
 		       display_order, is_active, created_at, created_by, updated_at, updated_by
 		FROM cms_hero_slides WHERE id = ?
-	`, id).Scan(&h.ID, &h.Title, &h.Subtitle, &h.ImageURL, &h.VideoURL,
+	`, id).Scan(&h.ID, &h.Title, &h.Subtitle, &h.ImageURL, &h.VideoURL, &h.MobileVideoURL,
 		&h.LinkURL, &h.LinkText, &h.DisplayOrder, &h.IsActive,
 		&h.CreatedAt, &h.CreatedBy, &h.UpdatedAt, &h.UpdatedBy)
 	if err != nil {
@@ -83,13 +83,14 @@ func (s *CMSService) GetHeroSlideByID(id int64) (*models.HeroSlide, error) {
 }
 
 type HeroSlideInput struct {
-	Title    string
-	Subtitle string
-	ImageURL string
-	VideoURL string
-	LinkURL  string
-	LinkText string
-	IsActive bool
+	Title          string
+	Subtitle       string
+	ImageURL       string
+	VideoURL       string
+	MobileVideoURL string
+	LinkURL        string
+	LinkText       string
+	IsActive       bool
 }
 
 func (s *CMSService) CreateHeroSlide(input HeroSlideInput, actorID int64) (int64, error) {
@@ -101,11 +102,11 @@ func (s *CMSService) CreateHeroSlide(input HeroSlideInput, actorID int64) (int64
 	}
 
 	result, err := s.db.Exec(`
-		INSERT INTO cms_hero_slides (title, subtitle, image_url, video_url, link_url, link_text,
+		INSERT INTO cms_hero_slides (title, subtitle, image_url, video_url, mobile_video_url, link_url, link_text,
 		       display_order, is_active, created_by, updated_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, nullString(input.Title), nullString(input.Subtitle), nullString(input.ImageURL),
-		nullString(input.VideoURL), nullString(input.LinkURL), nullString(input.LinkText),
+		nullString(input.VideoURL), nullString(input.MobileVideoURL), nullString(input.LinkURL), nullString(input.LinkText),
 		nextOrder, boolToInt(input.IsActive), actorID, actorID)
 	if err != nil {
 		return 0, err
@@ -115,11 +116,11 @@ func (s *CMSService) CreateHeroSlide(input HeroSlideInput, actorID int64) (int64
 
 func (s *CMSService) UpdateHeroSlide(id int64, input HeroSlideInput, actorID int64) error {
 	_, err := s.db.Exec(`
-		UPDATE cms_hero_slides SET title = ?, subtitle = ?, image_url = ?, video_url = ?,
+		UPDATE cms_hero_slides SET title = ?, subtitle = ?, image_url = ?, video_url = ?, mobile_video_url = ?,
 		       link_url = ?, link_text = ?, is_active = ?, updated_by = ?
 		WHERE id = ?
 	`, nullString(input.Title), nullString(input.Subtitle), nullString(input.ImageURL),
-		nullString(input.VideoURL), nullString(input.LinkURL), nullString(input.LinkText),
+		nullString(input.VideoURL), nullString(input.MobileVideoURL), nullString(input.LinkURL), nullString(input.LinkText),
 		boolToInt(input.IsActive), actorID, id)
 	return err
 }

@@ -1,4 +1,3 @@
-import { Film } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -6,10 +5,11 @@ import type { HeroSlideInput } from '@/api/cms'
 import { resolveAssetUrl } from '@/api/client'
 import { uploadFile } from '@/api/uploads'
 import { FormSection, ToggleRow } from '@/components/form-section'
+import { HelpDialog } from '@/components/help-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ImagePreview, UploadDropzone } from '@/components/ui/upload-dropzone'
+import { ImagePreview, UploadDropzone, VideoPreview } from '@/components/ui/upload-dropzone'
 import type { HeroSlide } from '@/types/api'
 
 export function HeroSlideForm({
@@ -27,11 +27,13 @@ export function HeroSlideForm({
   const [subtitle, setSubtitle] = useState(initial?.subtitle ?? '')
   const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '')
   const [videoUrl, setVideoUrl] = useState(initial?.videoUrl ?? '')
+  const [mobileVideoUrl, setMobileVideoUrl] = useState(initial?.mobileVideoUrl ?? '')
   const [linkUrl, setLinkUrl] = useState(initial?.linkUrl ?? '')
   const [linkText, setLinkText] = useState(initial?.linkText ?? '')
   const [isActive, setIsActive] = useState(initial?.isActive ?? true)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [uploadingVideo, setUploadingVideo] = useState(false)
+  const [uploadingMobileVideo, setUploadingMobileVideo] = useState(false)
 
   async function handleImage(file: File) {
     setUploadingImage(true)
@@ -55,12 +57,23 @@ export function HeroSlideForm({
     }
   }
 
+  async function handleMobileVideo(file: File) {
+    setUploadingMobileVideo(true)
+    try {
+      setMobileVideoUrl(await uploadFile(file, 'videos/hero'))
+    } catch {
+      toast.error('Upload failed')
+    } finally {
+      setUploadingMobileVideo(false)
+    }
+  }
+
   return (
     <form
       className="max-w-2xl space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit({ title, subtitle, imageUrl, videoUrl, linkUrl, linkText, isActive })
+        onSubmit({ title, subtitle, imageUrl, videoUrl, mobileVideoUrl, linkUrl, linkText, isActive })
       }}
     >
       <FormSection title="Content">
@@ -76,12 +89,25 @@ export function HeroSlideForm({
 
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <Label htmlFor="linkUrl">Link URL</Label>
-            <Input id="linkUrl" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
+            <div className="flex items-center gap-1.5">
+              <Label htmlFor="linkUrl">Link URL</Label>
+              <HelpDialog title="Link URL & link text" description="Adds an optional call-to-action button on this slide.">
+                <p>
+                  If both fields are filled in, the storefront shows a button on top of the slide using{' '}
+                  <span className="font-medium text-foreground">link text</span> as its label — clicking it sends the
+                  shopper to <span className="font-medium text-foreground">link URL</span>.
+                </p>
+                <p className="text-muted-foreground">
+                  Example: link text "Shop Spices", link URL "/products?category=spices". Leave both blank for a
+                  slide with no button.
+                </p>
+              </HelpDialog>
+            </div>
+            <Input id="linkUrl" placeholder="/products?category=spices" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="linkText">Link text</Label>
-            <Input id="linkText" value={linkText} onChange={(e) => setLinkText(e.target.value)} />
+            <Input id="linkText" placeholder="Shop Spices" value={linkText} onChange={(e) => setLinkText(e.target.value)} />
           </div>
         </div>
       </FormSection>
@@ -89,6 +115,7 @@ export function HeroSlideForm({
       <FormSection title="Media" description="A video takes priority over the image when both are set.">
         <div className="space-y-1.5">
           <Label>Image</Label>
+          <p className="text-xs text-muted-foreground">JPG, PNG, WebP, GIF, or SVG · up to 5MB · recommended 1920×1080 (16:9), landscape</p>
           <UploadDropzone
             preview={<ImagePreview src={imageUrl ? (resolveAssetUrl(imageUrl) ?? undefined) : undefined} />}
             title={uploadingImage ? 'Uploading…' : imageUrl ? 'Replace image' : 'Upload image'}
@@ -100,16 +127,35 @@ export function HeroSlideForm({
 
         <div className="space-y-1.5">
           <Label>Video (optional)</Label>
+          <p className="text-xs text-muted-foreground">
+            MP4 or WebM · up to 5MB · recommended 16:9 landscape, shown on tablet and desktop
+          </p>
           <UploadDropzone
-            preview={
-              <div className="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <Film className="h-5 w-5" />
-              </div>
-            }
+            preview={<VideoPreview src={videoUrl ? (resolveAssetUrl(videoUrl) ?? undefined) : undefined} label="Video" />}
             title={uploadingVideo ? 'Uploading…' : videoUrl ? 'Replace video' : 'Upload video'}
-            subtitle={videoUrl || 'Click to browse or drag and drop'}
+            subtitle={videoUrl ? 'Click the thumbnail to preview, or here to replace' : 'Click to browse or drag and drop'}
             accept="video/*"
             onFile={handleVideo}
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label>Mobile video (optional)</Label>
+          <p className="text-xs text-muted-foreground">
+            MP4 or WebM · up to 5MB · recommended 9:16 portrait, shown on phone screens instead of the video above.
+            Falls back to the video above if left blank.
+          </p>
+          <UploadDropzone
+            preview={
+              <VideoPreview
+                src={mobileVideoUrl ? (resolveAssetUrl(mobileVideoUrl) ?? undefined) : undefined}
+                label="Mobile video"
+              />
+            }
+            title={uploadingMobileVideo ? 'Uploading…' : mobileVideoUrl ? 'Replace mobile video' : 'Upload mobile video'}
+            subtitle={mobileVideoUrl ? 'Click the thumbnail to preview, or here to replace' : 'Click to browse or drag and drop'}
+            accept="video/*"
+            onFile={handleMobileVideo}
           />
         </div>
       </FormSection>
