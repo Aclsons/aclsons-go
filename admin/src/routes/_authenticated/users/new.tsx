@@ -7,11 +7,12 @@ import { me } from '@/api/auth'
 import { ApiError } from '@/api/client'
 import { inviteUser } from '@/api/users'
 import { BackButton } from '@/components/back-button'
+import { HelpDialog, HelpSection } from '@/components/help-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ROLES, ROLE_LABELS, type Role } from '@/types/api'
+import { ROLES, ROLE_DETAILS, ROLE_LABELS, type Role } from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated/users/new')({
   beforeLoad: async ({ context }) => {
@@ -22,12 +23,6 @@ export const Route = createFileRoute('/_authenticated/users/new')({
   },
   component: InviteUserPage,
 })
-
-const ROLE_DESCRIPTIONS: Record<Role, string> = {
-  super_admin: 'Full access, including inviting and managing other users.',
-  admin: 'Products, orders, categories, CMS content, and the contact inbox.',
-  editor: 'CMS content only — hero slides, FAQ, and testimonials.',
-}
 
 function InviteUserPage() {
   const navigate = useNavigate()
@@ -81,7 +76,14 @@ function InviteUserPage() {
         </div>
 
         <div className="space-y-1.5">
-          <Label>Role</Label>
+          <div className="flex items-center gap-1.5">
+            <Label>Role</Label>
+            <HelpDialog title="Roles explained" description="What each role can see and do.">
+              {ROLES.map((r) => (
+                <HelpSection key={r} title={ROLE_LABELS[r]} items={ROLE_DETAILS[r].access} />
+              ))}
+            </HelpDialog>
+          </div>
           <Select value={role} onValueChange={(v) => setRole(v as Role)}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -94,7 +96,7 @@ function InviteUserPage() {
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">{ROLE_DESCRIPTIONS[role]}</p>
+          <p className="text-xs text-muted-foreground">{ROLE_DETAILS[role].summary}</p>
         </div>
 
         <Button type="submit" disabled={mutation.isPending}>

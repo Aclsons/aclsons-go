@@ -19,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { HelpDialog, HelpSection } from '@/components/help-dialog'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
 import { Button } from '@/components/ui/button'
@@ -26,7 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatDate } from '@/lib/format'
 import { usePagination } from '@/lib/pagination'
-import { ROLES, ROLE_LABELS, type AdminUserSummary, type Role } from '@/types/api'
+import { ROLES, ROLE_DETAILS, ROLE_LABELS, type AdminUserSummary, type Role } from '@/types/api'
 
 export const Route = createFileRoute('/_authenticated/users/')({
   beforeLoad: async ({ context }) => {
@@ -103,7 +104,16 @@ function UsersListPage() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
+                  <TableHead>
+                    <div className="flex items-center gap-1.5">
+                      Role
+                      <HelpDialog title="Roles explained" description="What each role can see and do.">
+                        {ROLES.map((r) => (
+                          <HelpSection key={r} title={ROLE_LABELS[r]} items={ROLE_DETAILS[r].access} />
+                        ))}
+                      </HelpDialog>
+                    </div>
+                  </TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Last sign-in</TableHead>
                   <TableHead />

@@ -124,6 +124,41 @@ export const ROLE_LABELS: Record<Role, string> = {
   editor: 'Editor',
 }
 
+export interface RoleDetail {
+  /** One-line summary shown inline, e.g. next to a role picker. */
+  summary: string
+  /** Fuller breakdown for a help dialog — one bullet per capability. */
+  access: string[]
+}
+
+export const ROLE_DETAILS: Record<Role, RoleDetail> = {
+  super_admin: {
+    summary: 'Full access, including inviting and managing other users.',
+    access: [
+      'Everything Admin and Editor can do',
+      'Invite new users and change their roles',
+      'Deactivate or reactivate user accounts',
+      "At least one active Super Admin is always required — the last one can't be demoted or deactivated",
+    ],
+  },
+  admin: {
+    summary: 'Products, orders, categories, CMS content, and the contact inbox.',
+    access: [
+      'Dashboard, products, and categories',
+      'Orders and the contact inbox',
+      'CMS content — hero slides, FAQ, and testimonials',
+    ],
+  },
+  editor: {
+    summary: 'CMS content only — hero slides, FAQ, and testimonials.',
+    access: [
+      'Hero slides, FAQ, and testimonials',
+      'File uploads for CMS content',
+      "Lands on the CMS section after signing in — the dashboard isn't available",
+    ],
+  },
+}
+
 export interface AdminUser {
   id: number
   email: string
