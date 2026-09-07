@@ -77,16 +77,16 @@ const Card: React.FC<{ testimonial: Testimonial; index: number }> = ({ testimoni
   );
 };
 
-// CSS columns fill one column completely before starting the next, so a
-// flat sort by length only puts the single longest review at the top —
-// ranks 2, 3, 4 all pile into column one's later rows instead of leading
-// columns two and three. Dealing the ranked reviews round-robin across
-// columns instead means column N's first card is always that column's
-// turn in the ranking, so the whole top row reads longest-to-shortest
-// left to right (and row two continues the same pattern, and so on).
-function distributeForMasonry<T>(rankedDescending: T[], columns: number): T[] {
+// CSS columns fill one column completely before starting the next, so
+// rendering the admin's order flat would put the first several reviews
+// all in column one instead of one leading each column. Dealing them
+// round-robin across columns instead means column N's first card is
+// always the next-in-line review from the admin's own ordering — so
+// dragging a review to the top in the admin panel actually puts it in
+// the storefront's top row, rather than the layout re-sorting on its own.
+function distributeForMasonry<T>(items: T[], columns: number): T[] {
   const buckets: T[][] = Array.from({ length: columns }, () => []);
-  rankedDescending.forEach((item, i) => buckets[i % columns].push(item));
+  items.forEach((item, i) => buckets[i % columns].push(item));
   return buckets.flat();
 }
 
@@ -95,10 +95,9 @@ const MASONRY_COLUMNS = 3;
 const TestimonialsWall = ({ testimonials = [] }: TestimonialsWallProps) => {
   if (testimonials.length === 0) return null;
 
-  // Longest reviews first, then dealt round-robin so they land across the
-  // top row in ranked order rather than stacking inside one column.
-  const ranked = [...testimonials].sort((a, b) => (b.content?.length ?? 0) - (a.content?.length ?? 0));
-  const sorted = distributeForMasonry(ranked, MASONRY_COLUMNS);
+  // testimonials already arrive ordered by the admin's displayOrder —
+  // just distribute that order across columns, don't re-sort it.
+  const sorted = distributeForMasonry(testimonials, MASONRY_COLUMNS);
 
   return (
     <div className="min-w-screen flex items-center justify-center py-[50px] lg:py-[100px] bg-neutral-50">
@@ -109,11 +108,11 @@ const TestimonialsWall = ({ testimonials = [] }: TestimonialsWallProps) => {
               style={{ fontFamily: "'Space Grotesk', sans-serif" }}
               className="font-bold text-2xl mob:text-3xl lg:text-4xl text-gray-900"
             >
-              What Kochi is saying
+              What people are saying
             </h2>
             <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-gray-500">
               <MapPin className="h-3.5 w-3.5" />
-              Straight from our Google reviews — nothing rewritten
+              Straight from our Google reviews
             </p>
           </div>
 
