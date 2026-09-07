@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { Mail, MessageCircle, Phone, Send } from 'lucide-react'
+import { Mail, MessageCircle, Phone, Send, UserCheck, UserX } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -165,17 +165,18 @@ function UserDetailPage() {
 
         {!isSelf &&
           (user.isActive ? (
-            <Button variant="outline" size="sm" onClick={() => setConfirmDeactivate(true)}>
+            <Button variant="destructive" onClick={() => setConfirmDeactivate(true)}>
+              <UserX className="h-4 w-4" />
               Deactivate
             </Button>
           ) : (
             <Button
-              variant="outline"
-              size="sm"
+              className="bg-green-600 text-white hover:bg-green-700"
               disabled={reactivateMutation.isPending}
               onClick={() => reactivateMutation.mutate()}
             >
-              Reactivate
+              <UserCheck className="h-4 w-4" />
+              {reactivateMutation.isPending ? 'Reactivating…' : 'Reactivate'}
             </Button>
           ))}
       </div>
