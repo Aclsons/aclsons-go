@@ -143,10 +143,15 @@ func main() {
 		r.With(middleware.OptionalCustomerAuth(customerAuthSvc)).Post("/checkout", checkoutH.Submit)
 		r.Post("/contact", publicContactH.Submit)
 
-		// Full, unpaginated product catalog for external integrations —
+		// Full, unpaginated product catalog for external integrations
+		// (e.g. AI agents/LLM tools fetching it directly server-side) —
 		// separate from /products (which is what the storefront itself
-		// uses). Public and unauthenticated by design, so it's capped to
-		// 1 request per 3 seconds per client IP to keep it from being
+		// uses). No CORS considerations here: CORS only governs
+		// browser-JS callers, and these are server-to-server fetches, so
+		// the standard credentialed CORS policy above (scoped to our own
+		// frontend origins) has no bearing on them either way. Public and
+		// unauthenticated by design, so it's rate-limited instead — 1
+		// request per 3 seconds per client IP, to keep it from being
 		// scraped/hammered; RealIP (registered globally above) resolves the
 		// real client IP behind Caddy's reverse proxy for the rate limiter's key.
 		r.With(httprate.Limit(
