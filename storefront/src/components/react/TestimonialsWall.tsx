@@ -26,10 +26,7 @@ const Card: React.FC<{ testimonial: Testimonial; index: number }> = ({ testimoni
   const initial = initialFor(testimonial.name, testimonial.name);
 
   return (
-    <div
-      className="mb-4 break-inside-avoid animate-testimonial-in"
-      style={{ animationDelay: `${(index % 6) * 80}ms` }}
-    >
+    <div className="animate-testimonial-in" style={{ animationDelay: `${(index % 6) * 80}ms` }}>
       <div className="group relative w-full rounded-xl bg-white border border-gray-200 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300">
         <div className="h-1" style={{ backgroundColor: color }} />
 
@@ -77,27 +74,8 @@ const Card: React.FC<{ testimonial: Testimonial; index: number }> = ({ testimoni
   );
 };
 
-// CSS columns fill one column completely before starting the next, so
-// rendering the admin's order flat would put the first several reviews
-// all in column one instead of one leading each column. Dealing them
-// round-robin across columns instead means column N's first card is
-// always the next-in-line review from the admin's own ordering — so
-// dragging a review to the top in the admin panel actually puts it in
-// the storefront's top row, rather than the layout re-sorting on its own.
-function distributeForMasonry<T>(items: T[], columns: number): T[] {
-  const buckets: T[][] = Array.from({ length: columns }, () => []);
-  items.forEach((item, i) => buckets[i % columns].push(item));
-  return buckets.flat();
-}
-
-const MASONRY_COLUMNS = 3;
-
 const TestimonialsWall = ({ testimonials = [] }: TestimonialsWallProps) => {
   if (testimonials.length === 0) return null;
-
-  // testimonials already arrive ordered by the admin's displayOrder —
-  // just distribute that order across columns, don't re-sort it.
-  const sorted = distributeForMasonry(testimonials, MASONRY_COLUMNS);
 
   return (
     <div className="min-w-screen flex items-center justify-center py-[50px] lg:py-[100px] bg-neutral-50">
@@ -116,8 +94,8 @@ const TestimonialsWall = ({ testimonials = [] }: TestimonialsWallProps) => {
             </p>
           </div>
 
-          <div className="columns-1 sm:columns-2 lg:columns-3 gap-4">
-            {sorted.map((testimonial, i) => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-start gap-4">
+            {testimonials.map((testimonial, i) => (
               <Card key={i} testimonial={testimonial} index={i} />
             ))}
           </div>
