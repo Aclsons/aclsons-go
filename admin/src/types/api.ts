@@ -18,6 +18,8 @@ export interface Product {
   active: boolean
   isFeatured: boolean
   featuredOrder: number | null
+  /** Alternate search terms (regional names, common misspellings) — never shown on the storefront. */
+  searchTags: string | null
   images: ProductImage[]
   createdAt: string
   updatedAt: string

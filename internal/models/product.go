@@ -14,6 +14,7 @@ type Product struct {
 	Active        bool
 	IsFeatured    bool
 	FeaturedOrder sql.NullInt64
+	SearchTags    sql.NullString // alternate search terms, never shown on the storefront
 	CreatedAt     string
 	CreatedBy     sql.NullInt64
 	UpdatedAt     string

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { listCategories } from '@/api/categories'
 import type { ProductInput } from '@/api/products'
 import { FormSection, ToggleRow } from '@/components/form-section'
+import { HelpDialog } from '@/components/help-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -32,6 +33,7 @@ export function ProductForm({
   const [categoryId, setCategoryId] = useState<string>(initial?.categoryId ? String(initial.categoryId) : '')
   const [active, setActive] = useState(initial?.active ?? true)
   const [isFeatured, setIsFeatured] = useState(initial?.isFeatured ?? false)
+  const [searchTags, setSearchTags] = useState(initial?.searchTags ?? '')
 
   return (
     <form
@@ -46,6 +48,7 @@ export function ProductForm({
           categoryId: categoryId ? Number(categoryId) : 0,
           active,
           isFeatured,
+          searchTags,
         })
       }}
     >
@@ -60,6 +63,32 @@ export function ProductForm({
         <div className="space-y-1.5">
           <Label htmlFor="description">Description</Label>
           <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="searchTags">Search tags</Label>
+            <HelpDialog
+              title="Search tags"
+              description="Help customers find this product by names other than its title."
+            >
+              <p>
+                Add alternate names, regional-language terms, or common misspellings, separated by commas. They're
+                matched when someone searches the storefront, but never shown anywhere on the site.
+              </p>
+              <p className="text-muted-foreground">
+                Example: for a product titled "Cardamom", adding <span className="font-medium text-foreground">Elakaya</span> means
+                a search for "elakaya" finds it too. For "Rice", adding{' '}
+                <span className="font-medium text-foreground">Ari</span> does the same.
+              </p>
+            </HelpDialog>
+          </div>
+          <Input
+            id="searchTags"
+            placeholder="e.g. Elakaya, Yelakai"
+            value={searchTags}
+            onChange={(e) => setSearchTags(e.target.value)}
+          />
         </div>
       </FormSection>
 

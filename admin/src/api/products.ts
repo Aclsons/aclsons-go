@@ -20,6 +20,7 @@ export interface ProductInput {
   categoryId: number
   active: boolean
   isFeatured: boolean
+  searchTags: string
 }
 
 function buildQuery(params: object) {

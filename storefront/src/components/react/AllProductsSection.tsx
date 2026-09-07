@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Search, X, ArrowUpDown, ChevronDown, SlidersHorizontal, PackageSearch } from 'lucide-react';
 import { fetchProducts, type FrontendProduct, type Category, type ProductQuery } from '@/lib/api';
+import { colorForEmail } from '@/lib/avatarColor';
 import ProductCardClient from '@/components/ui/ProductCardClient';
 
 interface Pagination {
@@ -17,6 +19,66 @@ interface AllProductsSectionProps {
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
 
+type SortValue = NonNullable<ProductQuery['sort']>;
+
+const SORT_OPTIONS: { value: SortValue; label: string }[] = [
+  { value: 'name-asc', label: 'Name (A–Z)' },
+  { value: 'name-desc', label: 'Name (Z–A)' },
+  { value: 'price-asc', label: 'Price: Low to High' },
+  { value: 'price-desc', label: 'Price: High to Low' },
+];
+
+// A compact button + floating menu standing in for a native <select> — gives
+// full control over styling that a native dropdown can't offer, and reads
+// as a single deliberate control rather than a stock form element.
+const SortMenu: React.FC<{ value: SortValue; onChange: (v: SortValue) => void }> = ({ value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
+  const current = SORT_OPTIONS.find((o) => o.value === value) ?? SORT_OPTIONS[0];
+
+  return (
+    <div className="relative shrink-0" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:border-green-300"
+      >
+        <ArrowUpDown className="h-3.5 w-3.5 text-green-600" />
+        {current.label}
+        <ChevronDown className={`h-3.5 w-3.5 text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute right-0 z-20 mt-2 w-52 overflow-hidden rounded-xl border border-gray-100 bg-white py-1 shadow-lg">
+          {SORT_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+              className={`block w-full px-4 py-2 text-left text-sm transition-colors ${
+                opt.value === value ? 'bg-green-50 font-medium text-green-700' : 'text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Search, category filtering, and sorting all happen server-side (see
 // fetchProducts) — this component's job is tracking which query is active,
 // showing its results, and loading further pages as the user scrolls.
@@ -31,8 +93,7 @@ const AllProductsSection: React.FC<AllProductsSectionProps> = ({
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [sortBy, setSortBy] = useState<NonNullable<ProductQuery['sort']>>('name-asc');
-  const [showFilters, setShowFilters] = useState<boolean>(false);
+  const [sortBy, setSortBy] = useState<SortValue>('name-asc');
 
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -46,7 +107,6 @@ const AllProductsSection: React.FC<AllProductsSectionProps> = ({
     const categoryParam = params.get('category');
     if (categoryParam) {
       setSelectedCategory(categoryParam);
-      setShowFilters(true);
     }
   }, []);
 
@@ -117,104 +177,97 @@ const AllProductsSection: React.FC<AllProductsSectionProps> = ({
   const hasMore = pagination.page < pagination.totalPages;
 
   return (
-    <section className="px-[13px] py-[30px] mob:py-[50px] md:py-[70px] lg:py-[50px]">
+    <section className="bg-gradient-to-b from-green-50/50 to-white px-[13px] py-[30px] mob:py-[50px] md:py-[70px] lg:py-[50px]">
       <div className="mx-auto max-w-screen-2xl">
-        <h2 className="pb-6 mob:pb-6 md:pb-8 lg:pb-10 text-center font-bold text-xl mob:text-2xl lg:text-3xl text-red-500">
-          All Products
-        </h2>
-
-        {/* Filter Toggle Button (Mobile) */}
-        <div className="mb-4 flex justify-between items-center lg:hidden">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+        <div className="pb-6 text-center mob:pb-8 lg:pb-10">
+          <h2
+            style={{ fontFamily: "'Space Grotesk', sans-serif" }}
+            className="text-2xl font-bold text-gray-900 mob:text-3xl lg:text-4xl"
           >
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
-          </button>
-          <p className="text-gray-600">{pagination.total} products</p>
+            All Products
+          </h2>
+          <p className="mt-1.5 text-sm text-gray-500">
+            Everything on our shelves — {pagination.total} items and counting
+          </p>
         </div>
 
-        {/* Filters Section */}
-        <div className={`mb-6 lg:mb-8 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-          <div className="bg-gray-50 p-4 lg:p-6 rounded-lg space-y-4">
-            {/* Search Bar */}
-            <div className="w-full">
-              <input
-                type="text"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Category Filter */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Category
-                </label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-                >
-                  <option value="all">All Categories</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.slug}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Sort By */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Sort By
-                </label>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as NonNullable<ProductQuery['sort']>)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
-                >
-                  <option value="name-asc">Name (A-Z)</option>
-                  <option value="name-desc">Name (Z-A)</option>
-                  <option value="price-asc">Price (Low to High)</option>
-                  <option value="price-desc">Price (High to Low)</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Clear Filters Button */}
-            {filtersActive && (
-              <div className="flex justify-end">
-                <button
-                  onClick={clearFilters}
-                  className="px-4 py-2 text-red-500 border border-red-500 rounded-lg hover:bg-red-50 transition-colors"
-                >
-                  Clear All Filters
-                </button>
-              </div>
+        {/* Search */}
+        <div className="mx-auto mb-5 max-w-2xl">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search for turmeric, rice, cardamom…"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full rounded-full border border-gray-200 bg-white py-3 pl-11 pr-11 text-sm shadow-sm outline-none transition-shadow focus:border-green-400 focus:ring-2 focus:ring-green-100"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
             )}
           </div>
         </div>
 
-        {/* Product Count (Desktop) */}
-        <div className="hidden lg:flex justify-between items-center mb-4">
-          <p className="text-gray-600">
-            Showing {products.length} of {pagination.total} products
+        {/* Category pills — each keeps a consistent color identity (same
+            hashing approach used for avatars elsewhere in the app) so a
+            long category list reads more like a spice rack than a form. */}
+        <div className="mb-5 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('all')}
+            className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-all ${
+              selectedCategory === 'all'
+                ? 'border-transparent bg-gray-900 text-white shadow-sm'
+                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+            }`}
+          >
+            All
+          </button>
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setSelectedCategory(cat.slug)}
+              className={`flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all ${
+                selectedCategory === cat.slug
+                  ? 'border-transparent bg-green-600 text-white shadow-sm'
+                  : 'border-gray-200 bg-white text-gray-600 hover:border-green-300 hover:text-green-700'
+              }`}
+            >
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: colorForEmail(cat.slug) }} />
+              {cat.name}
+            </button>
+          ))}
+        </div>
+
+        {/* Result count + sort */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-gray-500">
+            Showing <span className="font-medium text-gray-700">{products.length}</span> of {pagination.total}
+            {filtersActive && (
+              <button type="button" onClick={clearFilters} className="ml-3 font-medium text-green-700 hover:underline">
+                Clear filters
+              </button>
+            )}
           </p>
+          <SortMenu value={sortBy} onChange={setSortBy} />
         </div>
 
         {/* Products Grid */}
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-green-500 border-t-transparent" />
           </div>
         ) : products.length > 0 ? (
           <>
-            <div className="grid grid-cols-2 mob:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4 lg:gap-8">
+            <div className="grid grid-cols-2 gap-4 mob:grid-cols-3 md:grid-cols-4 lg:gap-8 xl:grid-cols-5">
               {products.map((product) => (
                 <ProductCardClient key={product.id} product={product} />
               ))}
@@ -223,19 +276,24 @@ const AllProductsSection: React.FC<AllProductsSectionProps> = ({
             {hasMore && (
               <div ref={sentinelRef} className="flex justify-center py-10">
                 {loadingMore && (
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-green-500 border-t-transparent" />
                 )}
               </div>
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center justify-center py-12">
-            <p className="text-xl text-gray-500 mb-4">No products found</p>
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-50">
+              <PackageSearch className="h-8 w-8 text-green-600" />
+            </div>
+            <p className="mb-1 text-lg font-medium text-gray-700">Nothing matches that search</p>
+            <p className="mb-5 text-sm text-gray-500">Try a different word, or browse by category instead.</p>
             <button
               onClick={clearFilters}
-              className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
+              className="flex items-center gap-2 rounded-full bg-green-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-700"
             >
-              Clear Filters
+              <SlidersHorizontal className="h-4 w-4" />
+              Clear filters
             </button>
           </div>
         )}

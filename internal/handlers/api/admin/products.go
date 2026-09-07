@@ -8,6 +8,7 @@ import (
 
 	"github.com/daisonth/aclsons-go/internal/handlers/api/dto"
 	"github.com/daisonth/aclsons-go/internal/middleware"
+	"github.com/daisonth/aclsons-go/internal/models"
 	"github.com/daisonth/aclsons-go/internal/services"
 	"github.com/daisonth/aclsons-go/internal/utils"
 	"github.com/go-chi/chi/v5"
@@ -16,6 +17,13 @@ import (
 // Fields that exist on models.Product but aren't real editable columns —
 // excluded from audit diffs so they never show up as a "change".
 var productDiffIgnore = []string{"CategoryName", "CategorySlug", "Images"}
+
+// productLabel is the audit-log entity label — the product code is
+// immutable (never editable via the form), so it's included alongside the
+// title to keep history entries identifiable even after a rename.
+func productLabel(p models.Product) string {
+	return fmt.Sprintf("%s (#%d)", p.Title, p.ProductCode)
+}
 
 type ProductsHandler struct {
 	products   *services.ProductService
@@ -106,6 +114,7 @@ type productRequest struct {
 	CategoryID  int64  `json:"categoryId"`
 	Active      bool   `json:"active"`
 	IsFeatured  bool   `json:"isFeatured"`
+	SearchTags  string `json:"searchTags"`
 }
 
 // Create handles POST /api/admin/products.
@@ -125,6 +134,7 @@ func (h *ProductsHandler) Create(w http.ResponseWriter, r *http.Request) {
 		CategoryID:  req.CategoryID,
 		Active:      req.Active,
 		IsFeatured:  req.IsFeatured,
+		SearchTags:  req.SearchTags,
 	}, actorID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err.Error())
@@ -132,7 +142,7 @@ func (h *ProductsHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	product, _ := h.products.GetByID(id)
-	h.audit.Log("product", id, product.Title, "create", actorID, middleware.GetUserName(r.Context()), nil)
+	h.audit.Log("product", id, productLabel(*product), "create", actorID, middleware.GetUserName(r.Context()), nil)
 	utils.WriteJSON(w, http.StatusCreated, dto.FromProduct(*product))
 }
 
@@ -155,6 +165,7 @@ func (h *ProductsHandler) Update(w http.ResponseWriter, r *http.Request) {
 		CategoryID:  req.CategoryID,
 		Active:      req.Active,
 		IsFeatured:  req.IsFeatured,
+		SearchTags:  req.SearchTags,
 	}, actorID)
 	if err != nil {
 		utils.WriteError(w, http.StatusBadRequest, err.Error())
@@ -164,7 +175,7 @@ func (h *ProductsHandler) Update(w http.ResponseWriter, r *http.Request) {
 	product, _ := h.products.GetByID(id)
 	if before != nil && product != nil {
 		changes := h.audit.Diff(*before, *product, productDiffIgnore...)
-		h.audit.Log("product", id, product.Title, "update", actorID, middleware.GetUserName(r.Context()), changes)
+		h.audit.Log("product", id, productLabel(*product), "update", actorID, middleware.GetUserName(r.Context()), changes)
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromProduct(*product))
 }
@@ -180,7 +191,7 @@ func (h *ProductsHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if before != nil {
-		h.audit.Log("product", id, before.Title, "delete", actorID, middleware.GetUserName(r.Context()), nil)
+		h.audit.Log("product", id, productLabel(*before), "delete", actorID, middleware.GetUserName(r.Context()), nil)
 	}
 	utils.WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
@@ -198,7 +209,7 @@ func (h *ProductsHandler) ToggleFeatured(w http.ResponseWriter, r *http.Request)
 	product, _ := h.products.GetByID(id)
 	if before != nil && product != nil {
 		changes := h.audit.Diff(*before, *product, productDiffIgnore...)
-		h.audit.Log("product", id, product.Title, "update", actorID, middleware.GetUserName(r.Context()), changes)
+		h.audit.Log("product", id, productLabel(*product), "update", actorID, middleware.GetUserName(r.Context()), changes)
 	}
 	utils.WriteJSON(w, http.StatusOK, dto.FromProduct(*product))
 }
@@ -225,7 +236,7 @@ func (h *ProductsHandler) AddImage(w http.ResponseWriter, r *http.Request) {
 
 	product, _ := h.products.GetByID(productID)
 	if before != nil && product != nil {
-		h.audit.Log("product", productID, product.Title, "update", actorID, middleware.GetUserName(r.Context()), map[string]services.FieldChange{
+		h.audit.Log("product", productID, productLabel(*product), "update", actorID, middleware.GetUserName(r.Context()), map[string]services.FieldChange{
 			"Images": {From: fmt.Sprintf("%d photo(s)", len(before.Images)), To: fmt.Sprintf("%d photo(s)", len(product.Images))},
 		})
 	}
@@ -246,7 +257,7 @@ func (h *ProductsHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 
 	product, _ := h.products.GetByID(productID)
 	if before != nil && product != nil {
-		h.audit.Log("product", productID, product.Title, "update", actorID, middleware.GetUserName(r.Context()), map[string]services.FieldChange{
+		h.audit.Log("product", productID, productLabel(*product), "update", actorID, middleware.GetUserName(r.Context()), map[string]services.FieldChange{
 			"Images": {From: fmt.Sprintf("%d photo(s)", len(before.Images)), To: fmt.Sprintf("%d photo(s)", len(product.Images))},
 		})
 	}

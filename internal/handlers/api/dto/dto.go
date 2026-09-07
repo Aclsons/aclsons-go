@@ -12,22 +12,26 @@ import (
 )
 
 type Product struct {
-	ID            int64          `json:"id"`
-	ProductCode   int            `json:"productCode"`
-	Title         string         `json:"title"`
-	Description   *string        `json:"description"`
-	PacketSize    *string        `json:"packetSize"`
-	Price         int            `json:"price"`
-	CategoryID    *int64         `json:"categoryId"`
-	CategoryName  *string        `json:"categoryName"`
-	CategorySlug  *string        `json:"categorySlug"`
-	DisplayOrder  int            `json:"displayOrder"`
-	Active        bool           `json:"active"`
-	IsFeatured    bool           `json:"isFeatured"`
-	FeaturedOrder *int64         `json:"featuredOrder"`
-	Images        []ProductImage `json:"images"`
-	CreatedAt     string         `json:"createdAt"`
-	UpdatedAt     string         `json:"updatedAt"`
+	ID            int64   `json:"id"`
+	ProductCode   int     `json:"productCode"`
+	Title         string  `json:"title"`
+	Description   *string `json:"description"`
+	PacketSize    *string `json:"packetSize"`
+	Price         int     `json:"price"`
+	CategoryID    *int64  `json:"categoryId"`
+	CategoryName  *string `json:"categoryName"`
+	CategorySlug  *string `json:"categorySlug"`
+	DisplayOrder  int     `json:"displayOrder"`
+	Active        bool    `json:"active"`
+	IsFeatured    bool    `json:"isFeatured"`
+	FeaturedOrder *int64  `json:"featuredOrder"`
+	// SearchTags is an admin-only search aid (alternate/regional names) —
+	// the storefront's own product type never includes this field, so it
+	// has nothing to accidentally render even though it rides along here.
+	SearchTags *string        `json:"searchTags"`
+	Images     []ProductImage `json:"images"`
+	CreatedAt  string         `json:"createdAt"`
+	UpdatedAt  string         `json:"updatedAt"`
 }
 
 type ProductImage struct {
@@ -59,6 +63,7 @@ func FromProduct(p models.Product) Product {
 		Active:        p.Active,
 		IsFeatured:    p.IsFeatured,
 		FeaturedOrder: utils.NullInt(p.FeaturedOrder),
+		SearchTags:    utils.NullStr(p.SearchTags),
 		Images:        images,
 		CreatedAt:     p.CreatedAt,
 		UpdatedAt:     p.UpdatedAt,

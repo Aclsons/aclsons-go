@@ -46,9 +46,9 @@ func (s *ProductService) List(params ProductListParams) (*ProductListResult, err
 	var args []any
 
 	if params.Search != "" {
-		where = append(where, "(p.title LIKE ? OR p.description LIKE ? OR CAST(p.product_code AS TEXT) LIKE ?)")
+		where = append(where, "(p.title LIKE ? OR p.description LIKE ? OR CAST(p.product_code AS TEXT) LIKE ? OR p.search_tags LIKE ?)")
 		q := "%" + params.Search + "%"
-		args = append(args, q, q, q)
+		args = append(args, q, q, q, q)
 	}
 	if params.CategoryID > 0 {
 		where = append(where, "p.category_id = ?")
@@ -92,7 +92,7 @@ func (s *ProductService) List(params ProductListParams) (*ProductListResult, err
 	query := fmt.Sprintf(`
 		SELECT p.id, p.product_code, p.title, p.description, p.packet_size,
 		       p.price, p.category_id, p.display_order, p.active,
-		       p.is_featured, p.featured_order,
+		       p.is_featured, p.featured_order, p.search_tags,
 		       p.created_at, p.created_by, p.updated_at, p.updated_by,
 		       c.name, c.slug
 		FROM products p
@@ -114,7 +114,7 @@ func (s *ProductService) List(params ProductListParams) (*ProductListResult, err
 		var p models.Product
 		if err := rows.Scan(&p.ID, &p.ProductCode, &p.Title, &p.Description,
 			&p.PacketSize, &p.Price, &p.CategoryID, &p.DisplayOrder, &p.Active,
-			&p.IsFeatured, &p.FeaturedOrder,
+			&p.IsFeatured, &p.FeaturedOrder, &p.SearchTags,
 			&p.CreatedAt, &p.CreatedBy, &p.UpdatedAt, &p.UpdatedBy,
 			&p.CategoryName, &p.CategorySlug); err != nil {
 			return nil, err
@@ -157,9 +157,9 @@ func (s *ProductService) ListForExport(params ProductListParams) ([]models.Produ
 	var args []any
 
 	if params.Search != "" {
-		where = append(where, "(p.title LIKE ? OR p.description LIKE ? OR CAST(p.product_code AS TEXT) LIKE ?)")
+		where = append(where, "(p.title LIKE ? OR p.description LIKE ? OR CAST(p.product_code AS TEXT) LIKE ? OR p.search_tags LIKE ?)")
 		q := "%" + params.Search + "%"
-		args = append(args, q, q, q)
+		args = append(args, q, q, q, q)
 	}
 	if params.CategoryID > 0 {
 		where = append(where, "p.category_id = ?")
@@ -194,7 +194,7 @@ func (s *ProductService) ListForExport(params ProductListParams) ([]models.Produ
 	query := fmt.Sprintf(`
 		SELECT p.id, p.product_code, p.title, p.description, p.packet_size,
 		       p.price, p.category_id, p.display_order, p.active,
-		       p.is_featured, p.featured_order,
+		       p.is_featured, p.featured_order, p.search_tags,
 		       p.created_at, p.created_by, p.updated_at, p.updated_by,
 		       c.name, c.slug
 		FROM products p
@@ -214,7 +214,7 @@ func (s *ProductService) ListForExport(params ProductListParams) ([]models.Produ
 		var p models.Product
 		if err := rows.Scan(&p.ID, &p.ProductCode, &p.Title, &p.Description,
 			&p.PacketSize, &p.Price, &p.CategoryID, &p.DisplayOrder, &p.Active,
-			&p.IsFeatured, &p.FeaturedOrder,
+			&p.IsFeatured, &p.FeaturedOrder, &p.SearchTags,
 			&p.CreatedAt, &p.CreatedBy, &p.UpdatedAt, &p.UpdatedBy,
 			&p.CategoryName, &p.CategorySlug); err != nil {
 			return nil, err
@@ -229,7 +229,7 @@ func (s *ProductService) GetByID(id int64) (*models.Product, error) {
 	err := s.db.QueryRow(`
 		SELECT p.id, p.product_code, p.title, p.description, p.packet_size,
 		       p.price, p.category_id, p.display_order, p.active,
-		       p.is_featured, p.featured_order,
+		       p.is_featured, p.featured_order, p.search_tags,
 		       p.created_at, p.created_by, p.updated_at, p.updated_by,
 		       c.name, c.slug
 		FROM products p
@@ -237,7 +237,7 @@ func (s *ProductService) GetByID(id int64) (*models.Product, error) {
 		WHERE p.id = ?
 	`, id).Scan(&p.ID, &p.ProductCode, &p.Title, &p.Description,
 		&p.PacketSize, &p.Price, &p.CategoryID, &p.DisplayOrder, &p.Active,
-		&p.IsFeatured, &p.FeaturedOrder,
+		&p.IsFeatured, &p.FeaturedOrder, &p.SearchTags,
 		&p.CreatedAt, &p.CreatedBy, &p.UpdatedAt, &p.UpdatedBy,
 		&p.CategoryName, &p.CategorySlug)
 	if err != nil {
@@ -257,7 +257,7 @@ func (s *ProductService) GetFeatured() ([]models.Product, error) {
 	rows, err := s.db.Query(`
 		SELECT p.id, p.product_code, p.title, p.description, p.packet_size,
 		       p.price, p.category_id, p.display_order, p.active,
-		       p.is_featured, p.featured_order,
+		       p.is_featured, p.featured_order, p.search_tags,
 		       p.created_at, p.created_by, p.updated_at, p.updated_by,
 		       c.name, c.slug
 		FROM products p
@@ -275,7 +275,7 @@ func (s *ProductService) GetFeatured() ([]models.Product, error) {
 		var p models.Product
 		if err := rows.Scan(&p.ID, &p.ProductCode, &p.Title, &p.Description,
 			&p.PacketSize, &p.Price, &p.CategoryID, &p.DisplayOrder, &p.Active,
-			&p.IsFeatured, &p.FeaturedOrder,
+			&p.IsFeatured, &p.FeaturedOrder, &p.SearchTags,
 			&p.CreatedAt, &p.CreatedBy, &p.UpdatedAt, &p.UpdatedBy,
 			&p.CategoryName, &p.CategorySlug); err != nil {
 			return nil, err
@@ -329,6 +329,7 @@ type CreateProductInput struct {
 	CategoryID  int64
 	Active      bool
 	IsFeatured  bool
+	SearchTags  string
 }
 
 func (s *ProductService) Create(input CreateProductInput, actorID int64) (int64, error) {
@@ -347,11 +348,11 @@ func (s *ProductService) Create(input CreateProductInput, actorID int64) (int64,
 
 	result, err := s.db.Exec(`
 		INSERT INTO products (product_code, title, description, packet_size, price,
-		       category_id, active, is_featured, created_by, updated_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		       category_id, active, is_featured, search_tags, created_by, updated_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`, nextCode, input.Title, nullString(input.Description), nullString(input.PacketSize),
 		input.Price, categoryID, boolToInt(input.Active), boolToInt(input.IsFeatured),
-		actorID, actorID)
+		nullString(input.SearchTags), actorID, actorID)
 	if err != nil {
 		return 0, err
 	}
@@ -366,6 +367,7 @@ type UpdateProductInput struct {
 	CategoryID  int64
 	Active      bool
 	IsFeatured  bool
+	SearchTags  string
 }
 
 func (s *ProductService) Update(id int64, input UpdateProductInput, actorID int64) error {
@@ -376,11 +378,11 @@ func (s *ProductService) Update(id int64, input UpdateProductInput, actorID int6
 
 	_, err := s.db.Exec(`
 		UPDATE products SET title = ?, description = ?, packet_size = ?, price = ?,
-		       category_id = ?, active = ?, is_featured = ?, updated_by = ?
+		       category_id = ?, active = ?, is_featured = ?, search_tags = ?, updated_by = ?
 		WHERE id = ?
 	`, input.Title, nullString(input.Description), nullString(input.PacketSize),
 		input.Price, categoryID, boolToInt(input.Active), boolToInt(input.IsFeatured),
-		actorID, id)
+		nullString(input.SearchTags), actorID, id)
 	return err
 }
 
