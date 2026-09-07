@@ -71,6 +71,23 @@ func (s *NotificationService) NotifyNewOrder(orderNumber, shopperName, total, or
 	}()
 }
 
+// NotifyCustomerOrderConfirmation emails the shopper themselves a receipt
+// for the order they just placed — separate from NotifyNewOrder above,
+// which only ever alerts the shop/admin side.
+func (s *NotificationService) NotifyCustomerOrderConfirmation(
+	customerEmail, shopperName, orderNumber, orderType string,
+	items []OrderConfirmationItem, subtotal, deliveryFee, total string,
+) {
+	if !s.email.Enabled() {
+		return
+	}
+	go func() {
+		if err := s.email.SendCustomerOrderConfirmation(customerEmail, shopperName, orderNumber, orderType, items, subtotal, deliveryFee, total); err != nil {
+			log.Printf("customer order confirmation failed for %s: %v", customerEmail, err)
+		}
+	}()
+}
+
 // NotifyContactForm sends contact form alerts asynchronously.
 func (s *NotificationService) NotifyContactForm(name, email, message string) {
 	go func() {

@@ -88,9 +88,40 @@ func (h *CheckoutHandler) Submit(w http.ResponseWriter, r *http.Request) {
 			utils.FormatRupeesWithSymbol(order.Total),
 			req.OrderType,
 		)
+
+		confirmationItems := make([]services.OrderConfirmationItem, 0, len(order.Items))
+		for _, item := range order.Items {
+			confirmationItems = append(confirmationItems, services.OrderConfirmationItem{
+				Title:      item.ProductTitle,
+				PacketSize: item.PacketSize.String,
+				Quantity:   item.Quantity,
+				UnitPrice:  utils.FormatRupeesWithSymbol(item.Price),
+				LineTotal:  utils.FormatRupeesWithSymbol(item.Price * item.Quantity),
+			})
+		}
+		h.notifications.NotifyCustomerOrderConfirmation(
+			order.Email.String,
+			req.ShopperName,
+			order.OrderNumber,
+			req.OrderType,
+			confirmationItems,
+			utils.FormatRupeesWithSymbol(order.Subtotal),
+			deliveryFeeLabel(order.DeliveryFee),
+			utils.FormatRupeesWithSymbol(order.Total),
+		)
 	}
 
 	utils.WriteJSON(w, http.StatusCreated, map[string]string{
 		"orderNumber": order.OrderNumber,
 	})
+}
+
+// deliveryFeeLabel matches the "Free" label the storefront cart/checkout and
+// admin order detail pages already show for a zero delivery fee, so the
+// customer confirmation email doesn't say "₹0.00" where everywhere else says "Free".
+func deliveryFeeLabel(paise int) string {
+	if paise == 0 {
+		return "Free"
+	}
+	return utils.FormatRupeesWithSymbol(paise)
 }

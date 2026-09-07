@@ -102,9 +102,14 @@ const CartSidebar: React.FC<CartSidebarProps> = ({ isOpen, onClose }) => {
                         {item.quantity}g
                       </p>
                       <div className="flex items-center justify-between mt-2">
-                        <p className="text-lg font-bold text-green-600">
-                          ₹{item.price * item.cartQuantity}
-                        </p>
+                        <div>
+                          <p className="text-lg font-bold text-green-600">
+                            ₹{item.price * item.cartQuantity}
+                          </p>
+                          {item.cartQuantity > 1 && (
+                            <p className="text-xs text-gray-400">₹{item.price} each</p>
+                          )}
+                        </div>
 
                         {/* Quantity Controls */}
                         <div className="flex items-center gap-2">

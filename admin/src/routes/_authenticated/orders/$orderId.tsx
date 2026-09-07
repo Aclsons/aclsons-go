@@ -118,7 +118,14 @@ function OrderDetailPage() {
                     {item.packetSize && <span className="text-muted-foreground"> ({item.packetSize})</span>}
                     <span className="text-muted-foreground"> × {item.quantity}</span>
                   </span>
-                  <span>{formatRupees(item.price * item.quantity)}</span>
+                  <span className="text-right">
+                    {formatRupees(item.price * item.quantity)}
+                    {item.quantity > 1 && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {formatRupees(item.price)} each
+                      </span>
+                    )}
+                  </span>
                 </div>
               ))}
               <div className="mt-3 space-y-1 border-t pt-3 text-sm">

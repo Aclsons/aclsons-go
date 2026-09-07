@@ -79,8 +79,17 @@ func (s *EmailService) Send(to string, subject string, html string) error {
 
 const emailFontStack = `-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif`
 
-func emailShell(contentHTML string) string {
-	return fmt.Sprintf(`
+const adminEmailFooter = "Automated message from the ACL Sons admin panel."
+
+// emailShell wraps content in a full HTML document (not just a fragment) —
+// the explicit charset meta tag matters here since rupee (₹) and multiply
+// (×) signs are non-ASCII, and some email clients ignore the transport
+// Content-Type header and fall back to guessing the charset from the markup.
+func emailShell(contentHTML, footer string) string {
+	return fmt.Sprintf(`<!DOCTYPE html>
+		<html>
+		<head><meta charset="utf-8"></head>
+		<body style="margin:0;">
 		<div style="background:#f3f4f6;padding:32px 16px;font-family:%s;">
 			<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
 				<div style="background:#15803d;padding:18px 28px;">
@@ -90,11 +99,13 @@ func emailShell(contentHTML string) string {
 					%s
 				</div>
 				<div style="padding:16px 28px;border-top:1px solid #f3f4f6;">
-					<p style="margin:0;font-size:12px;color:#9ca3af;">Automated message from the ACL Sons admin panel.</p>
+					<p style="margin:0;font-size:12px;color:#9ca3af;">%s</p>
 				</div>
 			</div>
 		</div>
-	`, emailFontStack, contentHTML)
+		</body>
+		</html>
+	`, emailFontStack, contentHTML, footer)
 }
 
 func emailHeading(text string) string {
@@ -165,7 +176,67 @@ func (s *EmailService) SendOrderConfirmation(adminEmail string, orderNumber stri
 		) +
 		emailButton(s.adminURL+"/orders", "View order")
 
-	return s.Send(adminEmail, subject, emailShell(content))
+	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter))
+}
+
+// OrderConfirmationItem is one line of a customer order-confirmation email —
+// already-formatted (currency, escaping) so EmailService stays decoupled
+// from the models/dto packages, same as every other Send* method here.
+type OrderConfirmationItem struct {
+	Title      string
+	PacketSize string // empty if the product has none
+	Quantity   int
+	UnitPrice  string // formatted, e.g. "₹150.00"
+	LineTotal  string // formatted, e.g. "₹300.00" (UnitPrice × Quantity)
+}
+
+// SendCustomerOrderConfirmation emails the shopper themselves a receipt for
+// the order they just placed — distinct from SendOrderConfirmation above,
+// which alerts the shop/admin side instead.
+func (s *EmailService) SendCustomerOrderConfirmation(toEmail, shopperName, orderNumber, orderType string, items []OrderConfirmationItem, subtotal, deliveryFee, total string) error {
+	subject := fmt.Sprintf("Order confirmed — %s", orderNumber)
+
+	name := shopperName
+	if name == "" {
+		name = "there"
+	}
+	fulfillment := "picked up at our store"
+	if orderType == "delivery" {
+		fulfillment = "delivered to you"
+	}
+
+	itemRows := make([]string, 0, len(items)+3)
+	for _, it := range items {
+		label := it.Title
+		if it.PacketSize != "" {
+			label += fmt.Sprintf(" (%s)", it.PacketSize)
+		}
+		label += fmt.Sprintf(" × %d", it.Quantity)
+
+		value := html.EscapeString(it.LineTotal)
+		if it.Quantity > 1 {
+			value = fmt.Sprintf(`%s<br/><span style="font-size:11px;font-weight:400;color:#9ca3af;">%s each</span>`,
+				html.EscapeString(it.LineTotal), html.EscapeString(it.UnitPrice))
+		}
+		itemRows = append(itemRows, emailInfoRow(label, value, false, false, false))
+	}
+	itemRows = append(itemRows,
+		emailInfoRow("Subtotal", html.EscapeString(subtotal), false, false, false),
+		emailInfoRow("Delivery fee", html.EscapeString(deliveryFee), false, false, false),
+		emailInfoRow("Total", html.EscapeString(total), false, true, true),
+	)
+
+	content := emailHeading("Thanks for your order!") +
+		emailLead(fmt.Sprintf("Hi %s, we've received your order and it'll be ready to be %s soon. Payment is cash on %s.",
+			html.EscapeString(name), fulfillment, html.EscapeString(orderType))) +
+		emailInfoGrid(
+			emailInfoRow("Order number", html.EscapeString(orderNumber), true, true, false),
+			emailInfoRow("Type", html.EscapeString(orderType), false, false, true),
+		) +
+		emailInfoGrid(itemRows...) +
+		emailLead("Questions about your order? Just reply to this email and we'll help out.")
+
+	return s.Send(toEmail, subject, emailShell(content, "Thanks for shopping with A.C. Lonappan Sons."))
 }
 
 // SendContactAlert sends a contact form submission alert to the shop owner.
@@ -180,7 +251,7 @@ func (s *EmailService) SendContactAlert(adminEmail string, name string, email st
 		) +
 		fmt.Sprintf(`<div style="margin-top:20px;padding:16px 20px;background:#f9fafb;border-radius:10px;"><p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">%s</p></div>`, html.EscapeString(message))
 
-	return s.Send(adminEmail, subject, emailShell(content))
+	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter))
 }
 
 // SendOTP emails a one-time verification code to a storefront customer.
@@ -218,7 +289,7 @@ func (s *EmailService) SendOTP(toEmail, toName, code, purpose string) error {
 		) +
 		emailLead("This code expires in 10 minutes. If you didn't request this, you can ignore this email.")
 
-	return s.Send(toEmail, subject, emailShell(content))
+	return s.Send(toEmail, subject, emailShell(content, adminEmailFooter))
 }
 
 // SendAdminInvite emails a newly-invited admin user their temporary password.
@@ -235,5 +306,5 @@ func (s *EmailService) SendAdminInvite(toEmail, toName, tempPassword, inviterNam
 		emailLead("You'll be asked to set a new password the first time you sign in.") +
 		emailButton(s.adminURL+"/login", "Sign in")
 
-	return s.Send(toEmail, subject, emailShell(content))
+	return s.Send(toEmail, subject, emailShell(content, adminEmailFooter))
 }

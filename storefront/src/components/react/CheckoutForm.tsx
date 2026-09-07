@@ -190,6 +190,9 @@ const CheckoutForm: React.FC = () => {
                     </p>
                     <p className="text-sm font-bold text-green-600 mt-1">
                       ₹{item.price * item.cartQuantity}
+                      {item.cartQuantity > 1 && (
+                        <span className="text-xs font-normal text-gray-400"> (₹{item.price} each)</span>
+                      )}
                     </p>
                   </div>
                 </div>
