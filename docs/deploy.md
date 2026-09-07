@@ -115,11 +115,19 @@ cp .env.example .env
 
 ```
 PUBLIC_API_URL=https://aclsons.com
+PUBLIC_SITE_URL=https://aclsons.com
 ```
 
-(Not `http://localhost:8080` — this is what the *browser* uses for
-client-side fetches, e.g. product search/filter on the products page, so it
-must be the public API URL Caddy proxies, not the internal Go port.)
+(Not `http://localhost:8080` for `PUBLIC_API_URL` — this is what the
+*browser* uses for client-side fetches, e.g. product search/filter on the
+products page, so it must be the public API URL Caddy proxies, not the
+internal Go port.)
+
+`PUBLIC_SITE_URL` feeds Astro's own `site` config (`astro.config.mjs`) —
+used to build absolute URLs in `sitemap.xml` and `/llms.txt` (the latter
+links out to `/api/catalog` for AI agents/crawlers). Leaving it unset
+silently defaults to `http://localhost:4321`, so both of those end up
+pointing at localhost in production — always set it explicitly.
 
 ### Admin panel — `admin/.env`
 
