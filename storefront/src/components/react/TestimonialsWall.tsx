@@ -26,11 +26,14 @@ const Card: React.FC<{ testimonial: Testimonial; index: number }> = ({ testimoni
   const initial = initialFor(testimonial.name, testimonial.name);
 
   return (
-    <div className="animate-testimonial-in" style={{ animationDelay: `${(index % 6) * 80}ms` }}>
-      <div className="group relative w-full rounded-xl bg-white border border-gray-200 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300">
+    <div
+      className="animate-testimonial-in basis-full sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(33.333%-0.667rem)] grow-0 shrink-0"
+      style={{ animationDelay: `${(index % 6) * 80}ms` }}
+    >
+      <div className="group relative h-full flex flex-col w-full rounded-xl bg-white border border-gray-200 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300">
         <div className="h-1" style={{ backgroundColor: color }} />
 
-        <div className="p-5">
+        <div className="p-5 flex-1 flex flex-col">
           <div className="w-full flex mb-3 items-center">
             {testimonial.avatarUrl ? (
               <img
@@ -94,7 +97,7 @@ const TestimonialsWall = ({ testimonials = [] }: TestimonialsWallProps) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-start gap-4">
+          <div className="flex flex-wrap justify-center gap-4">
             {testimonials.map((testimonial, i) => (
               <Card key={i} testimonial={testimonial} index={i} />
             ))}
