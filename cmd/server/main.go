@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/daisonth/aclsons-go/internal/config"
 	"github.com/daisonth/aclsons-go/internal/database"
@@ -18,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	"github.com/go-chi/httprate"
 )
 
 func main() {
@@ -82,6 +84,7 @@ func main() {
 	publicCategoriesH := apiPublic.NewCategoriesHandler(categorySvc)
 	checkoutH := apiPublic.NewCheckoutHandler(orderSvc, notificationSvc)
 	publicContactH := apiPublic.NewContactHandler(contactSvc, notificationSvc)
+	catalogH := apiPublic.NewCatalogHandler(productSvc, cfg.BaseURL)
 
 	// Customer API handlers
 	customerAuthH := apiCustomer.NewAuthHandler(customerAuthSvc, customerSvc, customerOTPSvc, emailSvc, auditSvc)
@@ -139,6 +142,20 @@ func main() {
 		r.Get("/categories", publicCategoriesH.List)
 		r.With(middleware.OptionalCustomerAuth(customerAuthSvc)).Post("/checkout", checkoutH.Submit)
 		r.Post("/contact", publicContactH.Submit)
+
+		// Full, unpaginated product catalog for external integrations —
+		// separate from /products (which is what the storefront itself
+		// uses). Public and unauthenticated by design, so it's capped to
+		// 1 request per 3 seconds per client IP to keep it from being
+		// scraped/hammered; RealIP (registered globally above) resolves the
+		// real client IP behind Caddy's reverse proxy for the rate limiter's key.
+		r.With(httprate.Limit(
+			1, 3*time.Second,
+			httprate.WithKeyFuncs(httprate.KeyByIP),
+			httprate.WithLimitHandler(func(w http.ResponseWriter, r *http.Request) {
+				utils.WriteError(w, http.StatusTooManyRequests, "rate limit exceeded — max 1 request per 3 seconds")
+			}),
+		)).Get("/catalog", catalogH.List)
 
 		// Customer API — storefront accounts (login/signup/addresses/order
 		// history). CSRF is only applied inside the already-authenticated

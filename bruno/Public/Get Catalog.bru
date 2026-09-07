@@ -1,0 +1,56 @@
+meta {
+  name: Get Catalog
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/catalog
+  body: none
+  auth: none
+}
+
+docs {
+  The complete, unpaginated product catalog — every **active** product in
+  one response, no `search`/`category`/`sort`/`page` params (unlike List
+  Products). Meant for external integrations that want the whole list in a
+  single call, not for the storefront itself (which uses List Products).
+
+  **No authentication.** **Rate limited to 1 request per 3 seconds per
+  client IP** (`github.com/go-chi/httprate`, keyed by the request's real IP
+  — `middleware.RealIP` resolves this correctly behind Caddy's reverse
+  proxy). A request within the window gets `429` immediately, not queued or
+  delayed.
+
+  ### 200 response
+  ```json
+  {
+    "count": 94,
+    "products": [
+      {
+        "id": 31, "productCode": 131, "title": "Avil 400Gm",
+        "description": "Avil 400Gm", "packetSize": "400g", "price": 3000,
+        "categoryName": "Grains 123", "categorySlug": "grains-123",
+        "isFeatured": false,
+        "images": ["https://aclsons.com/uploads/products/aval.webp"],
+        "updatedAt": "2026-08-27 07:48:27"
+      }
+    ]
+  }
+  ```
+  This is the `dto.CatalogProduct` shape — deliberately leaner than admin's
+  `Product`/List Products' items: no internal numeric `categoryId` (the
+  slug is the public identifier), no `searchTags` (an admin-only search
+  aid, never meant to be public), no `displayOrder`/audit fields.
+  `price` is still **paise**, same convention as every other money field in
+  this API. `images` are **absolute URLs** (`BASE_URL` + the stored path) —
+  unlike every other endpoint in this collection, which returns
+  relative `/uploads/...` paths for the frontend to resolve itself; an
+  external consumer of this feed has no other way to know the upload host.
+
+  ### 429 response
+  ```json
+  { "error": "rate limit exceeded — max 1 request per 3 seconds" }
+  ```
+  Also sets `Retry-After: 3` and the standard `X-RateLimit-*` headers.
+}

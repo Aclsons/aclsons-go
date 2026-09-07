@@ -78,6 +78,47 @@ func FromProducts(products []models.Product) []Product {
 	return out
 }
 
+// CatalogProduct is the shape returned by the public, unauthenticated
+// /api/catalog feed — deliberately leaner than Product: no internal
+// numeric CategoryID (the slug is the public identifier), no SearchTags
+// (an admin-only search aid), no audit/display-order fields, and image
+// URLs are absolute (this feed is meant for external consumers who don't
+// know our upload path, unlike the storefront which resolves relative
+// paths itself).
+type CatalogProduct struct {
+	ID           int64    `json:"id"`
+	ProductCode  int      `json:"productCode"`
+	Title        string   `json:"title"`
+	Description  *string  `json:"description"`
+	PacketSize   *string  `json:"packetSize"`
+	Price        int      `json:"price"` // paise
+	CategoryName *string  `json:"categoryName"`
+	CategorySlug *string  `json:"categorySlug"`
+	IsFeatured   bool     `json:"isFeatured"`
+	Images       []string `json:"images"`
+	UpdatedAt    string   `json:"updatedAt"`
+}
+
+func FromCatalogProduct(p models.Product, images []models.ProductImage, baseURL string) CatalogProduct {
+	imageURLs := make([]string, 0, len(images))
+	for _, img := range images {
+		imageURLs = append(imageURLs, baseURL+img.ImageURL)
+	}
+	return CatalogProduct{
+		ID:           p.ID,
+		ProductCode:  p.ProductCode,
+		Title:        p.Title,
+		Description:  utils.NullStr(p.Description),
+		PacketSize:   utils.NullStr(p.PacketSize),
+		Price:        p.Price,
+		CategoryName: utils.NullStr(p.CategoryName),
+		CategorySlug: utils.NullStr(p.CategorySlug),
+		IsFeatured:   p.IsFeatured,
+		Images:       imageURLs,
+		UpdatedAt:    p.UpdatedAt,
+	}
+}
+
 type Category struct {
 	ID           int64   `json:"id"`
 	Slug         string  `json:"slug"`

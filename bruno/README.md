@@ -2,7 +2,7 @@
 
 Complete, working documentation for every route the Go API serves — open
 this folder in [Bruno](https://www.usebruno.com/) (File → Open Collection).
-Every one of the 92 routes registered in `cmd/server/main.go` has its own
+Every one of the 93 routes registered in `cmd/server/main.go` has its own
 request here, with a filled-in example body and a `docs` block covering
 required role, exact field semantics, and real response/error shapes —
 cross-checked against the actual handler/service code and, in several
@@ -11,7 +11,9 @@ from reading Go source.
 
 ## Structure
 
-- **Public/** — `/api/...`, no auth (storefront-facing)
+- **Public/** — `/api/...`, no auth (mostly storefront-facing; Get Catalog
+  is the one exception — a separate, rate-limited feed for external
+  consumers, not used by the storefront itself)
 - **Customer/** — `/api/customer/...`, a separate storefront-account system
   (signup/login/profile, own session cookie, no roles)
   - **Auth/**, **Addresses/**, **Orders/**, **Cart/**
