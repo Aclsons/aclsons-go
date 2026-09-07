@@ -33,7 +33,7 @@ type FAQ struct {
 type Testimonial struct {
 	ID           int64
 	Name         string
-	Content      string
+	Content      sql.NullString
 	Rating       int
 	AvatarURL    sql.NullString
 	IsActive     bool

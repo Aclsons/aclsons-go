@@ -58,10 +58,14 @@ export function TestimonialForm({
           <Input id="name" required value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="content">
-            Content <span className="text-destructive">*</span>
-          </Label>
-          <Textarea id="content" required rows={4} value={content} onChange={(e) => setContent(e.target.value)} />
+          <Label htmlFor="content">Review text</Label>
+          <Textarea
+            id="content"
+            rows={4}
+            placeholder="Leave blank for a star-only rating, same as some real Google reviews"
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+          />
         </div>
         <div className="space-y-1.5">
           <Label>Rating</Label>

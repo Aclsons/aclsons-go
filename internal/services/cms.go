@@ -331,7 +331,7 @@ func (s *CMSService) CreateTestimonial(input TestimonialInput, actorID int64) (i
 		INSERT INTO cms_testimonials (name, content, rating, avatar_url, is_active, display_order,
 		       created_by, updated_by)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-	`, input.Name, input.Content, input.Rating, nullString(input.AvatarURL),
+	`, input.Name, nullString(input.Content), input.Rating, nullString(input.AvatarURL),
 		boolToInt(input.IsActive), nextOrder, actorID, actorID)
 	if err != nil {
 		return 0, err
@@ -344,7 +344,7 @@ func (s *CMSService) UpdateTestimonial(id int64, input TestimonialInput, actorID
 		UPDATE cms_testimonials SET name = ?, content = ?, rating = ?, avatar_url = ?,
 		       is_active = ?, updated_by = ?
 		WHERE id = ?
-	`, input.Name, input.Content, input.Rating, nullString(input.AvatarURL),
+	`, input.Name, nullString(input.Content), input.Rating, nullString(input.AvatarURL),
 		boolToInt(input.IsActive), actorID, id)
 	return err
 }

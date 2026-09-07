@@ -56,7 +56,7 @@ export interface FAQ {
 export interface Testimonial {
   id: number
   name: string
-  content: string
+  content: string | null
   rating: number
   avatarUrl: string | null
   isActive: boolean

@@ -166,7 +166,7 @@ func FromFAQs(faqs []models.FAQ) []FAQ {
 type Testimonial struct {
 	ID           int64   `json:"id"`
 	Name         string  `json:"name"`
-	Content      string  `json:"content"`
+	Content      *string `json:"content"`
 	Rating       int     `json:"rating"`
 	AvatarURL    *string `json:"avatarUrl"`
 	IsActive     bool    `json:"isActive"`
@@ -177,7 +177,7 @@ func FromTestimonial(t models.Testimonial) Testimonial {
 	return Testimonial{
 		ID:           t.ID,
 		Name:         t.Name,
-		Content:      t.Content,
+		Content:      utils.NullStr(t.Content),
 		Rating:       t.Rating,
 		AvatarURL:    utils.NullStr(t.AvatarURL),
 		IsActive:     t.IsActive,

@@ -91,11 +91,10 @@ export interface HeroSlide {
 }
 
 export interface Testimonial {
-  customer_name: string;
-  review_text?: string | null;
+  name: string;
+  content: string | null;
   rating: number;
-  designation?: string | null;
-  avatar_url?: string | null;
+  avatarUrl: string | null;
 }
 
 export interface FAQ {
@@ -116,7 +115,7 @@ interface HomeResponse {
   featured: GoProduct[];
   testimonials: Array<{
     name: string;
-    content: string;
+    content: string | null;
     rating: number;
     avatarUrl: string | null;
   }>;
@@ -154,13 +153,7 @@ export async function fetchHome(): Promise<{
       })),
       categories: json.categories || [],
       featured: (json.featured || []).map(mapProduct),
-      testimonials: (json.testimonials || []).map((t) => ({
-        customer_name: t.name,
-        review_text: t.content,
-        rating: t.rating,
-        designation: undefined,
-        avatar_url: t.avatarUrl,
-      })),
+      testimonials: json.testimonials || [],
       faqs: json.faqs || [],
     };
   } catch (error) {

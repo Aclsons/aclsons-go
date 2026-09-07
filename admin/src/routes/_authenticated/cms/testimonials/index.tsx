@@ -116,7 +116,9 @@ function TestimonialsListPage() {
                             {t.name}
                           </div>
                         </TableCell>
-                        <TableCell className="max-w-xs truncate text-muted-foreground">{t.content}</TableCell>
+                        <TableCell className="max-w-xs truncate text-muted-foreground">
+                          {t.content || <span className="italic">Star only, no review text</span>}
+                        </TableCell>
                         <TableCell>
                           <div className="flex">
                             {Array.from({ length: 5 }, (_, i2) => (

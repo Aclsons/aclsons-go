@@ -5,7 +5,7 @@ import CategoryCarousel from '@/components/react/CategoryCarousel';
 import Stats from '@/components/partials/Stats.astro';
 import FeaturedProductsSection from '@/components/react/FeaturedProductsSection';
 import ThreeCards from '@/components/partials/ThreeCards.astro';
-import TestimonialsCarousel from '@/components/react/TestimonialsCarousel';
+import TestimonialsWall from '@/components/react/TestimonialsWall';
 import Cta from '@/components/partials/Cta.astro';
 import FaqAccordion from '@/components/react/FaqAccordion';
 import { fetchHome } from '@/lib/api';
@@ -31,7 +31,7 @@ const { heroSlides, categories, featured, testimonials, faqs } = await fetchHome
     <ThreeCards />
 
     <!-- Pass data as props - no client-side fetching -->
-    <TestimonialsCarousel testimonials={testimonials} client:visible />
+    <TestimonialsWall testimonials={testimonials} client:visible />
 
     <Cta />
 
