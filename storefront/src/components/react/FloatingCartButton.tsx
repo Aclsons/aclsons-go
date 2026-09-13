@@ -20,10 +20,14 @@ const FloatingCartButton: React.FC = () => {
 
   return (
     <>
+      {/* Hidden below sm: the bottom tab bar's Cart tab (see BottomTabBar)
+          covers this on mobile — two overlapping cart affordances would be
+          redundant and the floating button would sit awkwardly above the
+          fixed tab bar. */}
       {!showCart && (
         <button
           onClick={() => setShowCart(true)}
-          className="fixed bottom-6 right-6 z-[250] bg-green-600 hover:bg-green-700 text-white rounded-full p-4 shadow-2xl hover:shadow-green-500/50 transition-all duration-300 hover:scale-110"
+          className="fixed bottom-6 right-6 z-[250] hidden bg-green-600 hover:bg-green-700 text-white rounded-full p-4 shadow-2xl hover:shadow-green-500/50 transition-all duration-300 hover:scale-110 sm:block"
           style={{
             animation: 'gentle-bounce 1.5s ease-in-out 4s infinite'
           }}

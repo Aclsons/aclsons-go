@@ -62,7 +62,7 @@ const CartSidebar: React.FC<CartSidebarProps> = ({ isOpen, onClose }) => {
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-white rounded-lg transition-colors"
+              className="flex h-11 w-11 items-center justify-center hover:bg-white rounded-lg transition-colors"
             >
               <X className="w-6 h-6" />
             </button>
@@ -149,7 +149,10 @@ const CartSidebar: React.FC<CartSidebarProps> = ({ isOpen, onClose }) => {
 
           {/* Footer */}
           {cart.length > 0 && (
-            <div className="border-t p-6 bg-gray-50 space-y-4">
+            <div
+              className="border-t p-6 bg-gray-50 space-y-4"
+              style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+            >
               {/* Total */}
               <div className="flex items-center justify-between text-xl font-bold">
                 <span>Total:</span>
