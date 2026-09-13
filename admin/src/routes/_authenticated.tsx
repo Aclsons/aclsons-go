@@ -90,18 +90,24 @@ function AuthenticatedLayout() {
   const [moreOpen, setMoreOpen] = useState(false)
 
   return (
-    // h-screen + overflow-hidden here (not min-h-screen) is what makes the
+    // h-dvh (not h-screen/100vh) + overflow-hidden here is what makes the
     // sidebar stay put — the document itself never scrolls. `main` below is
     // the only scrolling region; list pages fill it exactly (h-full) so
     // their own table area scrolls internally instead, per-page content
     // like forms/dashboard that's taller than the viewport still scrolls
-    // normally within `main`.
-    <div className="flex h-screen overflow-hidden bg-background">
+    // normally within `main`. dvh over vh matters specifically on mobile:
+    // 100vh is measured against the layout viewport, which stays tall even
+    // when the browser's address bar is showing and shrinking the actually
+    // visible area — that mismatch is what let the fixed bottom tab bar
+    // sit lower than main's reserved padding accounted for, hiding content
+    // behind it. dvh tracks the real visible viewport as the address bar
+    // shows/hides, so the two stay in sync.
+    <div className="flex h-dvh overflow-hidden bg-background">
       <aside className="hidden w-64 shrink-0 flex-col border-r bg-card sm:flex">
         <SidebarContent />
       </aside>
 
-      <div className="flex h-screen flex-1 flex-col overflow-hidden">
+      <div className="flex h-dvh flex-1 flex-col overflow-hidden">
         {/* No separate mobile header bar — primary nav lives in the bottom
             tab bar and the logo/full nav lives in the More sheet, so every
             page's own title (ListPageHeader) is the first thing on screen,

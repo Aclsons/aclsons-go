@@ -11,6 +11,7 @@ import { EditLink } from '@/components/edit-link'
 import { HistoryButton } from '@/components/audit/HistoryButton'
 import { ListPageHeader } from '@/components/list-page-header'
 import { ListShell } from '@/components/list-shell'
+import { MobileCardRow } from '@/components/mobile-card-row'
 import { ViewToggle } from '@/components/view-toggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -64,6 +65,39 @@ function ProductGrid({ items, className }: { items: Product[]; className?: strin
             </div>
           </div>
         </Link>
+      ))}
+    </div>
+  )
+}
+
+// The "list" side of the grid/list toggle, for mobile — a table always
+// horizontal-scrolls on a phone, so this isn't the desktop table shrunk
+// down; it's a real single-column row layout (thumbnail + name/category +
+// price/status), visibly distinct from the 2-column ProductGrid "grid" view
+// above it rather than silently rendering the same cards either way.
+function ProductListRows({ items, className }: { items: Product[]; className?: string }) {
+  return (
+    <div className={className}>
+      {items.map((p) => (
+        <MobileCardRow key={p.id} to="/products/$productId" params={{ productId: String(p.id) }}>
+          {p.images[0] ? (
+            <img
+              src={resolveAssetUrl(p.images[0].imageUrl) ?? undefined}
+              alt=""
+              className="h-11 w-11 shrink-0 rounded object-cover"
+            />
+          ) : (
+            <div className="h-11 w-11 shrink-0 rounded bg-muted" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{p.title}</p>
+            <p className="truncate text-xs text-muted-foreground">{p.categoryName ?? '—'}</p>
+          </div>
+          <div className="shrink-0 space-y-1 text-right">
+            <div className="text-sm font-semibold">{formatRupees(p.price)}</div>
+            <ActiveBadge active={p.active} />
+          </div>
+        </MobileCardRow>
       ))}
     </div>
   )
@@ -198,14 +232,14 @@ function ProductsListPage() {
             )
           ) : (
             <>
-              {/* Mobile: the grid/card layout works regardless of the desktop
-                  view toggle — a table always horizontal-scrolls on a phone,
-                  so force cards below sm even when "list" is selected. */}
+              {/* Mobile: real list rows (not the desktop table, which always
+                  horizontal-scrolls on a phone) — genuinely distinct from
+                  the grid view above, not the same cards either way. */}
               <div className="sm:hidden">
                 {data.items.length === 0 ? (
                   <p className="p-8 text-center text-sm text-muted-foreground">No products found</p>
                 ) : (
-                  <ProductGrid items={data.items} className="sm:hidden" />
+                  <ProductListRows items={data.items} />
                 )}
               </div>
 
