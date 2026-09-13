@@ -88,6 +88,14 @@ const adminEmailFooter = "Automated message from the ACL Sons admin panel."
 // (×) signs are non-ASCII, and some email clients ignore the transport
 // Content-Type header and fall back to guessing the charset from the markup.
 //
+// The viewport meta tag matters just as much on mobile: without it, phone
+// mail apps render the message at a fixed desktop-ish width and scale the
+// whole thing down, which combined with the card's overflow:hidden (kept
+// for the rounded corners) silently clips anything that doesn't fit —
+// exactly what was happening to the price columns before this was added.
+// Every width below is percentage/max-width based for the same reason: a
+// hard pixel width here would reintroduce that clipping on narrow screens.
+//
 // The logo has its own white/light backing plate (it's a scanned letterhead
 // mark, not a flat cutout), so it sits on a plain white header rather than
 // the brand-green bar — a green backing would clash with it. logoURL must
@@ -96,18 +104,24 @@ const adminEmailFooter = "Automated message from the ACL Sons admin panel."
 func emailShell(contentHTML, footer, logoURL string) string {
 	return fmt.Sprintf(`<!DOCTYPE html>
 		<html>
-		<head><meta charset="utf-8"></head>
+		<head>
+			<meta charset="utf-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1.0">
+			<meta name="color-scheme" content="light">
+			<meta name="supported-color-schemes" content="light">
+			<style>body{-webkit-text-size-adjust:100%%;text-size-adjust:100%%;}</style>
+		</head>
 		<body style="margin:0;">
-		<div style="background:#f3f4f6;padding:32px 16px;font-family:%s;">
-			<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
+		<div style="background:#f3f4f6;padding:24px 12px;font-family:%s;">
+			<div style="max-width:480px;width:100%%;box-sizing:border-box;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
 				<div style="background:#15803d;height:6px;line-height:0;font-size:0;">&nbsp;</div>
-				<div style="padding:20px 28px;text-align:center;border-bottom:1px solid #f3f4f6;">
-					<img src="%s" width="160" alt="A.C. Lonappan Sons" style="display:inline-block;max-width:160px;width:160px;height:auto;border:0;">
+				<div style="padding:20px 20px;text-align:center;border-bottom:1px solid #f3f4f6;">
+					<img src="%s" width="160" alt="A.C. Lonappan Sons" style="display:inline-block;width:160px;max-width:100%%;height:auto;border:0;">
 				</div>
-				<div style="padding:32px 28px;">
+				<div style="padding:28px 20px;">
 					%s
 				</div>
-				<div style="padding:16px 28px;border-top:1px solid #f3f4f6;">
+				<div style="padding:16px 20px;border-top:1px solid #f3f4f6;">
 					<p style="margin:0;font-size:12px;color:#9ca3af;">%s</p>
 				</div>
 			</div>
@@ -128,6 +142,14 @@ func emailLead(text string) string {
 // emailInfoRow builds one row of a bordered label/value grid. Set mono to
 // use a monospace value (order numbers, passwords) and highlight to give it
 // a light background chip — used for anything meant to be copy-pasted.
+//
+// Labels used to be white-space:nowrap, which was fine for short ones
+// ("Order", "Total") but let long ones — a product name plus pack size and
+// quantity in an order-confirmation email — force the table wider than its
+// card. On a narrow phone that pushed the value column (the price) past the
+// card's overflow:hidden edge, silently cutting it off instead of wrapping.
+// table-layout:fixed on the parent (emailInfoGrid) plus break-word here
+// keeps every row inside the card no matter how long the content is.
 func emailInfoRow(label, value string, mono, highlight, last bool) string {
 	border := "border-bottom:1px solid #e5e7eb;"
 	if last {
@@ -143,8 +165,8 @@ func emailInfoRow(label, value string, mono, highlight, last bool) string {
 	}
 	return fmt.Sprintf(`
 		<tr>
-			<td style="padding:12px 16px;font-size:13px;color:#6b7280;%s white-space:nowrap;">%s</td>
-			<td style="padding:12px 16px;font-size:13px;font-weight:600;color:#111827;text-align:right;%s %s %s">%s</td>
+			<td style="width:56%%;padding:12px 8px 12px 14px;font-size:13px;color:#6b7280;%s word-break:break-word;overflow-wrap:break-word;">%s</td>
+			<td style="width:44%%;padding:12px 14px 12px 8px;font-size:13px;font-weight:600;color:#111827;text-align:right;word-break:break-word;overflow-wrap:break-word;%s %s %s">%s</td>
 		</tr>
 	`, border, html.EscapeString(label), border, valueFont, valueBg, value)
 }
@@ -152,7 +174,7 @@ func emailInfoRow(label, value string, mono, highlight, last bool) string {
 func emailInfoGrid(rows ...string) string {
 	return fmt.Sprintf(`
 		<div style="border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin-bottom:24px;">
-			<table style="width:100%%;border-collapse:collapse;">%s</table>
+			<table style="width:100%%;table-layout:fixed;border-collapse:collapse;">%s</table>
 		</div>
 	`, joinStrings(rows))
 }
@@ -258,7 +280,7 @@ func (s *EmailService) SendContactAlert(adminEmail string, name string, email st
 			emailInfoRow("Name", html.EscapeString(name), false, false, false),
 			emailInfoRow("Email", html.EscapeString(email), false, false, true),
 		) +
-		fmt.Sprintf(`<div style="margin-top:20px;padding:16px 20px;background:#f9fafb;border-radius:10px;"><p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">%s</p></div>`, html.EscapeString(message))
+		fmt.Sprintf(`<div style="margin-top:20px;padding:16px 20px;background:#f9fafb;border-radius:10px;box-sizing:border-box;"><p style="margin:0;font-size:14px;line-height:1.6;color:#374151;word-break:break-word;overflow-wrap:break-word;">%s</p></div>`, html.EscapeString(message))
 
 	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter, s.logoURL))
 }
