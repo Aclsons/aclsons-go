@@ -22,6 +22,8 @@
     --foreground: 220 9% 12%;
     --card: 0 0% 100%;
     --card-foreground: 220 9% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 9% 12%;
     --primary: 147 72% 26%;
     --primary-foreground: 0 0% 100%;
     --secondary: 210 14% 94%;
@@ -36,6 +38,35 @@
     --input: 220 14% 87%;
     --ring: 147 72% 26%;
     --radius: 0.375rem;
+  }
+
+  /* Dark theme — same bento-box/hairline-border language as light, just
+     inverted onto a dark slate canvas (not pure black — a true #000
+     background makes white cards-on-black look harsh and crushes the
+     hairline borders that do the separation work here). Primary green is
+     bumped up in lightness (26% -> ~48%) since the same dark value that
+     reads as a rich accent on a light canvas goes muddy and low-contrast
+     on a dark one. */
+  .dark {
+    --background: 222 16% 11%;
+    --foreground: 210 20% 93%;
+    --card: 222 15% 15%;
+    --card-foreground: 210 20% 93%;
+    --popover: 222 15% 15%;
+    --popover-foreground: 210 20% 93%;
+    --primary: 147 50% 48%;
+    --primary-foreground: 222 16% 11%;
+    --secondary: 222 13% 20%;
+    --secondary-foreground: 210 20% 93%;
+    --muted: 222 13% 19%;
+    --muted-foreground: 215 12% 63%;
+    --accent: 152 30% 20%;
+    --accent-foreground: 152 45% 78%;
+    --destructive: 4 68% 55%;
+    --destructive-foreground: 210 20% 93%;
+    --border: 222 12% 25%;
+    --input: 222 12% 25%;
+    --ring: 147 50% 48%;
   }
 
   * {
@@ -58,10 +89,16 @@
   }
 
   /* Faint dot grid for the main content canvas — the sidebar stays plain
-     white; this is what gives the gray canvas some texture instead of
-     reading as flat/dull, without competing with the white content cards. */
+     white/card-colored; this is what gives the gray canvas some texture
+     instead of reading as flat/dull, without competing with the content
+     cards. Dark mode needs its own much-lower-opacity version — the light
+     mode dot color read as noise when just carried over onto a dark canvas. */
   .bg-dot-grid {
     background-image: radial-gradient(hsl(220 14% 78% / 0.6) 1px, transparent 1px);
     background-size: 22px 22px;
+  }
+
+  .dark .bg-dot-grid {
+    background-image: radial-gradient(hsl(210 20% 93% / 0.07) 1px, transparent 1px);
   }
 }

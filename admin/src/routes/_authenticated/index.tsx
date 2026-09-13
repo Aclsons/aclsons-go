@@ -164,7 +164,7 @@ function StatCard({
       <p
         className={cn(
           'mt-1 font-mono text-xl font-semibold leading-none tracking-tight sm:mt-1.5 sm:text-[1.75rem]',
-          tone === 'warn' && 'text-amber-700',
+          tone === 'warn' && 'text-amber-700 dark:text-amber-400',
         )}
       >
         {prefix && (

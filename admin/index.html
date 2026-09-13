@@ -13,6 +13,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ACL Sons Admin" />
     <meta name="robots" content="noindex, nofollow" />
+    <script>
+      // Blocking (not module/deferred) so the dark class lands before first
+      // paint — anything async here would show a flash of the light theme
+      // on every load for a user who has dark mode set.
+      (function () {
+        var stored = localStorage.getItem('admin-theme');
+        var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#181a21');
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

@@ -21,6 +21,7 @@ import type { ComponentType } from 'react'
 import { useState } from 'react'
 import { logout, me } from '@/api/auth'
 import { Avatar } from '@/components/avatar'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { PageHeader } from '@/components/breadcrumbs'
 import { cn } from '@/lib/utils'
 import type { Feature, Role, UserPermissions } from '@/types/api'
@@ -171,7 +172,15 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <div className="border-b px-5 py-5">
-        <img src="/primary-logo.png" alt="A.C. Lonappan Sons" className="mx-auto h-auto w-3/4" />
+        {/* The source logo has its own white backing plate baked in (it's a
+            scanned letterhead mark) — on the light theme that vanishes into
+            the sidebar's own white background, but on dark it would sit as
+            a stark, unstyled rectangle. Giving it an explicit white card
+            here makes that look like a deliberate logo plate in both
+            themes instead of an accidental gap in only one of them. */}
+        <div className="mx-auto w-3/4 rounded-lg bg-white p-2 shadow-sm">
+          <img src="/primary-logo.png" alt="A.C. Lonappan Sons" className="h-auto w-full" />
+        </div>
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
@@ -240,6 +249,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <p className="truncate text-xs leading-tight text-muted-foreground">{data?.user.role}</p>
             </div>
           </Link>
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => logoutMutation.mutate()}
