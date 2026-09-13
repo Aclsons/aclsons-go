@@ -49,7 +49,7 @@ function CustomersListPage() {
   })
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       <ListPageHeader title="Customers" description="Everyone who's checked out or signed up on the storefront." />
 
       <div className="flex shrink-0 flex-wrap gap-2">

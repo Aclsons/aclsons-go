@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_authenticated/categories/history')({
 
 function CategoriesHistoryPage() {
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       <BackButton />
       <ListPageHeader title="Category History" description="Every category created, edited, or deleted." />
       <AuditHistory entityType="category" />

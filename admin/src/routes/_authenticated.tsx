@@ -106,10 +106,14 @@ function AuthenticatedLayout() {
             tab bar and the logo/full nav lives in the More sheet, so every
             page's own title (ListPageHeader) is the first thing on screen,
             maximizing the scrollable area above the fold. */}
-        <main className="bg-dot-grid flex-1 overflow-y-auto px-4 py-4 pb-[calc(4.5rem_+_env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 lg:px-10">
-          <div className="mx-auto flex h-full max-w-7xl flex-col">
+        {/* overflow-x-hidden is a safety net: a min-w-0 chain (ListShell,
+            Dashboard's cards, etc.) contains wide tables so they scroll
+            within themselves, but this guarantees the page itself can never
+            drift sideways even if some future page misses that. */}
+        <main className="bg-dot-grid flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 pb-[calc(4.5rem_+_env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 lg:px-10">
+          <div className="mx-auto flex h-full min-w-0 max-w-7xl flex-col">
             <PageHeader />
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 min-w-0 flex-1">
               <Outlet />
             </div>
           </div>
@@ -144,7 +148,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <div className="border-b px-5 py-5">
-        <img src="/primary-logo.png" alt="A.C. Lonappan Sons" className="h-auto w-full" />
+        <img src="/primary-logo.png" alt="A.C. Lonappan Sons" className="mx-auto h-auto w-3/4" />
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">

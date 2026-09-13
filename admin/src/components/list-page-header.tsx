@@ -11,9 +11,9 @@ export function ListPageHeader({
   action?: ReactNode
 }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-4">
+    <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">{title}</h1>
+        <h1 className="text-lg font-semibold sm:text-2xl">{title}</h1>
         {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}

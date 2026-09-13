@@ -40,9 +40,9 @@ export function ExportOrdersDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Download className="mr-1.5 h-4 w-4" />
-          Export
+        <Button variant="outline" size="icon" className="sm:h-9 sm:w-auto sm:px-4" aria-label="Export">
+          <Download className="h-4 w-4 sm:mr-1.5" />
+          <span className="hidden sm:inline">Export</span>
         </Button>
       </DialogTrigger>
       <DialogContent>

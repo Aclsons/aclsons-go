@@ -17,7 +17,7 @@ export const Route = createFileRoute('/_authenticated/users/history')({
 
 function UsersHistoryPage() {
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       <BackButton />
       <ListPageHeader title="User History" description="Invites, role changes, and activation status across every account." />
       <AuditHistory entityType="admin_user" />

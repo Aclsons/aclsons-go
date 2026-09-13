@@ -10,7 +10,7 @@ export const Route = createFileRoute('/_authenticated/products/history')({
 
 function ProductsHistoryPage() {
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       <BackButton />
       <ListPageHeader title="Product History" description="Every product created, edited, or deleted." />
       <AuditHistory entityType="product" />

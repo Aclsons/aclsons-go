@@ -103,22 +103,25 @@ function ProductsListPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-4">
+    <div className="flex h-full min-w-0 flex-col gap-4">
       <ListPageHeader
         title="Products"
         action={
           <div className="flex gap-2">
             <HistoryButton to="/products/history" />
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-1.5 h-4 w-4" />
-              Export
+            <Button variant="outline" size="icon" className="sm:h-9 sm:w-auto sm:px-4" onClick={handleExport} aria-label="Export">
+              <Download className="h-4 w-4 sm:mr-1.5" />
+              <span className="hidden sm:inline">Export</span>
             </Button>
             <Button onClick={() => navigate({ to: '/products/new' })}>Add Product</Button>
           </div>
         }
       />
 
-      <div className="flex shrink-0 flex-wrap gap-2">
+      {/* Search gets its own row (it wants real width to type into); category/
+          sort/view share a second row via flex-1 so they sit compactly
+          side-by-side on mobile instead of each stacking full-width. */}
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Input
           placeholder="Search products…"
           value={search}
@@ -126,49 +129,51 @@ function ProductsListPage() {
             setSearch(e.target.value)
             setPage(1)
           }}
-          className="max-w-sm"
+          className="w-full sm:max-w-sm"
         />
 
-        <Select
-          value={categoryId}
-          onValueChange={(v) => {
-            setCategoryId(v)
-            setPage(1)
-          }}
-        >
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {categories?.map((c) => (
-              <SelectItem key={c.id} value={String(c.id)}>
-                {c.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex gap-2">
+          <Select
+            value={categoryId}
+            onValueChange={(v) => {
+              setCategoryId(v)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+              <SelectValue placeholder="Category" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {categories?.map((c) => (
+                <SelectItem key={c.id} value={String(c.id)}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <Select
-          value={sort}
-          onValueChange={(v) => {
-            setSort(v as ProductSort)
-            setPage(1)
-          }}
-        >
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Sort" />
-          </SelectTrigger>
-          <SelectContent>
-            {SORT_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          <Select
+            value={sort}
+            onValueChange={(v) => {
+              setSort(v as ProductSort)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="min-w-0 flex-1 sm:w-48 sm:flex-none">
+              <SelectValue placeholder="Sort" />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <ViewToggle value={view} onChange={setView} />
+          <ViewToggle value={view} onChange={setView} />
+        </div>
       </div>
 
       {isLoading || !data ? (

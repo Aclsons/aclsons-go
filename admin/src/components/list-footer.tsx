@@ -19,11 +19,11 @@ export function ListFooter({ page, totalPages, total, limit, onPageChange, onLim
   const to = Math.min(page * limit, total)
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-card px-4 py-3">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span>Rows per page</span>
+    <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-card px-2 py-2 sm:gap-3 sm:px-4 sm:py-3">
+      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground sm:gap-2 sm:text-sm">
+        <span className="hidden sm:inline">Rows per page</span>
         <Select value={String(limit)} onValueChange={(v) => onLimitChange(Number(v) as PageSize)}>
-          <SelectTrigger className="h-8 w-[72px]">
+          <SelectTrigger className="h-7 w-[60px] px-2 text-xs sm:h-8 sm:w-[72px] sm:px-3 sm:text-sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -36,30 +36,30 @@ export function ListFooter({ page, totalPages, total, limit, onPageChange, onLim
         </Select>
       </div>
 
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span className="font-mono text-xs">
+      <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground sm:gap-3 sm:text-sm">
+        <span className="whitespace-nowrap font-mono text-[11px] sm:text-xs">
           {from}–{to} of {total}
         </span>
         <div className="flex items-center gap-1">
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-7 w-7 sm:h-8 sm:w-8"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
             aria-label="Previous page"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
           <Button
             variant="outline"
             size="icon"
-            className="h-8 w-8"
+            className="h-7 w-7 sm:h-8 sm:w-8"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
             aria-label="Next page"
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </Button>
         </div>
       </div>
