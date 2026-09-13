@@ -14,8 +14,16 @@ export default defineConfig({
       // rather than letting the plugin generate one, so it stays the single
       // source of truth for icons/theme color.
       manifest: false,
-      registerType: 'prompt',
-      injectRegister: false, // registered manually in src/main.tsx so we can show our own update toast
+      // autoUpdate (not prompt): an already-installed PWA that's just
+      // backgrounded/foregrounded, not fully closed and relaunched, may
+      // never notice a "reload available" prompt — the old service worker
+      // silently keeps serving the old app shell indefinitely. autoUpdate
+      // has the new service worker take over and the page self-reload the
+      // moment an update is found, no prompt required. Worth the odd
+      // unprompted reload given how actively this app is being iterated on
+      // right now — staleness would otherwise look like "the fix didn't work".
+      registerType: 'autoUpdate',
+      injectRegister: false, // registered manually in src/main.tsx
       workbox: {
         // App-shell (JS/CSS/icons) only — API responses are live order/product
         // data and must never be served from a cache. TanStack Query is
