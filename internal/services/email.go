@@ -12,13 +12,15 @@ type EmailService struct {
 	apiKey    string
 	fromEmail string
 	adminURL  string
+	logoURL   string
 }
 
-func NewEmailService(apiKey string, adminURL string) *EmailService {
+func NewEmailService(apiKey string, adminURL string, logoURL string) *EmailService {
 	return &EmailService{
 		apiKey:    apiKey,
 		fromEmail: "ACL Sons <orders@aclsons.com>",
 		adminURL:  adminURL,
+		logoURL:   logoURL,
 	}
 }
 
@@ -85,15 +87,22 @@ const adminEmailFooter = "Automated message from the ACL Sons admin panel."
 // the explicit charset meta tag matters here since rupee (₹) and multiply
 // (×) signs are non-ASCII, and some email clients ignore the transport
 // Content-Type header and fall back to guessing the charset from the markup.
-func emailShell(contentHTML, footer string) string {
+//
+// The logo has its own white/light backing plate (it's a scanned letterhead
+// mark, not a flat cutout), so it sits on a plain white header rather than
+// the brand-green bar — a green backing would clash with it. logoURL must
+// be an absolute URL: email clients load images from the recipient's inbox,
+// with no access to local files or relative paths.
+func emailShell(contentHTML, footer, logoURL string) string {
 	return fmt.Sprintf(`<!DOCTYPE html>
 		<html>
 		<head><meta charset="utf-8"></head>
 		<body style="margin:0;">
 		<div style="background:#f3f4f6;padding:32px 16px;font-family:%s;">
 			<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;">
-				<div style="background:#15803d;padding:18px 28px;">
-					<span style="color:#ffffff;font-size:14px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;">A.C. Lonappan Sons</span>
+				<div style="background:#15803d;height:6px;line-height:0;font-size:0;">&nbsp;</div>
+				<div style="padding:20px 28px;text-align:center;border-bottom:1px solid #f3f4f6;">
+					<img src="%s" width="160" alt="A.C. Lonappan Sons" style="display:inline-block;max-width:160px;width:160px;height:auto;border:0;">
 				</div>
 				<div style="padding:32px 28px;">
 					%s
@@ -105,7 +114,7 @@ func emailShell(contentHTML, footer string) string {
 		</div>
 		</body>
 		</html>
-	`, emailFontStack, contentHTML, footer)
+	`, emailFontStack, logoURL, contentHTML, footer)
 }
 
 func emailHeading(text string) string {
@@ -176,7 +185,7 @@ func (s *EmailService) SendOrderConfirmation(adminEmail string, orderNumber stri
 		) +
 		emailButton(s.adminURL+"/orders", "View order")
 
-	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter))
+	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter, s.logoURL))
 }
 
 // OrderConfirmationItem is one line of a customer order-confirmation email —
@@ -236,7 +245,7 @@ func (s *EmailService) SendCustomerOrderConfirmation(toEmail, shopperName, order
 		emailInfoGrid(itemRows...) +
 		emailLead("Questions about your order? Just reply to this email and we'll help out.")
 
-	return s.Send(toEmail, subject, emailShell(content, "Thanks for shopping with A.C. Lonappan Sons."))
+	return s.Send(toEmail, subject, emailShell(content, "Thanks for shopping with A.C. Lonappan Sons.", s.logoURL))
 }
 
 // SendContactAlert sends a contact form submission alert to the shop owner.
@@ -251,7 +260,7 @@ func (s *EmailService) SendContactAlert(adminEmail string, name string, email st
 		) +
 		fmt.Sprintf(`<div style="margin-top:20px;padding:16px 20px;background:#f9fafb;border-radius:10px;"><p style="margin:0;font-size:14px;line-height:1.6;color:#374151;">%s</p></div>`, html.EscapeString(message))
 
-	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter))
+	return s.Send(adminEmail, subject, emailShell(content, adminEmailFooter, s.logoURL))
 }
 
 // SendOTP emails a one-time verification code to a storefront customer.
@@ -289,7 +298,7 @@ func (s *EmailService) SendOTP(toEmail, toName, code, purpose string) error {
 		) +
 		emailLead("This code expires in 10 minutes. If you didn't request this, you can ignore this email.")
 
-	return s.Send(toEmail, subject, emailShell(content, adminEmailFooter))
+	return s.Send(toEmail, subject, emailShell(content, adminEmailFooter, s.logoURL))
 }
 
 // SendAdminInvite emails a newly-invited admin user their temporary password.
@@ -306,5 +315,5 @@ func (s *EmailService) SendAdminInvite(toEmail, toName, tempPassword, inviterNam
 		emailLead("You'll be asked to set a new password the first time you sign in.") +
 		emailButton(s.adminURL+"/login", "Sign in")
 
-	return s.Send(toEmail, subject, emailShell(content, adminEmailFooter))
+	return s.Send(toEmail, subject, emailShell(content, adminEmailFooter, s.logoURL))
 }

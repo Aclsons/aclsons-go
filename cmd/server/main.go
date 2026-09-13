@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/daisonth/aclsons-go/internal/assets"
 	"github.com/daisonth/aclsons-go/internal/config"
 	"github.com/daisonth/aclsons-go/internal/database"
 	apiAdmin "github.com/daisonth/aclsons-go/internal/handlers/api/admin"
@@ -70,7 +71,7 @@ func main() {
 	}
 	customerAuthSvc := services.NewCustomerAuthService(db, cfg.JWTSecret)
 	customerOTPSvc := services.NewCustomerOTPService(db)
-	emailSvc := services.NewEmailService(cfg.ResendAPIKey, cfg.AdminURL)
+	emailSvc := services.NewEmailService(cfg.ResendAPIKey, cfg.AdminURL, cfg.BaseURL+"/static/logo.png")
 	whatsappSvc := services.NewWhatsAppService(cfg.TwilioAccountSID, cfg.TwilioAuthToken, cfg.TwilioWhatsAppFrom)
 	adminNotifSvc := services.NewAdminNotificationService(db)
 	notificationSvc := services.NewNotificationService(db, emailSvc, whatsappSvc, adminNotifSvc)
@@ -133,6 +134,9 @@ func main() {
 
 	// Uploaded files (product/hero/category/avatar images) — served from local disk
 	fileServer(r, "/uploads", http.Dir(cfg.UploadDir))
+
+	// Static assets embedded in the binary (e.g. the logo used in emails)
+	fileServer(r, "/static", http.FS(assets.Files))
 
 	// Public API
 	r.Route("/api", func(r chi.Router) {

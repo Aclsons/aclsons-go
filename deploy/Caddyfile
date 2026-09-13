@@ -13,6 +13,10 @@ aclsons.com {
         reverse_proxy localhost:8080
     }
 
+    handle /static/* {
+        reverse_proxy localhost:8080
+    }
+
     # Storefront is SSR (Astro node adapter, not static) so it can hit the API
     # on every request — admin panel changes go live immediately, no rebuild.
     handle {
