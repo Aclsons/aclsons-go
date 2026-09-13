@@ -19,7 +19,9 @@ import { EmptyTableRow, Table, TableBody, TableCell, TableHead, TableHeader, Tab
 import { triggerDownload } from '@/lib/download'
 import { DEFAULT_PAGE_SIZE, type PageSize } from '@/lib/pagination'
 import { useViewMode } from '@/lib/view-mode'
+import { cn } from '@/lib/utils'
 import { formatRupees } from '@/lib/format'
+import type { Product } from '@/types/api'
 
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
   { value: 'newest', label: 'Newest first' },
@@ -33,6 +35,39 @@ const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 export const Route = createFileRoute('/_authenticated/products/')({
   component: ProductsListPage,
 })
+
+function ProductGrid({ items, className }: { items: Product[]; className?: string }) {
+  return (
+    <div className={cn('grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5', className)}>
+      {items.map((p) => (
+        <Link
+          key={p.id}
+          to="/products/$productId"
+          params={{ productId: String(p.id) }}
+          className="group rounded-lg border bg-card p-3 transition-shadow hover:shadow-md active:shadow-md"
+        >
+          <div className="aspect-square overflow-hidden rounded-md bg-muted">
+            {p.images[0] && (
+              <img
+                src={resolveAssetUrl(p.images[0].imageUrl) ?? undefined}
+                alt=""
+                className="h-full w-full object-cover transition-transform group-hover:scale-105"
+              />
+            )}
+          </div>
+          <div className="mt-2 space-y-1">
+            <p className="line-clamp-2 text-sm font-medium">{p.title}</p>
+            <p className="truncate text-xs text-muted-foreground">{p.categoryName ?? '—'}</p>
+            <div className="flex items-center justify-between pt-0.5">
+              <span className="text-sm font-semibold">{formatRupees(p.price)}</span>
+              <ActiveBadge active={p.active} />
+            </div>
+          </div>
+        </Link>
+      ))}
+    </div>
+  )
+}
 
 function ProductsListPage() {
   const navigate = useNavigate()
@@ -154,84 +189,72 @@ function ProductsListPage() {
             data.items.length === 0 ? (
               <p className="p-8 text-center text-sm text-muted-foreground">No products found</p>
             ) : (
-              <div className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {data.items.map((p) => (
-                  <Link
-                    key={p.id}
-                    to="/products/$productId"
-                    params={{ productId: String(p.id) }}
-                    className="group rounded-lg border bg-card p-3 transition-shadow hover:shadow-md"
-                  >
-                    <div className="aspect-square overflow-hidden rounded-md bg-muted">
-                      {p.images[0] && (
-                        <img
-                          src={resolveAssetUrl(p.images[0].imageUrl) ?? undefined}
-                          alt=""
-                          className="h-full w-full object-cover transition-transform group-hover:scale-105"
-                        />
-                      )}
-                    </div>
-                    <div className="mt-2 space-y-1">
-                      <p className="line-clamp-2 text-sm font-medium">{p.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{p.categoryName ?? '—'}</p>
-                      <div className="flex items-center justify-between pt-0.5">
-                        <span className="text-sm font-semibold">{formatRupees(p.price)}</span>
-                        <ActiveBadge active={p.active} />
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <ProductGrid items={data.items} />
             )
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile: the grid/card layout works regardless of the desktop
+                  view toggle — a table always horizontal-scrolls on a phone,
+                  so force cards below sm even when "list" is selected. */}
+              <div className="sm:hidden">
                 {data.items.length === 0 ? (
-                  <EmptyTableRow colSpan={6}>No products found</EmptyTableRow>
+                  <p className="p-8 text-center text-sm text-muted-foreground">No products found</p>
                 ) : (
-                  data.items.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          {p.images[0] ? (
-                            <img
-                              src={resolveAssetUrl(p.images[0].imageUrl) ?? undefined}
-                              alt=""
-                              className="h-10 w-10 rounded object-cover"
-                            />
-                          ) : (
-                            <div className="h-10 w-10 rounded bg-muted" />
-                          )}
-                          <div>
-                            <div className="font-medium">{p.title}</div>
-                            {p.packetSize && <div className="text-xs text-muted-foreground">{p.packetSize}</div>}
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{p.productCode}</TableCell>
-                      <TableCell className="text-muted-foreground">{p.categoryName ?? '—'}</TableCell>
-                      <TableCell>{formatRupees(p.price)}</TableCell>
-                      <TableCell>
-                        <ActiveBadge active={p.active} />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <EditLink to="/products/$productId" params={{ productId: String(p.id) }} />
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  <ProductGrid items={data.items} className="sm:hidden" />
                 )}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Code</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.items.length === 0 ? (
+                      <EmptyTableRow colSpan={6}>No products found</EmptyTableRow>
+                    ) : (
+                      data.items.map((p) => (
+                        <TableRow key={p.id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              {p.images[0] ? (
+                                <img
+                                  src={resolveAssetUrl(p.images[0].imageUrl) ?? undefined}
+                                  alt=""
+                                  className="h-10 w-10 rounded object-cover"
+                                />
+                              ) : (
+                                <div className="h-10 w-10 rounded bg-muted" />
+                              )}
+                              <div>
+                                <div className="font-medium">{p.title}</div>
+                                {p.packetSize && <div className="text-xs text-muted-foreground">{p.packetSize}</div>}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{p.productCode}</TableCell>
+                          <TableCell className="text-muted-foreground">{p.categoryName ?? '—'}</TableCell>
+                          <TableCell>{formatRupees(p.price)}</TableCell>
+                          <TableCell>
+                            <ActiveBadge active={p.active} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <EditLink to="/products/$productId" params={{ productId: String(p.id) }} />
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </ListShell>
       )}

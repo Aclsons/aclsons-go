@@ -9,7 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
-  Menu,
+  MoreHorizontal,
   MessageSquareQuote,
   Package,
   ShoppingCart,
@@ -76,8 +76,18 @@ function visibleTo(items: NavItem[], role: string | undefined, permissions: User
   )
 }
 
+// The 3 tabs shown directly in the bottom bar, per role — editors live in
+// CMS day-to-day (their landing page is /cms/hero, not the dashboard, which
+// 403s for them), so their primary tabs are CMS pages instead of navItems.
+// Everything else that role can reach (including these 3 again, for a full
+// picture) sits behind the "More" sheet — see MoreSheet below.
+function primaryTabsFor(role: string | undefined, permissions: UserPermissions | undefined) {
+  const items = role === 'editor' ? visibleTo(cmsItems, role, permissions) : visibleTo(navItems, role, permissions)
+  return items.slice(0, 3)
+}
+
 function AuthenticatedLayout() {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
 
   return (
     // h-screen + overflow-hidden here (not min-h-screen) is what makes the
@@ -91,22 +101,12 @@ function AuthenticatedLayout() {
         <SidebarContent />
       </aside>
 
-      <MobileNav open={mobileNavOpen} onOpenChange={setMobileNavOpen} />
-
       <div className="flex h-screen flex-1 flex-col overflow-hidden">
-        <header className="flex shrink-0 items-center justify-between border-b bg-card px-4 py-3 sm:hidden">
-          <img src="/primary-logo.png" alt="A.C. Lonappan Sons" className="h-9 w-auto" />
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(true)}
-            className="rounded-md border p-2 text-foreground transition-all duration-150 ease-out hover:bg-secondary active:scale-95"
-            aria-label="Open menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-        </header>
-
-        <main className="bg-dot-grid flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+        {/* No separate mobile header bar — primary nav lives in the bottom
+            tab bar and the logo/full nav lives in the More sheet, so every
+            page's own title (ListPageHeader) is the first thing on screen,
+            maximizing the scrollable area above the fold. */}
+        <main className="bg-dot-grid flex-1 overflow-y-auto px-4 py-4 pb-[calc(4.5rem_+_env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 lg:px-10">
           <div className="mx-auto flex h-full max-w-7xl flex-col">
             <PageHeader />
             <div className="min-h-0 flex-1">
@@ -115,6 +115,9 @@ function AuthenticatedLayout() {
           </div>
         </main>
       </div>
+
+      <BottomTabBar onMoreClick={() => setMoreOpen(true)} />
+      <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
     </div>
   )
 }
@@ -225,21 +228,75 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-function MobileNav({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+/** Fixed app-style bottom tab bar shown on mobile only — replaces the old
+ * hamburger + slide-in drawer. Bottom bars beat hamburgers for reachability
+ * and feature discovery at 5 or fewer destinations (thumb-reachable,
+ * permanently visible), which is why primary nav lives here now and
+ * everything else sits behind "More". */
+function BottomTabBar({ onMoreClick }: { onMoreClick: () => void }) {
+  const { data } = useQuery({ queryKey: ['me'], queryFn: me })
+  const role = data?.user.role
+  const permissions = data?.user.permissions
+  const primary = primaryTabsFor(role, permissions)
+
+  if (primary.length === 0) return null
+
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-card sm:hidden"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      {primary.map((item) => (
+        <TabLink key={item.to} {...item} />
+      ))}
+      <button
+        type="button"
+        onClick={onMoreClick}
+        className="flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-muted-foreground active:bg-secondary"
+      >
+        <MoreHorizontal className="h-5 w-5" />
+        <span className="text-[11px] font-medium">More</span>
+      </button>
+    </nav>
+  )
+}
+
+function TabLink({ to, label, icon: Icon }: NavItem) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact: to === '/' }}
+      className="flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-muted-foreground active:bg-secondary"
+      activeProps={{ className: 'text-primary' }}
+    >
+      <Icon className="h-5 w-5" />
+      <span className="text-[11px] font-medium">{label}</span>
+    </Link>
+  )
+}
+
+/** Bottom sheet holding everything that doesn't fit in the tab bar — the
+ * rest of nav, the logo, account, and sign out. Reuses SidebarContent
+ * as-is (same content the desktop sidebar shows) rather than a second,
+ * hand-maintained nav list. */
+function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 sm:hidden data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
-          className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-card shadow-xl sm:hidden data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=closed]:duration-200 data-[state=open]:duration-300"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85vh] flex-col rounded-t-2xl bg-card shadow-xl sm:hidden data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=closed]:duration-200 data-[state=open]:duration-300"
+          style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           aria-describedby={undefined}
         >
-          <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">Menu</DialogPrimitive.Title>
           <DialogPrimitive.Close className="absolute right-3 top-3 z-10 rounded-md p-1.5 text-muted-foreground transition-all duration-150 hover:bg-secondary hover:rotate-90">
             <X className="h-4 w-4" />
             <span className="sr-only">Close menu</span>
           </DialogPrimitive.Close>
-          <SidebarContent onNavigate={() => onOpenChange(false)} />
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <SidebarContent onNavigate={() => onOpenChange(false)} />
+          </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

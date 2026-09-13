@@ -13,7 +13,7 @@ export function ListPageHeader({
   return (
     <div className="flex shrink-0 items-center justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{title}</h1>
         {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}

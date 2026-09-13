@@ -4,8 +4,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { routeTree } from './routeTree.gen'
+import { initServiceWorker } from './registerSW'
 
 import './index.css'
+
+initServiceWorker()
 
 const queryClient = new QueryClient({
   defaultOptions: {

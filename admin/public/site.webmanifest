@@ -1,11 +1,15 @@
 {
-  "name": "ACL Sons",
-  "short_name": "ACL Sons",
+  "id": "/",
+  "name": "ACL Sons Admin",
+  "short_name": "ACL Sons Admin",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
   ],
-  "theme_color": "#16a34a",
+  "theme_color": "#15803d",
   "background_color": "#ffffff",
-  "display": "standalone"
+  "display": "standalone",
+  "orientation": "portrait"
 }
