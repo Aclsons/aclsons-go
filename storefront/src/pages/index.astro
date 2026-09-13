@@ -1,7 +1,7 @@
 ---
 import Layout from '@/layouts/Layout.astro';
 import HeroCarousel from '@/components/react/HeroCarousel';
-import CategoryCarousel from '@/components/react/CategoryCarousel';
+import CategoryGrid from '@/components/react/CategoryGrid';
 import Stats from '@/components/partials/Stats.astro';
 import FeaturedProductsSection from '@/components/react/FeaturedProductsSection';
 import ThreeCards from '@/components/partials/ThreeCards.astro';
@@ -22,7 +22,7 @@ const { heroSlides, categories, featured, testimonials, faqs } = await fetchHome
   <main>
     <HeroCarousel slides={heroSlides} client:load />
 
-    <CategoryCarousel categories={categories} client:load />
+    <CategoryGrid categories={categories} client:visible />
 
     <Stats />
 

@@ -1,9 +1,18 @@
 ---
 import { Code, Copyright, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
+
+// No real social profile URLs are wired up yet (the original markup didn't
+// link these either) — rendered as decorative icons rather than links that
+// would go nowhere specific to the business.
+const socials = [
+  { Icon: Instagram, label: 'Instagram' },
+  { Icon: Facebook, label: 'Facebook' },
+  { Icon: Linkedin, label: 'LinkedIn' },
+];
 ---
 
-<footer class="bg-neutral-50 px-[13px] min-h-[300px] text-gray-700">
-  <div class="max-w-screen-2xl mx-auto flex flex-col items-center justify-center pt-10 gap-5">
+<footer class="bg-forest-deep px-[13px] min-h-[300px] text-ivory">
+  <div class="max-w-screen-2xl mx-auto flex flex-col items-center justify-center pt-14 gap-5">
 
     <div class="lg:hidden">
       <img
@@ -11,20 +20,22 @@ import { Code, Copyright, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } f
         height="80"
         width="200"
         alt="AC Lonappan Sons Logo"
-        class="h-full object-contain w-fit"
+        class="h-full object-contain w-fit bg-ivory p-2"
       />
-      <div class="flex items-center pt-5 justify-center gap-10">
-        <Instagram />
-        <Facebook />
-        <Linkedin />
+      <div class="flex items-center pt-5 justify-center gap-3">
+        {socials.map(({ Icon, label }) => (
+          <span aria-label={label} class="flex h-10 w-10 items-center justify-center border border-ivory/25 text-ivory">
+            <Icon size={18} />
+          </span>
+        ))}
       </div>
     </div>
 
-    <div class="w-full justify-between flex flex-col sm:flex-row gap-6">
+    <div class="w-full justify-between flex flex-col sm:flex-row gap-10">
 
       <div class="font-medium sm:max-w-[350px] xl:max-w-[450px] text-center sm:text-start">
-        <h3 class="font-semibold text-lg md:text-xl py-3">About The Company</h3>
-        <p class="text-sm mob:text-base md:text-lg">
+        <h3 class="font-display font-semibold text-lg md:text-xl py-3 text-ivory">About The Company</h3>
+        <p class="text-sm mob:text-base text-ivory/75">
           With 90+ years of tradition and excellence, our family-owned
           business has been delivering the finest quality grains, pulses,
           and grocery essentials. Rooted in trust and commitment, we have
@@ -34,26 +45,28 @@ import { Code, Copyright, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } f
         </p>
       </div>
 
-      <div class="hidden lg:flex gap-10 items-center flex-col">
+      <div class="hidden lg:flex gap-8 items-center flex-col">
         <img
           src="/primary-logo.png"
           height="80"
           width="200"
           alt="AC Lonappan Sons Logo"
-          class="h-fit object-contain w-full"
+          class="h-fit object-contain w-full max-w-[220px] bg-ivory p-3"
         />
-        <div class="flex items-center justify-center gap-10 hover:*:scale-110 *:transition-all *:duration-300">
-          <Instagram />
-          <Facebook />
-          <Linkedin />
+        <div class="flex items-center justify-center gap-3">
+          {socials.map(({ Icon, href, label }) => (
+            <a href={href} aria-label={label} class="flex h-10 w-10 items-center justify-center border border-ivory/25 text-ivory transition-colors hover:border-gold hover:text-gold">
+              <Icon size={18} />
+            </a>
+          ))}
         </div>
       </div>
 
-      <div class="text-gray-700 text-sm mob:text-base md:text-lg text-center sm:text-start flex flex-col items-center sm:items-start">
-        <h3 class="font-semibold text-lg md:text-xl pb-3">Contact</h3>
-        <div class="flex flex-col gap-5 *:items-center *:flex *:gap-3 w-fit text-start">
+      <div class="text-sm mob:text-base text-center sm:text-start flex flex-col items-center sm:items-start">
+        <h3 class="font-display font-semibold text-lg md:text-xl pb-3 text-ivory">Contact</h3>
+        <div class="flex flex-col gap-4 *:items-center *:flex *:gap-3 w-fit text-start text-ivory/75">
           <div>
-            <MapPin className="size-5 md:size-6" />
+            <MapPin className="size-5 shrink-0 text-gold" />
             <p>
               Nandikara, Thrissur,
               <br class="md:hidden" />
@@ -61,27 +74,27 @@ import { Code, Copyright, Facebook, Instagram, Linkedin, Mail, MapPin, Phone } f
             </p>
           </div>
           <div>
-            <Phone className="size-5 md:size-6" />
+            <Phone className="size-5 shrink-0 text-gold" />
             <p>+91 9846042075</p>
           </div>
           <div>
-            <Mail className="size-5 md:size-6" />
+            <Mail className="size-5 shrink-0 text-gold" />
             <p>aclsons@yahoo.co.in</p>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="w-full border-t-2 border-gray-400 mt-16 py-5 flex flex-col sm:flex-row items-center gap-3 justify-between text-sm md:text-base">
+    <div class="w-full border-t border-ivory/15 mt-16 py-5 flex flex-col sm:flex-row items-center gap-3 justify-between text-sm text-ivory/60">
       <div class="flex gap-3 items-center">
-        <Copyright size={19} />
+        <Copyright size={16} />
         2026 AC Lonappan Sons
       </div>
 
       <div class="flex gap-2 items-center">
-        <Code size={19} />
+        <Code size={16} />
         Developed by
-        <a href="https://www.daison.dev">Daison</a>
+        <a href="https://www.daison.dev" class="hover:text-gold transition-colors">Daison</a>
       </div>
     </div>
   </div>

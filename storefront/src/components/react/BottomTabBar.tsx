@@ -22,7 +22,7 @@ const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentPath, cartCount, isL
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-[200] flex border-t border-gray-200 bg-white sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-[200] flex border-t border-border bg-card sm:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       {tabs.map((tab) => {
@@ -33,7 +33,7 @@ const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentPath, cartCount, isL
             key={tab.path}
             href={tab.path}
             className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 ${
-              active ? 'text-green-600' : 'text-gray-600'
+              active ? 'text-primary' : 'text-muted-foreground'
             }`}
           >
             <Icon className="h-5 w-5" />
@@ -45,12 +45,12 @@ const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentPath, cartCount, isL
       <button
         type="button"
         onClick={onCartClick}
-        className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-gray-600"
+        className="relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 text-muted-foreground"
       >
         <span className="relative">
           <ShoppingCart className="h-5 w-5" />
           {cartCount > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white">
+            <span className="absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center bg-rust text-[10px] font-bold text-ivory">
               {cartCount}
             </span>
           )}
@@ -61,7 +61,7 @@ const BottomTabBar: React.FC<BottomTabBarProps> = ({ currentPath, cartCount, isL
       <a
         href={isLoggedIn ? '/account' : '/login'}
         className={`flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-2 ${
-          currentPath === '/account' || currentPath === '/login' ? 'text-green-600' : 'text-gray-600'
+          currentPath === '/account' || currentPath === '/login' ? 'text-primary' : 'text-muted-foreground'
         }`}
       >
         <User className="h-5 w-5" />

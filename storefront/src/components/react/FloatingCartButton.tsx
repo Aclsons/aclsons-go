@@ -27,14 +27,14 @@ const FloatingCartButton: React.FC = () => {
       {!showCart && (
         <button
           onClick={() => setShowCart(true)}
-          className="fixed bottom-6 right-6 z-[250] hidden bg-green-600 hover:bg-green-700 text-white rounded-full p-4 shadow-2xl hover:shadow-green-500/50 transition-all duration-300 hover:scale-110 sm:block"
+          className="fixed bottom-6 right-6 z-[250] hidden bg-forest-deep hover:bg-primary text-ivory p-4 shadow-lg transition-colors duration-300 sm:block"
           style={{
             animation: 'gentle-bounce 1.5s ease-in-out 4s infinite'
           }}
           aria-label="Open cart"
         >
           <ShoppingCart className="w-6 h-6" />
-          <span className="absolute -top-2 -right-2 bg-red-500 text-white text-sm font-bold rounded-full h-7 w-7 flex items-center justify-center shadow-lg">
+          <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center bg-gold text-sm font-bold text-forest-deep">
             {cartCount}
           </span>
         </button>
