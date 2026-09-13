@@ -121,6 +121,23 @@ function AuthenticatedLayout() {
             <PageHeader />
             <div className="min-h-0 min-w-0 flex-1">
               <Outlet />
+              {/* Bottom-tab-bar clearance for plain-content pages (Dashboard,
+                  order/product/user detail, forms) — main's own pb-[...]
+                  above only reserves real space for pages that fill this
+                  flex-1 box exactly via their own h-full (list pages, whose
+                  ListShell handles internal scrolling). A page that instead
+                  renders natural-height block content taller than this box
+                  (overflow:visible, no internal scroll of its own) just
+                  bleeds into that reserved padding invisibly — its overflow
+                  never exceeds main's own total height, so main never
+                  detects it needs to scroll, and the last bit of content
+                  ends up sitting behind the tab bar. A trailing spacer in
+                  normal flow doesn't have that ambiguity: once it pushes
+                  the true content height past main's total box, the
+                  overflow is real and main scrolls to reveal it. Harmless
+                  for list pages too — verified it doesn't change their
+                  already-correct internal-scroll sizing. */}
+              <div className="h-[calc(4.5rem_+_env(safe-area-inset-bottom))] shrink-0 sm:hidden" aria-hidden="true" />
             </div>
           </div>
         </main>
