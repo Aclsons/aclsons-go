@@ -6,7 +6,7 @@ const { orderNumber } = Astro.params;
 ---
 
 <Layout title={`Order ${orderNumber} — ACL Sons`} noindex>
-  <main class="min-h-screen bg-gray-50">
+  <main class="min-h-screen bg-background">
     <OrderDetail orderNumber={orderNumber as string} client:load />
   </main>
 </Layout>

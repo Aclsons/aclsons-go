@@ -74,68 +74,60 @@ const AccountShell: React.FC<Props> = ({ active, children }) => {
 
   const memberNo = memberNumber(customer.id);
   const since = formatMemberSince(customer.memberSince);
-  const mono = { fontFamily: "'IBM Plex Mono', monospace" };
-  const display = { fontFamily: "'Space Grotesk', sans-serif" };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 lg:py-12">
+    <div className="mx-auto max-w-6xl px-[13px] py-8 lg:py-12">
       <div className="lg:grid lg:grid-cols-[300px_1fr] lg:gap-10">
         <aside className="mb-6 lg:mb-0">
           <div className="lg:sticky lg:top-24">
             {/* Passbook card */}
-            <div className="relative bg-[#faf6ec] border border-[#e4dcc4] rounded-2xl shadow-sm overflow-visible">
+            <div className="relative overflow-visible border border-border bg-ivory">
               <Perforation className="absolute -top-[4px] left-0 right-0 z-10" />
               <div
-                className="absolute inset-0 rounded-2xl opacity-70 pointer-events-none"
+                className="pointer-events-none absolute inset-0 opacity-70"
                 style={{
                   backgroundImage:
-                    'repeating-linear-gradient(135deg, rgba(21,128,61,0.035) 0px, rgba(21,128,61,0.035) 1px, transparent 1px, transparent 6px)',
+                    'repeating-linear-gradient(135deg, hsl(var(--forest-deep) / 0.035) 0px, hsl(var(--forest-deep) / 0.035) 1px, transparent 1px, transparent 6px)',
                 }}
               />
               <div className="relative p-5 sm:p-6">
-                <p className="absolute top-4 right-5 sm:right-6 text-[9px] uppercase tracking-wide text-[#a9762f]/70 font-semibold">
+                <p className="absolute top-4 right-5 sm:right-6 text-[9px] font-semibold uppercase tracking-wide text-gold/80">
                   Est. 1935
                 </p>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="rounded-full border-2 border-double border-[#a9762f] p-0.5 shrink-0">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="shrink-0 rounded-full border-2 border-double border-gold p-0.5">
                     <Avatar name={customer.name} email={customer.email} size="md" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] uppercase tracking-widest text-[#6b6350] font-semibold">Member Passbook</p>
-                    <h2 className="font-bold text-lg text-[#1c2b22] truncate" style={display}>
+                    <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      Member Passbook
+                    </p>
+                    <h2 className="font-display truncate text-lg font-semibold text-forest-deep">
                       {customer.name || 'Valued Customer'}
                     </h2>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-dashed border-[#d8cfb8] pt-3 text-xs">
+                <div className="flex items-center justify-between border-t border-dashed border-border pt-3 text-xs">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wide text-[#6b6350]">Member No.</p>
-                    <p className="font-semibold text-[#1c2b22]" style={mono}>
-                      {memberNo}
-                    </p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Member No.</p>
+                    <p className="font-mono font-semibold text-foreground">{memberNo}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-wide text-[#6b6350]">Since</p>
-                    <p className="font-semibold text-[#1c2b22]" style={mono}>
-                      {since}
-                    </p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Since</p>
+                    <p className="font-mono font-semibold text-foreground">{since}</p>
                   </div>
                 </div>
 
                 {stats && (
-                  <div className="grid grid-cols-2 gap-2 mt-4">
-                    <div className="bg-white/70 rounded-lg px-3 py-2 border border-[#e4dcc4]">
-                      <p className="text-[10px] uppercase tracking-wide text-[#6b6350]">Orders</p>
-                      <p className="font-bold text-[#15803d]" style={mono}>
-                        {stats.orderCount}
-                      </p>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    <div className="border border-border bg-card px-3 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Orders</p>
+                      <p className="font-mono font-bold text-primary">{stats.orderCount}</p>
                     </div>
-                    <div className="bg-white/70 rounded-lg px-3 py-2 border border-[#e4dcc4]">
-                      <p className="text-[10px] uppercase tracking-wide text-[#6b6350]">Spent</p>
-                      <p className="font-bold text-[#15803d]" style={mono}>
-                        {rupees(stats.totalSpent)}
-                      </p>
+                    <div className="border border-border bg-card px-3 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Spent</p>
+                      <p className="font-mono font-bold text-primary">{rupees(stats.totalSpent)}</p>
                     </div>
                   </div>
                 )}
@@ -143,7 +135,7 @@ const AccountShell: React.FC<Props> = ({ active, children }) => {
             </div>
 
             {/* Tab nav */}
-            <nav className="mt-4 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible -mx-1 px-1 lg:mx-0 lg:px-0">
+            <nav className="-mx-1 mt-4 flex gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
               {TABS.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = tab.id === active;
@@ -151,22 +143,22 @@ const AccountShell: React.FC<Props> = ({ active, children }) => {
                   <a
                     key={tab.id}
                     href={tab.href}
-                    className={`flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap border-l-[3px] transition-colors ${
+                    className={`flex items-center gap-2.5 whitespace-nowrap border-l-[3px] px-4 py-2.5 text-sm font-medium transition-colors ${
                       isActive
-                        ? 'bg-green-50 border-green-600 text-green-800'
-                        : 'border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-transparent text-muted-foreground hover:bg-secondary hover:text-foreground'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
+                    <Icon className="h-4 w-4 shrink-0" />
                     {tab.label}
                   </a>
                 );
               })}
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-sm font-medium text-gray-500 hover:bg-red-50 hover:text-red-700 border-l-[3px] border-transparent transition-colors whitespace-nowrap"
+                className="flex items-center gap-2.5 whitespace-nowrap border-l-[3px] border-transparent px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-rust/10 hover:text-rust"
               >
-                <LogOut className="w-4 h-4 shrink-0" />
+                <LogOut className="h-4 w-4 shrink-0" />
                 Log out
               </button>
             </nav>
