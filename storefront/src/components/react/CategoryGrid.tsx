@@ -5,47 +5,60 @@ interface CategoryGridProps {
   categories: Category[];
 }
 
-// Real product photography that was already sitting unused in public/ —
-// used as a sensible default when a category has no imageUrl set in the
-// CMS yet, matched by keyword against the slug/name. Falls through to a
-// styled initial-letter tile (see CategoryTile) for anything that doesn't
-// match, rather than leaving a broken image.
-const FALLBACK_IMAGE_RULES: { match: RegExp; src: string }[] = [
-  { match: /rice/, src: '/rice-related-products.webp' },
-  { match: /pulse|lentil|gram|dal|legume/, src: '/lagumes-pulses.webp' },
-  { match: /spice/, src: '/spices.webp' },
-  { match: /powder|flour|masala/, src: '/flours-powders.webp' },
-  { match: /sweet|sugar|jaggery/, src: '/snacks-sweets.webp' },
-  { match: /nut|dry.?fruit|cashew|almond|pista/, src: '/dry-fruits-nuts.webp' },
-  { match: /snack/, src: '/snacks-sweets.webp' },
-  { match: /salt|staple|kitchen/, src: '/kitchen-staples.webp' },
-];
+// Dedicated category photography, keyed by slug — used as the default when
+// a category has no imageUrl set in the CMS yet. Falls through to a styled
+// initial-letter tile (see CategoryTile) for anything that doesn't match
+// (e.g. a newly added category with no photo yet), rather than a broken image.
+const FALLBACK_IMAGE_BY_SLUG: Record<string, string> = {
+  rice: '/rice-cat.png',
+  pulses: '/pulses-cat.png',
+  spices: '/spice-cat.png',
+  powders: '/powders-cat.png',
+  wheat: '/wheat-cat.png',
+  protein: '/protien-cat.png',
+  salt: '/salt-cat.png',
+  sweets: '/sweat-cat.png',
+  vegetables: '/vegitables-cat.png',
+  oil: '/oil-cat.png',
+  acid: '/acid-cat.png',
+  nuts: '/nuts-cat.png',
+  fruits: '/fruites-cat.png',
+  incense: '/incense-cat.png',
+};
 
 function resolveImage(category: Category): string | null {
   if (category.imageUrl) return category.imageUrl;
-  const haystack = `${category.slug} ${category.name}`.toLowerCase();
-  const rule = FALLBACK_IMAGE_RULES.find((r) => r.match.test(haystack));
-  return rule?.src ?? null;
+  return FALLBACK_IMAGE_BY_SLUG[category.slug] ?? null;
 }
 
-// A repeating 6-tile rhythm (large feature + wide + two squares + two
-// wide) that tiles cleanly for any category count instead of a hand-
-// curated layout that only works for one exact number of categories.
-function tileSpanClasses(index: number): string {
-  switch (index % 6) {
-    case 0:
-      return 'col-span-2 row-span-2 sm:col-span-2 sm:row-span-2';
-    case 1:
-      return 'col-span-2 row-span-1 sm:col-span-2 sm:row-span-1';
-    case 2:
-      return 'col-span-1 row-span-1 sm:col-span-1 sm:row-span-1';
-    case 3:
-      return 'col-span-1 row-span-1 sm:col-span-1 sm:row-span-1';
-    case 4:
-      return 'col-span-2 row-span-1 sm:col-span-2 sm:row-span-1';
-    default:
-      return 'col-span-2 row-span-1 sm:col-span-2 sm:row-span-1';
-  }
+type Shape = 'big' | 'tall' | 'wide' | 'small';
+
+const SHAPE_CLASSES: Record<Shape, string> = {
+  big: 'col-span-2 row-span-2',
+  tall: 'col-span-1 row-span-2',
+  wide: 'col-span-2 row-span-1',
+  small: 'col-span-1 row-span-1',
+};
+
+// Two independent rhythms (mobile is a 2-col grid, desktop is 4) rather
+// than one pattern scaled down — a "tall" tile only reads as a genuine
+// bento shape once there's a "small" next to it to pair with, and that
+// pairing is different at 2 columns than at 4. Cycle lengths are
+// deliberately not round numbers (5 and 7) so the rhythm drifts relative
+// to row bands instead of repeating identically every N tiles, which
+// reads as more hand-placed for a typical 12-20 item category list.
+// grid-flow-dense (set on the container) backfills any gaps these leave.
+const MOBILE_CYCLE: Shape[] = ['wide', 'tall', 'small', 'small', 'wide'];
+const DESKTOP_CYCLE: Shape[] = ['big', 'wide', 'small', 'tall', 'small', 'wide', 'tall'];
+
+function tileSpan(index: number): { className: string; shape: Shape } {
+  const mobileShape = MOBILE_CYCLE[index % MOBILE_CYCLE.length];
+  const desktopShape = DESKTOP_CYCLE[index % DESKTOP_CYCLE.length];
+  const desktopClasses = SHAPE_CLASSES[desktopShape]
+    .split(' ')
+    .map((c) => `sm:${c}`)
+    .join(' ');
+  return { className: `${SHAPE_CLASSES[mobileShape]} ${desktopClasses}`, shape: desktopShape };
 }
 
 const CategoryGrid: React.FC<CategoryGridProps> = ({ categories }) => {
@@ -66,23 +79,25 @@ const CategoryGrid: React.FC<CategoryGridProps> = ({ categories }) => {
           </a>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 auto-rows-[150px] sm:auto-rows-[140px] lg:auto-rows-[160px] gap-3 sm:gap-4">
-          {categories.map((category, i) => (
-            <CategoryTile key={category.id} category={category} className={tileSpanClasses(i)} large={i % 6 === 0} />
-          ))}
+        <div className="grid grid-cols-2 sm:grid-cols-4 grid-flow-dense auto-rows-[180px] sm:auto-rows-[170px] lg:auto-rows-[200px] gap-3 sm:gap-4">
+          {categories.map((category, i) => {
+            const { className, shape } = tileSpan(i);
+            return <CategoryTile key={category.id} category={category} className={className} shape={shape} />;
+          })}
         </div>
       </div>
     </section>
   );
 };
 
-const CategoryTile: React.FC<{ category: Category; className: string; large: boolean }> = ({
+const CategoryTile: React.FC<{ category: Category; className: string; shape: Shape }> = ({
   category,
   className,
-  large,
+  shape,
 }) => {
   const [imgFailed, setImgFailed] = React.useState(false);
   const src = imgFailed ? null : resolveImage(category);
+  const big = shape === 'big';
 
   return (
     <a
@@ -105,15 +120,15 @@ const CategoryTile: React.FC<{ category: Category; className: string; large: boo
 
       <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/85 via-forest-deep/10 to-transparent" />
 
-      <div className={`absolute inset-x-0 bottom-0 p-3 sm:p-4 ${large ? 'lg:p-6' : ''}`}>
+      <div className={`absolute inset-x-0 bottom-0 p-3 sm:p-4 ${big ? 'lg:p-6' : ''}`}>
         <h3
           className={`font-display font-semibold leading-tight text-ivory ${
-            large ? 'text-lg sm:text-xl lg:text-2xl' : 'text-sm sm:text-base'
+            big ? 'text-lg sm:text-xl lg:text-2xl' : 'text-sm sm:text-base lg:text-lg'
           }`}
         >
           {category.name}
         </h3>
-        {large && category.description && (
+        {big && category.description && (
           <p className="mt-1 hidden max-w-xs text-sm text-ivory/80 sm:block">{category.description}</p>
         )}
       </div>
