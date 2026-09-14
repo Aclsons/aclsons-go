@@ -49,7 +49,7 @@ const ProductCardClient: React.FC<ProductCardProps> = ({ product }) => {
           <div className="absolute inset-0 bg-gradient-to-br from-border via-secondary to-border animate-shimmer" />
         )}
         <img
-          src={imageError ? '/placeholder-product.svg' : product.image}
+          src={imageError ? '/product-placeholder.webp' : product.image}
           alt={product.name}
           loading="lazy"
           onLoad={() => setImageLoaded(true)}

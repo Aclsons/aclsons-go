@@ -55,7 +55,7 @@ function getImageUrl(images?: GoProduct['images']): string {
   if (images && images.length > 0) {
     return images[0].imageUrl;
   }
-  return '/placeholder-product.svg';
+  return '/product-placeholder.webp';
 }
 
 export function mapProduct(p: GoProduct): FrontendProduct {

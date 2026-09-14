@@ -88,7 +88,7 @@ const CartSidebar: React.FC<CartSidebarProps> = ({ isOpen, onClose }) => {
                       <img
                         src={item.image}
                         alt={item.name}
-                        onError={(e) => { (e.target as HTMLImageElement).src = '/placeholder-product.svg'; }}
+                        onError={(e) => { (e.target as HTMLImageElement).src = '/product-placeholder.webp'; }}
                         className="w-full h-full object-contain p-2"
                       />
                     </div>
