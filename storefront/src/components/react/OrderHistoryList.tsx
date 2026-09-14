@@ -6,9 +6,6 @@ import AccountShell from './AccountShell';
 import StatusStamp from './StatusStamp';
 import Perforation from './Perforation';
 
-const display = { fontFamily: "'Space Grotesk', sans-serif" };
-const mono = { fontFamily: "'IBM Plex Mono', monospace" };
-
 const OrderHistoryContent: React.FC<{ customer: Customer }> = () => {
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([]);
   const [page, setPage] = useState(1);
@@ -39,62 +36,53 @@ const OrderHistoryContent: React.FC<{ customer: Customer }> = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900" style={display}>
-          Order History
-        </h1>
-        <p className="text-gray-500 text-sm mt-1">Every order you've placed with us, in one ledger.</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Order History</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Every order you've placed with us, in one ledger.</p>
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="flex items-start gap-2 border border-rust/30 bg-rust/5 p-3">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rust" />
+          <p className="text-sm text-rust">{error}</p>
         </div>
       )}
 
       {orders.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
-          <Package className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-          <p className="text-gray-600 font-medium">Your passbook is empty.</p>
-          <p className="text-gray-500 text-sm mt-1">Place your first order and it'll show up here.</p>
-          <a
-            href="/products"
-            className="inline-block mt-4 text-sm font-semibold text-green-700 hover:text-green-800"
-          >
+        <div className="border border-border bg-card p-12 text-center">
+          <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground/40" />
+          <p className="font-medium text-foreground">Your passbook is empty.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Place your first order and it'll show up here.</p>
+          <a href="/products" className="mt-4 inline-block text-sm font-semibold text-primary hover:text-forest-deep">
             Start shopping →
           </a>
         </div>
       ) : (
-        <div className="relative bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="relative overflow-hidden border border-border bg-card">
           <Perforation className="absolute -top-[4px] left-0 right-0 z-10" />
-          <div className="divide-y divide-dashed divide-gray-200">
+          <div className="divide-y divide-dashed divide-border">
             {orders.map((order) => (
               <a
                 key={order.id}
                 href={`/account/orders/${order.orderNumber}`}
-                className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 px-5 py-4 hover:bg-gray-50 transition-colors"
+                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-secondary sm:flex-row sm:items-center sm:gap-4"
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-border bg-primary/5">
                     {order.orderType === 'delivery' ? (
-                      <Truck className="w-4 h-4 text-green-600" />
+                      <Truck className="h-4 w-4 text-primary" />
                     ) : (
-                      <Store className="w-4 h-4 text-green-600" />
+                      <Store className="h-4 w-4 text-primary" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 text-sm truncate" style={mono}>
-                      {order.orderNumber}
-                    </p>
-                    <p className="text-gray-500 text-xs mt-0.5">{formatLedgerDate(order.orderDate)}</p>
+                    <p className="truncate font-mono text-sm font-semibold text-foreground">{order.orderNumber}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{formatLedgerDate(order.orderDate)}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 pl-12 sm:pl-0">
+                <div className="flex items-center justify-between gap-3 pl-12 sm:justify-end sm:gap-4 sm:pl-0">
                   <StatusStamp status={order.orderStatus} size="sm" />
-                  <p className="font-bold text-gray-900 text-sm sm:w-24 text-right shrink-0" style={mono}>
-                    {rupees(order.total)}
-                  </p>
+                  <p className="shrink-0 text-right font-mono text-sm font-bold text-foreground sm:w-24">{rupees(order.total)}</p>
                 </div>
               </a>
             ))}
@@ -107,19 +95,19 @@ const OrderHistoryContent: React.FC<{ customer: Customer }> = () => {
           <button
             onClick={() => load(page - 1)}
             disabled={page <= 1}
-            className="p-2 rounded-lg border border-gray-300 disabled:opacity-40 hover:border-green-500"
+            className="border border-border p-2 hover:border-primary disabled:opacity-40"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="text-sm text-gray-600" style={mono}>
+          <span className="font-mono text-sm text-muted-foreground">
             {page} / {totalPages}
           </span>
           <button
             onClick={() => load(page + 1)}
             disabled={page >= totalPages}
-            className="p-2 rounded-lg border border-gray-300 disabled:opacity-40 hover:border-green-500"
+            className="border border-border p-2 hover:border-primary disabled:opacity-40"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       )}

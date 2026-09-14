@@ -16,19 +16,29 @@ import { formatLedgerDate, rupees } from '@/lib/accountFormat';
 import AccountShell from './AccountShell';
 import StatusStamp from './StatusStamp';
 
-const display = { fontFamily: "'Space Grotesk', sans-serif" };
+const inlineInputClass =
+  'flex-1 border border-input bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const saveButtonClass = 'bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-forest-deep';
+const cancelButtonClass = 'px-3 py-2 text-sm text-muted-foreground hover:text-foreground';
 
 const LedgerRow: React.FC<{
   label: string;
   value: React.ReactNode;
   action?: React.ReactNode;
 }> = ({ label, value, action }) => (
-  <div className="flex items-center justify-between gap-4 py-4 border-b border-dashed border-gray-200 last:border-0">
+  <div className="flex items-center justify-between gap-4 border-b border-dashed border-border py-4 last:border-0">
     <div className="min-w-0">
-      <p className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-0.5">{label}</p>
-      <div className="text-gray-900 font-medium truncate">{value}</div>
+      <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <div className="truncate font-medium text-foreground">{value}</div>
     </div>
     {action}
+  </div>
+);
+
+const FieldError: React.FC<{ message: string }> = ({ message }) => (
+  <div className="-mt-2 flex items-center gap-1 pb-3 text-sm text-rust">
+    <AlertCircle className="h-4 w-4" />
+    <span>{message}</span>
   </div>
 );
 
@@ -115,28 +125,26 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900" style={display}>
-          Profile
-        </h1>
-        <p className="text-gray-500 text-sm mt-1">Your details, kept on file for faster checkout.</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Profile</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Your details, kept on file for faster checkout.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Ledger card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:col-span-2">
+        <div className="border border-border bg-card p-6 md:col-span-2">
           <LedgerRow
             label="Name"
-            value={!nameEditing ? customer.name || <span className="text-gray-400 font-normal">Not set</span> : null}
+            value={!nameEditing ? customer.name || <span className="font-normal text-muted-foreground">Not set</span> : null}
             action={
               !nameEditing && (
-                <button onClick={() => setNameEditing(true)} className="text-sm font-semibold text-green-700 hover:text-green-800 shrink-0">
+                <button onClick={() => setNameEditing(true)} className="shrink-0 text-sm font-semibold text-primary hover:text-forest-deep">
                   Change
                 </button>
               )
             }
           />
           {nameEditing && (
-            <div className="pb-4 -mt-2">
+            <div className="-mt-2 pb-4">
               <form onSubmit={handleUpdateName} className="flex gap-2">
                 <input
                   type="text"
@@ -144,28 +152,19 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
                   onChange={(e) => setNameValue(e.target.value)}
                   required
                   autoFocus
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                  className={inlineInputClass}
                   placeholder="Your full name"
                 />
-                <button type="submit" className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
+                <button type="submit" className={saveButtonClass}>
                   Save
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setNameEditing(false)}
-                  className="px-3 py-2 text-gray-500 hover:text-gray-700 text-sm"
-                >
+                <button type="button" onClick={() => setNameEditing(false)} className={cancelButtonClass}>
                   Cancel
                 </button>
               </form>
             </div>
           )}
-          {nameError && (
-            <div className="flex items-center gap-1 -mt-2 pb-3 text-red-600 text-sm">
-              <AlertCircle className="w-4 h-4" />
-              <span>{nameError}</span>
-            </div>
-          )}
+          {nameError && <FieldError message={nameError} />}
 
           <LedgerRow
             label="Email"
@@ -178,7 +177,7 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
                     setNewEmail('');
                     setEmailError('');
                   }}
-                  className="text-sm font-semibold text-green-700 hover:text-green-800 shrink-0"
+                  className="shrink-0 text-sm font-semibold text-primary hover:text-forest-deep"
                 >
                   Change
                 </button>
@@ -186,26 +185,22 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
             }
           />
           {emailStep === 'editing' && (
-            <div className="pb-4 -mt-2">
-              <form onSubmit={handleRequestEmailChange} className="flex flex-col sm:flex-row gap-2">
+            <div className="-mt-2 pb-4">
+              <form onSubmit={handleRequestEmailChange} className="flex flex-col gap-2 sm:flex-row">
                 <input
                   type="email"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   required
                   autoFocus
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                  className={inlineInputClass}
                   placeholder="new-email@example.com"
                 />
                 <div className="flex gap-2">
-                  <button type="submit" className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
+                  <button type="submit" className={saveButtonClass}>
                     Send code
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setEmailStep('idle')}
-                    className="px-3 py-2 text-gray-500 hover:text-gray-700 text-sm"
-                  >
+                  <button type="button" onClick={() => setEmailStep('idle')} className={cancelButtonClass}>
                     Cancel
                   </button>
                 </div>
@@ -213,8 +208,8 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
             </div>
           )}
           {emailStep === 'verify' && (
-            <div className="pb-4 -mt-2 space-y-2">
-              {emailInfo && <p className="text-sm text-gray-500">{emailInfo}</p>}
+            <div className="-mt-2 space-y-2 pb-4">
+              {emailInfo && <p className="text-sm text-muted-foreground">{emailInfo}</p>}
               <form onSubmit={handleConfirmEmailChange} className="flex gap-2">
                 <input
                   type="text"
@@ -224,35 +219,30 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
                   onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))}
                   required
                   autoFocus
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none font-mono tracking-widest text-sm"
+                  className={`${inlineInputClass} font-mono tracking-widest`}
                   placeholder="000000"
                 />
-                <button type="submit" className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
+                <button type="submit" className={saveButtonClass}>
                   Confirm
                 </button>
               </form>
             </div>
           )}
-          {emailError && (
-            <div className="flex items-center gap-1 -mt-2 pb-3 text-red-600 text-sm">
-              <AlertCircle className="w-4 h-4" />
-              <span>{emailError}</span>
-            </div>
-          )}
+          {emailError && <FieldError message={emailError} />}
 
           <LedgerRow
             label="Phone"
-            value={!phoneEditing ? customer.phone || <span className="text-gray-400 font-normal">Not set</span> : null}
+            value={!phoneEditing ? customer.phone || <span className="font-normal text-muted-foreground">Not set</span> : null}
             action={
               !phoneEditing && (
-                <button onClick={() => setPhoneEditing(true)} className="text-sm font-semibold text-green-700 hover:text-green-800 shrink-0">
+                <button onClick={() => setPhoneEditing(true)} className="shrink-0 text-sm font-semibold text-primary hover:text-forest-deep">
                   Change
                 </button>
               )
             }
           />
           {phoneEditing && (
-            <div className="pb-4 -mt-2">
+            <div className="-mt-2 pb-4">
               <form onSubmit={handleUpdatePhone} className="flex gap-2">
                 <input
                   type="tel"
@@ -261,28 +251,19 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
                   maxLength={10}
                   required
                   autoFocus
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none text-sm"
+                  className={inlineInputClass}
                   placeholder="10-digit mobile number"
                 />
-                <button type="submit" className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium">
+                <button type="submit" className={saveButtonClass}>
                   Save
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setPhoneEditing(false)}
-                  className="px-3 py-2 text-gray-500 hover:text-gray-700 text-sm"
-                >
+                <button type="button" onClick={() => setPhoneEditing(false)} className={cancelButtonClass}>
                   Cancel
                 </button>
               </form>
             </div>
           )}
-          {phoneError && (
-            <div className="flex items-center gap-1 -mt-2 pb-3 text-red-600 text-sm">
-              <AlertCircle className="w-4 h-4" />
-              <span>{phoneError}</span>
-            </div>
-          )}
+          {phoneError && <FieldError message={phoneError} />}
 
           <LedgerRow
             label="Password"
@@ -290,7 +271,7 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
             action={
               <a
                 href={`/forgot-password?email=${encodeURIComponent(customer.email)}`}
-                className="text-sm font-semibold text-green-700 hover:text-green-800 shrink-0"
+                className="shrink-0 text-sm font-semibold text-primary hover:text-forest-deep"
               >
                 Change
               </a>
@@ -299,53 +280,47 @@ const ProfileContent: React.FC<{ customer: Customer }> = ({ customer: initialCus
         </div>
 
         {/* Quick glance: primary address */}
-        <a
-          href="/account/addresses"
-          className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:border-green-200 hover:shadow-md transition-all"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-9 h-9 bg-green-50 rounded-lg flex items-center justify-center">
-              <MapPin className="w-4 h-4 text-green-600" />
+        <a href="/account/addresses" className="group border border-border bg-card p-6 transition-colors hover:border-primary">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center border border-border bg-primary/5">
+              <MapPin className="h-4 w-4 text-primary" />
             </div>
-            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-green-600 group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
           </div>
-          <p className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Primary address</p>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Primary address</p>
           {primaryAddress ? (
             <div>
-              <p className="font-semibold text-gray-900 text-sm">{primaryAddress.label || 'Delivery address'}</p>
-              <p className="text-gray-500 text-sm mt-0.5 truncate">
+              <p className="text-sm font-semibold text-foreground">{primaryAddress.label || 'Delivery address'}</p>
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">
                 {primaryAddress.addressLine}, {primaryAddress.city}
               </p>
             </div>
           ) : (
-            <p className="text-gray-500 text-sm">No saved address yet — add one for faster checkout.</p>
+            <p className="text-sm text-muted-foreground">No saved address yet — add one for faster checkout.</p>
           )}
         </a>
 
         {/* Quick glance: latest order */}
-        <a
-          href="/account/orders"
-          className="group bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:border-green-200 hover:shadow-md transition-all"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="w-9 h-9 bg-green-50 rounded-lg flex items-center justify-center">
-              <Package className="w-4 h-4 text-green-600" />
+        <a href="/account/orders" className="group border border-border bg-card p-6 transition-colors hover:border-primary">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex h-9 w-9 items-center justify-center border border-border bg-primary/5">
+              <Package className="h-4 w-4 text-primary" />
             </div>
-            <ChevronRight className="w-4 h-4 text-gray-300 group-hover:text-green-600 group-hover:translate-x-0.5 transition-all" />
+            <ChevronRight className="h-4 w-4 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
           </div>
-          <p className="text-[10px] uppercase tracking-wide text-gray-400 font-semibold mb-1">Latest order</p>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Latest order</p>
           {latestOrder ? (
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-semibold text-gray-900 text-sm font-mono truncate">{latestOrder.orderNumber}</p>
-                <p className="text-gray-500 text-sm mt-0.5">
+                <p className="truncate font-mono text-sm font-semibold text-foreground">{latestOrder.orderNumber}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
                   {formatLedgerDate(latestOrder.orderDate)} · {rupees(latestOrder.total)}
                 </p>
               </div>
               <StatusStamp status={latestOrder.orderStatus} size="sm" />
             </div>
           ) : (
-            <p className="text-gray-500 text-sm">No orders yet — your history will show up here.</p>
+            <p className="text-sm text-muted-foreground">No orders yet — your history will show up here.</p>
           )}
         </a>
       </div>

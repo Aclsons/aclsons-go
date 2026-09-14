@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, User } from 'lucide-react';
 import { customerLogin } from '@/lib/api';
 import { setCustomer } from '@/stores/customerStore';
 import { syncCartNow } from '@/stores/cartStore';
@@ -26,21 +26,24 @@ const LoginForm: React.FC = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white rounded-xl shadow-md p-8">
-        <h1 className="text-2xl font-bold text-gray-800 mb-1">Log in</h1>
-        <p className="text-gray-600 mb-6 text-sm">Access your orders and saved addresses.</p>
+    <div className="max-w-md mx-auto px-[13px] py-12 lg:py-20">
+      <div className="bg-ivory border border-border p-6 sm:p-8">
+        <span className="flex h-11 w-11 items-center justify-center border border-border bg-card text-gold mb-5">
+          <User size={20} />
+        </span>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">Log in</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">Access your orders and saved addresses.</p>
 
         {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-700">{error}</p>
+          <div className="mt-5 flex items-start gap-2 border border-rust/30 bg-rust/5 p-3">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rust" />
+            <p className="text-sm text-rust">{error}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
+            <label htmlFor="email" className="mb-2 block text-sm font-medium text-foreground">
               Email
             </label>
             <input
@@ -49,12 +52,12 @@ const LoginForm: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all"
+              className="w-full border border-input bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               placeholder="you@example.com"
             />
           </div>
           <div>
-            <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
+            <label htmlFor="password" className="mb-2 block text-sm font-medium text-foreground">
               Password
             </label>
             <input
@@ -63,28 +66,28 @@ const LoginForm: React.FC = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-all"
+              className="w-full border border-input bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
               placeholder="••••••••"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-bold py-3 px-6 rounded-lg transition-colors"
+            className="!mt-6 flex w-full items-center justify-center gap-2 bg-primary px-4 py-3 text-base font-semibold tracking-wide text-primary-foreground transition-colors hover:bg-forest-deep disabled:cursor-not-allowed disabled:bg-muted-foreground"
           >
             {submitting ? 'Logging in...' : 'Log in'}
           </button>
         </form>
 
-        <div className="mt-6 text-sm text-center text-gray-600 space-y-2">
+        <div className="mt-6 space-y-2 text-center text-sm text-muted-foreground">
           <p>
-            <a href="/forgot-password" className="text-green-700 hover:underline">
+            <a href="/forgot-password" className="text-primary hover:underline">
               Forgot your password?
             </a>
           </p>
           <p>
             New here?{' '}
-            <a href="/signup" className="text-green-700 hover:underline font-medium">
+            <a href="/signup" className="font-medium text-primary hover:underline">
               Create an account
             </a>
           </p>
