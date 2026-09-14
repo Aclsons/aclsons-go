@@ -33,11 +33,11 @@ function resolveImage(category: Category): string | null {
 
 type Shape = 'big' | 'tall' | 'wide' | 'small';
 
-const SHAPE_CLASSES: Record<Shape, string> = {
-  big: 'col-span-2 row-span-2',
-  tall: 'col-span-1 row-span-2',
-  wide: 'col-span-2 row-span-1',
-  small: 'col-span-1 row-span-1',
+const SHAPE_SPAN: Record<Shape, { col: number; row: number }> = {
+  big: { col: 2, row: 2 },
+  tall: { col: 1, row: 2 },
+  wide: { col: 2, row: 1 },
+  small: { col: 1, row: 1 },
 };
 
 // Two independent rhythms (mobile is a 2-col grid, desktop is 4) rather
@@ -47,25 +47,120 @@ const SHAPE_CLASSES: Record<Shape, string> = {
 // deliberately not round numbers (5 and 7) so the rhythm drifts relative
 // to row bands instead of repeating identically every N tiles, which
 // reads as more hand-placed for a typical 12-20 item category list.
-// grid-flow-dense (set on the container) backfills any gaps these leave.
 const MOBILE_CYCLE: Shape[] = ['wide', 'tall', 'small', 'small', 'wide'];
 const DESKTOP_CYCLE: Shape[] = ['big', 'wide', 'small', 'tall', 'small', 'wide', 'tall'];
 
-function tileSpan(index: number): { className: string; shape: Shape } {
-  const mobileShape = MOBILE_CYCLE[index % MOBILE_CYCLE.length];
-  const desktopShape = DESKTOP_CYCLE[index % DESKTOP_CYCLE.length];
-  const desktopClasses = SHAPE_CLASSES[desktopShape]
-    .split(' ')
-    .map((c) => `sm:${c}`)
-    .join(' ');
-  return { className: `${SHAPE_CLASSES[mobileShape]} ${desktopClasses}`, shape: desktopShape };
+interface Placement {
+  colStart: number;
+  colSpan: number;
+  rowStart: number;
+  rowSpan: number;
+}
+
+// Places each shape into a `columns`-wide grid using the same first-fit,
+// top-to-bottom/left-to-right rule CSS's own dense auto-placement uses —
+// except we run it ourselves so we know the exact result, which lets us
+// close the one gap dense auto-placement can never fill on its own: empty
+// cells trailing the last row, since there's no later item left to drop
+// into them. Instead we stretch whatever tile already sits directly above
+// each leftover cell down into it, so the grid always ends flush no matter
+// how many categories exist.
+function packGrid(shapes: Shape[], columns: number): Placement[] {
+  const occupied: boolean[][] = [];
+  const ensureRow = (r: number) => {
+    while (occupied.length <= r) occupied.push(new Array(columns).fill(false));
+  };
+  const fits = (r: number, c: number, rowSpan: number, colSpan: number) => {
+    if (c + colSpan > columns) return false;
+    ensureRow(r + rowSpan - 1);
+    for (let rr = r; rr < r + rowSpan; rr++) {
+      for (let cc = c; cc < c + colSpan; cc++) {
+        if (occupied[rr][cc]) return false;
+      }
+    }
+    return true;
+  };
+  const occupy = (r: number, c: number, rowSpan: number, colSpan: number) => {
+    for (let rr = r; rr < r + rowSpan; rr++) {
+      for (let cc = c; cc < c + colSpan; cc++) occupied[rr][cc] = true;
+    }
+  };
+
+  const placements: Placement[] = shapes.map((shape) => {
+    const { col: colSpan, row: rowSpan } = SHAPE_SPAN[shape];
+    for (let r = 0; ; r++) {
+      for (let c = 0; c <= columns - colSpan; c++) {
+        if (fits(r, c, rowSpan, colSpan)) {
+          occupy(r, c, rowSpan, colSpan);
+          return { rowStart: r + 1, rowSpan, colStart: c + 1, colSpan };
+        }
+      }
+    }
+  });
+
+  const lastRow = occupied.length - 1;
+  for (let c = 0; lastRow >= 0 && c < columns; c++) {
+    if (occupied[lastRow][c]) continue;
+    let r = lastRow - 1;
+    while (r >= 0 && !occupied[r][c]) r--;
+    if (r < 0) continue;
+    const owner = placements.find(
+      (p) =>
+        p.rowStart - 1 <= r &&
+        r < p.rowStart - 1 + p.rowSpan &&
+        p.colStart - 1 <= c &&
+        c < p.colStart - 1 + p.colSpan
+    );
+    if (owner) owner.rowSpan = lastRow - (owner.rowStart - 1) + 1;
+  }
+
+  return placements;
+}
+
+// Placement is expressed as CSS custom properties rather than Tailwind
+// utility classes because the spans are computed at render time (not static
+// strings Tailwind's build-time scanner can see) — a plain <style> block
+// with a min-width media query switches between the mobile and desktop
+// custom properties, so this works with zero JS and no hydration flash.
+function placementStyle(mobile: Placement, desktop: Placement): React.CSSProperties {
+  return {
+    '--col-start': mobile.colStart,
+    '--col-span': mobile.colSpan,
+    '--row-start': mobile.rowStart,
+    '--row-span': mobile.rowSpan,
+    '--col-start-d': desktop.colStart,
+    '--col-span-d': desktop.colSpan,
+    '--row-start-d': desktop.rowStart,
+    '--row-span-d': desktop.rowSpan,
+  } as React.CSSProperties;
 }
 
 const CategoryGrid: React.FC<CategoryGridProps> = ({ categories }) => {
   if (categories.length === 0) return null;
 
+  const mobilePlacements = packGrid(
+    categories.map((_, i) => MOBILE_CYCLE[i % MOBILE_CYCLE.length]),
+    2
+  );
+  const desktopPlacements = packGrid(
+    categories.map((_, i) => DESKTOP_CYCLE[i % DESKTOP_CYCLE.length]),
+    4
+  );
+
   return (
     <section className="px-[13px] py-[50px] lg:py-[100px]">
+      <style>{`
+        .cat-tile {
+          grid-column: var(--col-start) / span var(--col-span);
+          grid-row: var(--row-start) / span var(--row-span);
+        }
+        @media (min-width: 640px) {
+          .cat-tile {
+            grid-column: var(--col-start-d) / span var(--col-span-d);
+            grid-row: var(--row-start-d) / span var(--row-span-d);
+          }
+        }
+      `}</style>
       <div className="mx-auto max-w-[1600px]">
         <div className="mb-8 lg:mb-10 flex items-end justify-between gap-4">
           <h2 className="font-display text-2xl mob:text-3xl lg:text-4xl font-semibold tracking-tight text-foreground">
@@ -79,10 +174,11 @@ const CategoryGrid: React.FC<CategoryGridProps> = ({ categories }) => {
           </a>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 grid-flow-dense auto-rows-[180px] sm:auto-rows-[170px] lg:auto-rows-[200px] gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 auto-rows-[180px] sm:auto-rows-[170px] lg:auto-rows-[200px] gap-3 sm:gap-4">
           {categories.map((category, i) => {
-            const { className, shape } = tileSpan(i);
-            return <CategoryTile key={category.id} category={category} className={className} shape={shape} />;
+            const style = placementStyle(mobilePlacements[i], desktopPlacements[i]);
+            const big = desktopPlacements[i].colSpan * desktopPlacements[i].rowSpan >= 4;
+            return <CategoryTile key={category.id} category={category} style={style} big={big} />;
           })}
         </div>
       </div>
@@ -90,19 +186,19 @@ const CategoryGrid: React.FC<CategoryGridProps> = ({ categories }) => {
   );
 };
 
-const CategoryTile: React.FC<{ category: Category; className: string; shape: Shape }> = ({
+const CategoryTile: React.FC<{ category: Category; style: React.CSSProperties; big: boolean }> = ({
   category,
-  className,
-  shape,
+  style,
+  big,
 }) => {
   const [imgFailed, setImgFailed] = React.useState(false);
   const src = imgFailed ? null : resolveImage(category);
-  const big = shape === 'big';
 
   return (
     <a
       href={`/products?category=${category.slug}`}
-      className={`group relative overflow-hidden border border-border bg-ivory ${className}`}
+      style={style}
+      className="cat-tile group relative overflow-hidden border border-border bg-ivory"
     >
       {src ? (
         <img
