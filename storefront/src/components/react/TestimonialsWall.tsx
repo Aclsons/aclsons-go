@@ -30,7 +30,7 @@ const Card: React.FC<{ testimonial: Testimonial; index: number }> = ({ testimoni
       className="animate-testimonial-in basis-full sm:basis-[calc(50%-0.5rem)] lg:basis-[calc(33.333%-0.667rem)] grow-0 shrink-0"
       style={{ animationDelay: `${(index % 6) * 80}ms` }}
     >
-      <div className="group relative h-full flex flex-col w-full rounded-xl bg-white border border-gray-200 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-gray-300">
+      <div className="group relative h-full flex flex-col w-full bg-card border border-border overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:border-primary/50">
         <div className="h-1" style={{ backgroundColor: color }} />
 
         <div className="p-5 flex-1 flex flex-col">
@@ -52,13 +52,10 @@ const Card: React.FC<{ testimonial: Testimonial; index: number }> = ({ testimoni
               </div>
             )}
             <div className="flex-grow pl-3 min-w-0">
-              <h6
-                style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-                className="font-semibold text-base text-gray-900 truncate"
-              >
+              <h6 className="font-display font-semibold text-base text-foreground truncate">
                 {testimonial.name}
               </h6>
-              <p className="text-xs text-gray-400">Google review</p>
+              <p className="text-xs text-muted-foreground">Google review</p>
             </div>
           </div>
 
@@ -81,17 +78,14 @@ const TestimonialsWall = ({ testimonials = [] }: TestimonialsWallProps) => {
   if (testimonials.length === 0) return null;
 
   return (
-    <div className="min-w-screen flex items-center justify-center py-[50px] lg:py-[100px] bg-neutral-50">
+    <div className="min-w-screen flex items-center justify-center py-[50px] lg:py-[100px] bg-ivory">
       <div className="w-full px-5">
         <div className="w-full max-w-6xl mx-auto">
           <div className="text-center pb-8 mob:pb-10 lg:pb-12">
-            <h2
-              style={{ fontFamily: "'Space Grotesk', sans-serif" }}
-              className="font-bold text-2xl mob:text-3xl lg:text-4xl text-gray-900"
-            >
+            <h2 className="font-display font-semibold text-2xl mob:text-3xl lg:text-4xl tracking-tight text-foreground">
               What people are saying
             </h2>
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-gray-500">
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
               <MapPin className="h-3.5 w-3.5" />
               Straight from our Google reviews
             </p>

@@ -16,10 +16,18 @@ const FeaturedProductsSection: React.FC<FeaturedProductsSectionProps> = ({ produ
   return (
     <section className="px-[13px] py-[30px] mob:py-[50px] md:py-[70px]">
       <div className="max-w-screen-2xl mx-auto">
-        <h2 className="pb-6 mob:pb-6 md:pb-8 lg:pb-10 text-center font-bold text-xl mob:text-2xl lg:text-3xl text-red-500">
-          Featured Products
-        </h2>
-        <div className="grid grid-cols-2 mob:grid-cols-3 md:grid-cols-4 gap-4 lg:gap-8">
+        <div className="mb-6 mob:mb-8 md:mb-10 flex items-end justify-between gap-4">
+          <h2 className="font-display text-2xl mob:text-3xl lg:text-4xl font-semibold tracking-tight text-foreground">
+            Featured Products
+          </h2>
+          <a
+            href="/products"
+            className="hidden sm:inline-block shrink-0 border-b border-transparent pb-0.5 text-sm font-medium text-primary transition-colors hover:border-primary"
+          >
+            View all products
+          </a>
+        </div>
+        <div className="grid grid-cols-2 mob:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
           {products.map((product) => (
             <ProductCardClient key={product.id} product={product} />
           ))}

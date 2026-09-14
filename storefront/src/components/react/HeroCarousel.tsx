@@ -18,7 +18,7 @@ const HeroCarousel = ({ slides = [] }: HeroCarouselProps) => {
   if (slides.length === 0) return null;
 
   return (
-    <section className="relative w-full aspect-[100/130] mob:aspect-[100/50] lg:aspect-[100/30]">
+    <section className="relative w-full aspect-[100/130] mob:aspect-[100/50] lg:aspect-[100/30] bg-forest-deep">
       <div className="h-full overflow-hidden" ref={emblaRef}>
         <div className="flex h-full">
           {slides.map((slide, i) => (
@@ -29,27 +29,27 @@ const HeroCarousel = ({ slides = [] }: HeroCarouselProps) => {
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={scrollPrev}
-        aria-label="Previous slide"
-        className="absolute top-0 left-0 h-full flex items-center z-50"
-      >
-        <span className="rounded-full aspect-square flex items-center justify-center cursor-pointer">
-          <ChevronLeft className="drop-shadow-base text-primary size-10 base:size-12 xl:size-14 2xl:size-16" />
-        </span>
-      </button>
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={scrollPrev}
+            aria-label="Previous slide"
+            className="group absolute left-3 top-1/2 z-50 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-ivory/30 bg-forest-deep/40 text-ivory backdrop-blur-sm transition-colors duration-200 hover:border-gold hover:bg-forest-deep/70 sm:flex"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
 
-      <button
-        type="button"
-        onClick={scrollNext}
-        aria-label="Next slide"
-        className="absolute top-0 right-0 h-full flex items-center z-50"
-      >
-        <span className="rounded-full aspect-square flex items-center justify-center cursor-pointer">
-          <ChevronRight className="drop-shadow-base text-primary size-10 base:size-12 xl:size-14 2xl:size-16" />
-        </span>
-      </button>
+          <button
+            type="button"
+            onClick={scrollNext}
+            aria-label="Next slide"
+            className="group absolute right-3 top-1/2 z-50 hidden h-11 w-11 -translate-y-1/2 items-center justify-center border border-ivory/30 bg-forest-deep/40 text-ivory backdrop-blur-sm transition-colors duration-200 hover:border-gold hover:bg-forest-deep/70 sm:flex"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </>
+      )}
     </section>
   );
 };
@@ -59,43 +59,44 @@ const Slide: React.FC<{ slide: HeroSlide; index: number }> = ({ slide, index }) 
   const mobileVideo = slide.background_video_mobile_url || `/vid/hero-${index + 1}-mob.mp4`;
 
   return (
-    <div className="text-lg bg-red-300 h-full flex items-center justify-center">
-      <div className="relative w-full h-full">
-        <div className="absolute top-0 left-0 h-full w-full bg-gradient-to-t from-white px-[13px] mob:px-[50px]">
-          <div className="max-w-screen-2xl mx-auto h-full w-full flex items-end justify-start font-bold text-primary pb-[25px] xl:pb-[50px]">
-            <div>
-              <h1 className="text-center mob:text-left text-2xl mob:text-3xl lg:text-4xl xl:text-5xl 2xl:text-6xl">
-                {slide.title}
-                {slide.subtitle && (
-                  <>
-                    <br className="hidden mob:block" />
-                    {slide.subtitle}
-                  </>
-                )}
-              </h1>
-              {slide.cta_text && slide.cta_link && (
-                <div className="mt-4 mob:mt-6 text-center mob:text-left">
-                  <a
-                    href={slide.cta_link}
-                    className="inline-block bg-primary text-white px-6 py-2.5 mob:px-8 mob:py-3 text-sm mob:text-base font-semibold hover:bg-primary/90 transition-colors"
-                  >
-                    {slide.cta_text}
-                  </a>
-                </div>
+    <div className="relative h-full w-full bg-forest-deep">
+      {/* Dark scrim regardless of what plays behind it — keeps the headline
+          legible against any video and reads intentional even if a slide
+          has no video at all, rather than exposing a bare fallback color. */}
+      <div className="absolute inset-0 z-10 bg-gradient-to-t from-forest-deep via-forest-deep/50 to-forest-deep/20 px-[13px] mob:px-[50px]">
+        <div className="mx-auto flex h-full w-full max-w-screen-2xl items-end justify-start pb-[35px] xl:pb-[60px]">
+          <div>
+            <h1 className="font-display text-center mob:text-left text-3xl mob:text-4xl lg:text-5xl xl:text-6xl 2xl:text-7xl font-semibold leading-[1.05] tracking-tight text-ivory">
+              {slide.title}
+              {slide.subtitle && (
+                <>
+                  <br className="hidden mob:block" />
+                  <span className="text-gold">{slide.subtitle}</span>
+                </>
               )}
-            </div>
+            </h1>
+            {slide.cta_text && slide.cta_link && (
+              <div className="mt-5 mob:mt-8 text-center mob:text-left">
+                <a
+                  href={slide.cta_link}
+                  className="inline-block bg-gold px-7 py-3 mob:px-9 mob:py-3.5 text-sm mob:text-base font-semibold text-forest-deep transition-colors hover:bg-ivory"
+                >
+                  {slide.cta_text}
+                </a>
+              </div>
+            )}
           </div>
         </div>
-
-        <video className="h-full object-cover hidden mob:block" autoPlay loop muted preload="auto">
-          <source src={desktopVideo} type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
-        <video className="w-full h-full object-cover mob:hidden" autoPlay loop muted preload="auto">
-          <source src={mobileVideo} type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
       </div>
+
+      <video className="h-full w-full object-cover hidden mob:block opacity-80" autoPlay loop muted preload="auto">
+        <source src={desktopVideo} type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+      <video className="w-full h-full object-cover mob:hidden opacity-80" autoPlay loop muted preload="auto">
+        <source src={mobileVideo} type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
     </div>
   );
 };

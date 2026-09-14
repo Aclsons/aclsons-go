@@ -67,7 +67,7 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#16a34a" />
+    <meta name="theme-color" content="#16342a" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ACL Sons" />
@@ -101,20 +101,21 @@ const jsonLd = {
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
-    <!-- Font preloading -->
-    <link rel="preload" href="/fonts/GeistVF.woff" as="font" type="font/woff" crossorigin />
-    <link rel="preload" href="/fonts/GeistMonoVF.woff" as="font" type="font/woff" crossorigin />
-
-    <!-- Space Grotesk + IBM Plex Mono: used for the customer account "passbook" — display headings and ledger-style figures -->
+    <!-- Fraunces (display/headline serif — the "since 1935" heritage earns a
+         serif with real character, weighted 300-700 for compact-to-oversized
+         use with wide opsz range) + Inter (body/UI) + IBM Plex Mono (prices,
+         figures — a ledger/ration-book feel). Space Grotesk stays loaded
+         too — it's the account "passbook" pages' display face and those are
+         out of scope for this pass. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
   </head>
   <body
-    class="antialiased bg-white font-sans pb-[calc(56px_+_env(safe-area-inset-bottom))] sm:pb-0"
+    class="antialiased bg-background font-sans text-foreground pb-[calc(56px_+_env(safe-area-inset-bottom))] sm:pb-0"
   >
     <InfoBar />
     <NavBar currentPath={currentPath} client:load />
@@ -126,25 +127,3 @@ const jsonLd = {
     <FloatingCartButton client:load />
   </body>
 </html>
-
-<style is:global>
-  @font-face {
-    font-family: 'Geist Sans';
-    src: url('/fonts/GeistVF.woff') format('woff');
-    font-weight: 100 900;
-    font-display: swap;
-    font-style: normal;
-  }
-
-  @font-face {
-    font-family: 'Geist Mono';
-    src: url('/fonts/GeistMonoVF.woff') format('woff');
-    font-weight: 100 900;
-    font-display: swap;
-    font-style: normal;
-  }
-
-  body {
-    font-family: 'Geist Sans', Arial, Helvetica, sans-serif;
-  }
-</style>

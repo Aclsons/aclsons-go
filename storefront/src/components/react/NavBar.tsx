@@ -35,9 +35,9 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
   ];
 
   return (
-    <nav className="h-16 sm:h-[90px] bg-neutral-50 px-[13px] sticky top-0 text-gray-800 shadow z-[200]">
-      <div className="max-w-screen-2xl mx-auto h-full py-[5px] flex items-center justify-between">
-        <a href="/" className="h-full">
+    <nav className="h-16 sm:h-20 bg-background px-[13px] sticky top-0 text-foreground border-b border-border z-[200]">
+      <div className="max-w-screen-2xl mx-auto h-full py-2 flex items-center justify-between">
+        <a href="/" className="h-full shrink-0">
           <img
             src="/primary-logo.png"
             height="80"
@@ -53,8 +53,8 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
           <li>
             <a
               href="/about"
-              className={`flex min-h-11 items-center rounded-lg border border-transparent px-3 text-sm font-medium transition-all duration-300 hover:border-green-500 hover:bg-white ${
-                currentPath === '/about' ? 'text-green-600' : 'text-gray-800'
+              className={`flex min-h-11 items-center px-3 text-sm font-medium transition-colors duration-200 hover:text-primary ${
+                currentPath === '/about' ? 'text-primary' : 'text-foreground'
               }`}
             >
               About
@@ -63,8 +63,8 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
           <li>
             <a
               href="/contact"
-              className={`flex min-h-11 items-center rounded-lg border border-transparent px-3 text-sm font-medium transition-all duration-300 hover:border-green-500 hover:bg-white ${
-                currentPath === '/contact' ? 'text-green-600' : 'text-gray-800'
+              className={`flex min-h-11 items-center px-3 text-sm font-medium transition-colors duration-200 hover:text-primary ${
+                currentPath === '/contact' ? 'text-primary' : 'text-foreground'
               }`}
             >
               Contact
@@ -73,40 +73,40 @@ const NavBar = ({ currentPath = '/' }: NavBarProps) => {
         </ul>
 
         {/* Desktop nav */}
-        <ul className="hidden sm:flex bg-neutral-50 px-1 items-center gap-5 md:gap-10 font-medium text-lg md:text-xl">
+        <ul className="hidden sm:flex items-center gap-8 md:gap-10 font-medium text-sm tracking-wide uppercase">
           {navItems.map((item, index) => (
             <NavItem link={item.path} title={item.name} active={currentPath === item.path} key={index} />
           ))}
 
-          <li>
+          <li className="flex items-center gap-1 normal-case tracking-normal">
             <a
               href={isLoggedIn ? '/account' : '/login'}
-              className="hover:bg-white py-1 px-2 rounded-lg text-gray-800 hover:border-green-500 border border-transparent transition-all duration-300 inline-flex items-center gap-2"
+              className="flex h-10 w-10 items-center justify-center text-foreground transition-colors duration-200 hover:text-primary"
+              aria-label="Account"
             >
               <User className="w-5 h-5" />
             </a>
-          </li>
 
-          <li>
             <button
               onClick={() => setShowCart(true)}
-              className="relative hover:bg-white py-1 px-2 rounded-lg text-gray-800 hover:border-green-500 border border-transparent transition-all duration-300 cursor-pointer inline-flex items-center gap-2"
+              className="relative flex h-10 w-10 items-center justify-center text-foreground transition-colors duration-200 hover:text-primary cursor-pointer"
+              aria-label="Cart"
             >
               <ShoppingCart className="w-5 h-5" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center bg-rust px-1 text-[10px] font-bold text-background">
                   {cartCount}
                 </span>
               )}
             </button>
           </li>
 
-          <li>
-            <a href="/contact">
-              <button className="rounded px-5 py-2.5 !overflow-clip group bg-green-500 relative hover:bg-gradient-to-r hover:from-green-500 hover:to-green-400 text-white hover:ring-2 hover:ring-offset-2 hover:ring-green-400 transition-all ease-out duration-300">
-                <span className="absolute right-0 w-8 h-32 -mt-12 transition-all duration-1000 transform translate-x-12 bg-white opacity-10 rotate-12 group-hover:-translate-x-40 ease"></span>
-                <span className="relative">Contact</span>
-              </button>
+          <li className="normal-case tracking-normal">
+            <a
+              href="/contact"
+              className="inline-block bg-gold px-5 py-2.5 text-sm font-semibold text-forest-deep transition-colors duration-200 hover:bg-gold/90"
+            >
+              Contact
             </a>
           </li>
         </ul>
@@ -126,9 +126,9 @@ const NavItem: React.FC<{
   <li>
     <a
       href={link}
-      className={`${
-        active ? 'border-green-500' : 'border-transparent'
-      } hover:bg-white py-1 px-2 rounded-lg text-gray-800 hover:border-green-500 border transition-all duration-300 cursor-pointer`}
+      className={`relative py-1 transition-colors duration-200 hover:text-primary after:absolute after:-bottom-1 after:left-0 after:h-px after:bg-gold after:transition-all after:duration-200 ${
+        active ? 'text-primary after:w-full' : 'text-foreground after:w-0 hover:after:w-full'
+      }`}
     >
       {title}
     </a>
