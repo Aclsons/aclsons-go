@@ -10,20 +10,20 @@ interface CategoryGridProps {
 // initial-letter tile (see CategoryTile) for anything that doesn't match
 // (e.g. a newly added category with no photo yet), rather than a broken image.
 const FALLBACK_IMAGE_BY_SLUG: Record<string, string> = {
-  rice: '/rice-cat.png',
-  pulses: '/pulses-cat.png',
-  spices: '/spice-cat.png',
-  powders: '/powders-cat.png',
-  wheat: '/wheat-cat.png',
-  protein: '/protien-cat.png',
-  salt: '/salt-cat.png',
-  sweets: '/sweat-cat.png',
-  vegetables: '/vegitables-cat.png',
-  oil: '/oil-cat.png',
-  acid: '/acid-cat.png',
-  nuts: '/nuts-cat.png',
-  fruits: '/fruites-cat.png',
-  incense: '/incense-cat.png',
+  rice: '/rice-cat.webp',
+  pulses: '/pulses-cat.webp',
+  spices: '/spice-cat.webp',
+  powders: '/powders-cat.webp',
+  wheat: '/wheat-cat.webp',
+  protein: '/protien-cat.webp',
+  salt: '/salt-cat.webp',
+  sweets: '/sweat-cat.webp',
+  vegetables: '/vegitables-cat.webp',
+  oil: '/oil-cat.webp',
+  acid: '/acid-cat.webp',
+  nuts: '/nuts-cat.webp',
+  fruits: '/fruites-cat.webp',
+  incense: '/incense-cat.webp',
 };
 
 function resolveImage(category: Category): string | null {
