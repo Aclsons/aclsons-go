@@ -51,9 +51,19 @@ function parsePacketSize(packetSize: string | null): number {
   return value;
 }
 
+// Product/category images come back as relative paths (e.g. /uploads/...) —
+// only the catalog feed DTO prepends a base URL server-side. Resolving them
+// against API_BASE_URL here only matters when storefront and API are on
+// different origins (local dev); in prod Caddy proxies both under one
+// domain so relative paths already work, but this keeps both cases correct.
+function resolveUploadUrl(path: string): string {
+  if (/^https?:\/\//.test(path)) return path;
+  return `${API_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 function getImageUrl(images?: GoProduct['images']): string {
   if (images && images.length > 0) {
-    return images[0].imageUrl;
+    return resolveUploadUrl(images[0].imageUrl);
   }
   return '/product-placeholder.webp';
 }
@@ -152,7 +162,7 @@ export async function fetchHome(): Promise<{
         cta_text: s.linkText,
         cta_link: s.linkUrl,
       })),
-      categories: json.categories || [],
+      categories: (json.categories || []).map(resolveCategoryImage),
       featured: (json.featured || []).map(mapProduct),
       testimonials: json.testimonials || [],
       faqs: json.faqs || [],
@@ -206,13 +216,18 @@ export async function fetchProducts(query: ProductQuery = {}) {
   }
 }
 
+function resolveCategoryImage(c: Category): Category {
+  return c.imageUrl ? { ...c, imageUrl: resolveUploadUrl(c.imageUrl) } : c;
+}
+
 export async function fetchCategories(): Promise<Category[]> {
   try {
     const res = await fetch(`${API_BASE_URL}/api/categories`, {
       headers: { 'Content-Type': 'application/json' },
     });
     if (!res.ok) throw new Error('Failed to fetch categories');
-    return (await res.json()) || [];
+    const json: Category[] = (await res.json()) || [];
+    return json.map(resolveCategoryImage);
   } catch (error) {
     console.error('Error fetching categories:', error);
     return [];
