@@ -389,6 +389,15 @@ export interface CustomerOrderSummary {
   items: Array<{ productTitle: string; quantity: number }>;
 }
 
+export interface CustomerOrderLineItem {
+  id: number;
+  productId: number | null;
+  productTitle: string;
+  packetSize: string | null;
+  quantity: number;
+  price: number; // paise, per unit
+}
+
 export const listMyOrders = (page = 1, limit = 20) =>
   customerFetch(`/orders?page=${page}&limit=${limit}`) as Promise<{
     items: CustomerOrderSummary[];
@@ -400,7 +409,7 @@ export const listMyOrders = (page = 1, limit = 20) =>
 
 export const getMyOrder = (orderNumber: string) =>
   customerFetch(`/orders/${encodeURIComponent(orderNumber)}`) as Promise<{
-    order: CustomerOrderSummary & {
+    order: Omit<CustomerOrderSummary, 'items'> & {
       shopperName: string;
       phoneNumber: string;
       email: string | null;
@@ -411,6 +420,7 @@ export const getMyOrder = (orderNumber: string) =>
       subtotal: number;
       deliveryFee: number;
       notes: string | null;
+      items: CustomerOrderLineItem[];
     };
     history: Array<{ toStatus: string; notes: string | null; createdAt: string }>;
   }>;

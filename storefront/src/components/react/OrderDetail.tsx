@@ -90,6 +90,26 @@ const OrderDetailContent: React.FC<{ customer: Customer; orderNumber: string }> 
           )}
         </div>
 
+        <div className="border-t border-dashed border-border pt-4">
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Items Ordered
+          </p>
+          <div className="divide-y divide-dashed divide-border">
+            {order.items.map((item) => (
+              <div key={item.id} className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{item.productTitle}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {item.packetSize ? `${item.packetSize} · ` : ''}
+                    {item.quantity} × {rupees(item.price)}
+                  </p>
+                </div>
+                <p className="shrink-0 font-mono text-sm font-semibold text-foreground">{rupees(item.price * item.quantity)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-1.5 border-t border-dashed border-border pt-4 text-sm">
           <div className="flex justify-between text-muted-foreground">
             <span>Subtotal</span>
