@@ -1,4 +1,4 @@
-.PHONY: dev build storefront admin dev-all build-all clean
+.PHONY: dev test build storefront admin dev-all build-all clean
 
 # Go API server, with hot reload if you have air installed (make dev-watch)
 dev:
@@ -6,6 +6,9 @@ dev:
 
 dev-watch:
 	air
+
+test:
+	go test ./...
 
 # Build production API binary
 build:
