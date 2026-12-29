@@ -75,5 +75,6 @@ The frontends have no automated tests yet.
 ## Limits today
 
 - Payment is cash on delivery only.
+- One order can hold up to 100 of each product.
 - Delivery covers pincodes 682030 to 682033, for a fixed fee of ₹50.
 - The cart matches products by name, so two products with the same name would be counted as one.

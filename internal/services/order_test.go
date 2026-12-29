@@ -67,6 +67,18 @@ func TestOrderTotals(t *testing.T) {
 	}
 }
 
+func TestLargestAllowedOrder(t *testing.T) {
+	s := newShop(t)
+	o, err := s.orders.Create(pickup("asha@example.com",
+		OrderItemInput{s.rice, MaxQuantityPerProduct}, OrderItemInput{s.pepper, MaxQuantityPerProduct}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := MaxQuantityPerProduct * (6250 + 9999); o.Total != want {
+		t.Errorf("got %d, want %d", o.Total, want)
+	}
+}
+
 func TestOldOrdersKeepTheirPrice(t *testing.T) {
 	s := newShop(t)
 	placed, err := s.orders.Create(pickup("asha@example.com", OrderItemInput{s.rice, 1}))
@@ -99,6 +111,12 @@ func TestRefusedOrdersLeaveNothingBehind(t *testing.T) {
 		"bad email":                     pickup("not-an-email", rice),
 		"bad phone":                     badPhone,
 		"unknown order type":            badType,
+		"empty cart":                    pickup("asha@example.com"),
+		"zero of a product":             pickup("asha@example.com", OrderItemInput{s.rice, 0}),
+		"negative quantity":             pickup("asha@example.com", rice, OrderItemInput{s.pepper, -1}),
+		"too many of one product":       pickup("asha@example.com", OrderItemInput{s.rice, MaxQuantityPerProduct + 1}),
+		"too many, split over lines":    pickup("asha@example.com", OrderItemInput{s.rice, MaxQuantityPerProduct}, rice),
+		"quantity that overflows":       pickup("asha@example.com", OrderItemInput{s.rice, 1 << 60}),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := s.orders.Create(in); err == nil {
