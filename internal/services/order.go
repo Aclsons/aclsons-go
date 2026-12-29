@@ -24,6 +24,29 @@ func NewOrderService(db *sql.DB, customers *CustomerService, addresses *AddressS
 
 const maxOrderNumberAttempts = 20
 
+// MaxQuantityPerProduct is the most of one product a single order may
+// contain. The storefront's cart stops at the same number (MAX_QUANTITY in
+// storefront/src/stores/cartStore.ts).
+const MaxQuantityPerProduct = 100
+
+// checkItems refuses empty orders and quantities no real customer would send.
+// The same product on several lines counts together. Without the limit, a huge
+// quantity overflows the total and makes it negative.
+func checkItems(items []OrderItemInput) error {
+	if len(items) == 0 {
+		return fmt.Errorf("cart is empty")
+	}
+	perProduct := map[int64]int{}
+	for _, item := range items {
+		if item.Quantity < 1 || item.Quantity > MaxQuantityPerProduct ||
+			perProduct[item.ProductID]+item.Quantity > MaxQuantityPerProduct {
+			return fmt.Errorf("you can order between 1 and %d of each product", MaxQuantityPerProduct)
+		}
+		perProduct[item.ProductID] += item.Quantity
+	}
+	return nil
+}
+
 // generateUniqueOrderNumber produces ORD-yymmdd-NNNNNN — digits only, no
 // letters, a fresh random 6-digit suffix per attempt. Collisions are checked
 // against the in-progress transaction so a same-day repeat is regenerated
@@ -72,6 +95,9 @@ type OrderItemInput struct {
 }
 
 func (s *OrderService) Create(input CreateOrderInput) (*models.Order, error) {
+	if err := checkItems(input.Items); err != nil {
+		return nil, err
+	}
 	if !utils.ValidPhone(input.PhoneNumber) {
 		return nil, fmt.Errorf("invalid phone number")
 	}

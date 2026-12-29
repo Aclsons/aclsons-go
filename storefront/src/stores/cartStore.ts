@@ -7,6 +7,10 @@ export interface CartItem extends Product {
   cartQuantity: number;
 }
 
+// The API refuses more than this of one product (MaxQuantityPerProduct in
+// internal/services/order.go), so the cart stops there too.
+export const MAX_QUANTITY = 100;
+
 const CART_KEY = 'aclsons-cart';
 const CART_EVENT = 'cart-updated';
 
@@ -59,7 +63,7 @@ export const addToCart = (product: Product) => {
   if (existingItem) {
     const updatedCart = cart.map((item) =>
       item.name === product.name
-        ? { ...item, cartQuantity: item.cartQuantity + 1 }
+        ? { ...item, cartQuantity: Math.min(item.cartQuantity + 1, MAX_QUANTITY) }
         : item
     );
     saveCart(updatedCart);
@@ -83,7 +87,7 @@ export const updateQuantity = (productName: string, quantity: number) => {
 
   const cart = getCart();
   const updatedCart = cart.map((item) =>
-    item.name === productName ? { ...item, cartQuantity: quantity } : item
+    item.name === productName ? { ...item, cartQuantity: Math.min(quantity, MAX_QUANTITY) } : item
   );
   saveCart(updatedCart);
 };
